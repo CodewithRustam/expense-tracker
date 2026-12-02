@@ -8,6 +8,7 @@ import { HistoryPageRoutingModule } from './history-routing.module';
 
 import { HistoryPage } from './history.page';
 import { SharedModule } from '../../shared/shared.module';
+import { NgApexchartsModule } from 'ng-apexcharts';
 
 @NgModule({
   imports: [
@@ -15,7 +16,8 @@ import { SharedModule } from '../../shared/shared.module';
     FormsModule,
     IonicModule,
     HistoryPageRoutingModule,
-    SharedModule
+    SharedModule,
+    NgApexchartsModule
   ],
   declarations: [HistoryPage]
 })

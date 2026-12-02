@@ -9,88 +9,142 @@
 </ion-header>
 
 <ion-content>
-  <div class="page-container content-wrapper">
+  <div class="page-container content-wrapper profile-page-container">
 
-    <!-- PROFILE HERO CARD -->
-    <div class="profile-hero">
-      <div class="avatar-container">
-        <ion-avatar>
-          <img
-            [src]="user?.avatar || 'https://avataaars.io/?avatarStyle=Circle&topType=ShortHairShortFlat&facialHairType=BeardLight&clotheType=BlazerSweater&clotheColor=Blue03&eyeType=Default&eyebrowType=Default&mouthType=Smile&skinColor=Light'"
-            alt="avatar">
-        </ion-avatar>
-        <div class="edit-badge" (click)="editProfile()">
-          <ion-icon name="pencil"></ion-icon>
-        </div>
-      </div>
-
-      <h2 class="user-name">{{ user?.name || 'User Name' }}</h2>
-      <p class="user-email">{{ user?.email || 'user@example.com' }}</p>
-
-      <!-- AUTH SYSTEM STATUS BADGE -->
-      <div
-        style="margin: 10px 0; display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; border-radius: 20px; font-size: 0.8rem; font-weight: 600;"
-        [style.background]="isNewAuthSystem ? 'rgba(16, 185, 129, 0.15)' : 'rgba(239, 68, 68, 0.15)'"
-        [style.color]="isNewAuthSystem ? '#10b981' : '#ef4444'"
-        [style.border]="isNewAuthSystem ? '1px solid rgba(16, 185, 129, 0.3)' : '1px solid rgba(239, 68, 68, 0.3)'">
-        <span>{{ isNewAuthSystem ? '🔒 Secure Encrypted Auth Active' : '⚠️ OLD Unencrypted Auth Active' }}</span>
-      </div>
-
-      @if (totalGroups > 0) {
-      <div class="stats-row">
-        <div class="stat-item">
-          <span class="stat-val">{{ totalGroups }}</span>
-          <span class="stat-label">Groups</span>
-        </div>
-        <div class="divider"></div>
-        <div class="stat-item">
-          <span class="stat-val">₹{{ totalSpent | number:'1.0-0' }}</span>
-          <span class="stat-label">Spent</span>
-        </div>
-      </div>
-      } @else {
-      <p class="profile-new-hint">
-        <ion-icon name="sparkles-outline"></ion-icon>
-        You're new here — create a group to get started!
-      </p>
-      }
-    </div>
-
-    <!-- GENERAL SECTION -->
-    <div class="section-header">
-      <h3 class="section-title">General</h3>
-    </div>
-
-    <!-- SETTINGS CARD LIST -->
-    <div class="chart-card settings-card-wrapper">
-      <div class="row-list">
-        <div class="row-item ion-activatable" *ngFor="let item of settings" (click)="onSettingClick(item)">
-          <div class="icon-box">
-            <ion-icon [name]="item.icon"></ion-icon>
-          </div>
-          <div class="text-group">
-            <span class="item-name">{{ item.label }}</span>
-          </div>
-          <ion-icon name="chevron-forward" class="chevron"></ion-icon>
-          <ion-ripple-effect></ion-ripple-effect>
-        </div>
-
-        <div class="row-item logout ion-activatable" (click)="logout()">
-          <div class="icon-box danger">
-            <ion-icon name="log-out-outline"></ion-icon>
-          </div>
-          <div class="text-group">
-            <span class="item-name danger-text">Logout</span>
-          </div>
-          <ion-ripple-effect></ion-ripple-effect>
-        </div>
+    <!-- DESKTOP HEADER (>= 768px) -->
+    @if (screen.isTabletOrUp()) {
+    <div class="dashboard-desktop-topbar">
+      <div class="topbar-greeting">
+        <span class="topbar-eyebrow">Account & Preferences</span>
+        <h1 class="topbar-title">Your Profile</h1>
       </div>
     </div>
+    }
 
-    <!-- APP VERSION FOOTER -->
-    <div
-      style="text-align: center; margin: 24px 0 12px 0; color: var(--ion-color-medium); font-size: 0.85rem; font-weight: 500;">
-      <span>App Version {{ appVersion }}</span>
+    <div class="profile-bento-grid">
+      <!-- LEFT: PROFILE HERO CARD -->
+      <div class="profile-left-col">
+        <div class="profile-hero">
+          <div class="avatar-container">
+            <ion-avatar>
+              <img
+                [src]="user?.avatar || 'https://avataaars.io/?avatarStyle=Circle&topType=ShortHairShortFlat&facialHairType=BeardLight&clotheType=BlazerSweater&clotheColor=Blue03&eyeType=Default&eyebrowType=Default&mouthType=Smile&skinColor=Light'"
+                alt="avatar">
+            </ion-avatar>
+            <div class="edit-badge" (click)="editProfile()">
+              <ion-icon name="pencil"></ion-icon>
+            </div>
+          </div>
+
+          <h2 class="user-name">{{ user?.name || 'User Name' }}</h2>
+          <p class="user-email">{{ user?.email || 'user@example.com' }}</p>
+
+          <!-- AUTH SYSTEM STATUS BADGE -->
+          <div
+            style="margin: 10px 0; display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; border-radius: 20px; font-size: 0.78rem; font-weight: 600;"
+            [style.background]="isNewAuthSystem ? 'rgba(16, 185, 129, 0.15)' : 'rgba(239, 68, 68, 0.15)'"
+            [style.color]="isNewAuthSystem ? '#10b981' : '#ef4444'"
+            [style.border]="isNewAuthSystem ? '1px solid rgba(16, 185, 129, 0.3)' : '1px solid rgba(239, 68, 68, 0.3)'">
+            <span>{{ isNewAuthSystem ? '🔒 Secure Encrypted Auth Active' : '⚠️ OLD Unencrypted Auth Active' }}</span>
+          </div>
+
+          @if (totalGroups > 0) {
+          <div class="stats-row">
+            <div class="stat-item">
+              <span class="stat-val">{{ totalGroups }}</span>
+              <span class="stat-label">Groups</span>
+            </div>
+            <div class="divider"></div>
+            <div class="stat-item">
+              <span class="stat-val">₹{{ totalSpent | number:'1.0-0' }}</span>
+              <span class="stat-label">Portfolio</span>
+            </div>
+            @if (screen.isSmallTabletOrUp()) {
+            <div class="divider"></div>
+            <div class="stat-item">
+              <span class="stat-val">₹{{ avgPerGroup | number:'1.0-0' }}</span>
+              <span class="stat-label">Avg / Group</span>
+            </div>
+            }
+          </div>
+          } @else {
+          <p class="profile-new-hint">
+            <ion-icon name="sparkles-outline"></ion-icon>
+            You're new here — create a group to get started!
+          </p>
+          }
+        </div>
+      </div>
+
+      <!-- RIGHT: PORTFOLIO ALLOCATION CHART (Tablet/PC) + SETTINGS -->
+      <div class="profile-right-col">
+
+        @if (screen.isTabletOrUp() && portfolioDonutOptions().series.length > 0) {
+        <div class="bento-panel-card" style="margin-bottom: 18px;">
+          <div class="bento-card-header">
+            <div>
+              <span class="balance-label">Portfolio Distribution</span>
+              <h3 class="bento-card-title">Spending Across Rooms</h3>
+            </div>
+            <span class="period-badge">{{ totalGroups }} group{{ totalGroups === 1 ? '' : 's' }}</span>
+          </div>
+
+          <div class="profile-chart-split">
+            <div class="profile-donut-col">
+              @if (renderChart()) {
+              <apx-chart width="100%" [series]="portfolioDonutOptions().series" [chart]="portfolioDonutOptions().chart"
+                [labels]="portfolioDonutOptions().labels" [colors]="portfolioDonutOptions().colors"
+                [dataLabels]="portfolioDonutOptions().dataLabels" [plotOptions]="portfolioDonutOptions().plotOptions"
+                [legend]="portfolioDonutOptions().legend" [responsive]="portfolioDonutOptions().responsive"
+                [tooltip]="portfolioDonutOptions().tooltip!" [stroke]="portfolioDonutOptions().stroke!">
+              </apx-chart>
+              }
+            </div>
+            <div class="profile-rooms-col">
+              @for (g of groupsList(); track g.roomId) {
+              <div class="profile-room-mini-row" (click)="openGroupExpenses(g.roomId)">
+                <span class="profile-room-name">{{ g.name }}</span>
+                <span class="profile-room-amt">₹{{ (g.totalAmount || 0) | number:'1.0-0' }}</span>
+              </div>
+              }
+            </div>
+          </div>
+        </div>
+        }
+
+        <div class="section-header">
+          <h3 class="section-title">General</h3>
+        </div>
+
+        <div class="chart-card settings-card-wrapper">
+          <div class="row-list">
+            <div class="row-item ion-activatable" *ngFor="let item of settings" (click)="onSettingClick(item)">
+              <div class="icon-box">
+                <ion-icon [name]="item.icon"></ion-icon>
+              </div>
+              <div class="text-group">
+                <span class="item-name">{{ item.label }}</span>
+              </div>
+              <ion-icon name="chevron-forward" class="chevron"></ion-icon>
+              <ion-ripple-effect></ion-ripple-effect>
+            </div>
+
+            <div class="row-item logout ion-activatable" (click)="logout()">
+              <div class="icon-box danger">
+                <ion-icon name="log-out-outline"></ion-icon>
+              </div>
+              <div class="text-group">
+                <span class="item-name danger-text">Logout</span>
+              </div>
+              <ion-ripple-effect></ion-ripple-effect>
+            </div>
+          </div>
+        </div>
+
+        <div style="text-align: center; margin: 20px 0 12px 0; color: var(--ion-color-medium); font-size: 0.85rem; font-weight: 500;">
+          <span>App Version {{ appVersion }}</span>
+        </div>
+      </div>
     </div>
 
   </div>

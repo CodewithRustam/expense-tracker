@@ -13,6 +13,9 @@ import { Subscription, distinctUntilChanged, map } from 'rxjs';
 import { SettlementDetail } from '../core/models/Settlement/SettlementDetail';
 import { AddMemberModalComponent } from '../shared/modals/add-member-modal/add-member-modal.component';
 import { RemoveMemberModalComponent } from '../shared/modals/remove-member-modal/remove-member-modal.component';
+import { AddExpenseModalComponent } from '../add-expense/add-expense.component';
+import { ScreenService } from '../core/services/screen.service';
+import { HorizontalBarChartOptions, getSingleSeriesBarOptions } from '../core/utils/chart.config';
 
 interface Expense {
   expenseId: number;
@@ -53,6 +56,7 @@ export class ExpensesPage implements OnInit, OnDestroy {
   private groupService = inject(GroupService);
   private alertCtrl = inject(AlertController);
   private navCtrl = inject(NavController);
+  public screen = inject(ScreenService);
 
   // Signal State
   months = signal<string[]>([]);
@@ -114,6 +118,28 @@ export class ExpensesPage implements OnInit, OnDestroy {
 
   isSticky = signal<boolean>(false);
   public playHeaderAnim = signal<boolean>(false);
+
+  memberSpendChartOptions = computed<HorizontalBarChartOptions>(() => {
+    const activeMembers = this.users().filter(u => !u.isPending);
+    return getSingleSeriesBarOptions(
+      this.screen.isDark(),
+      activeMembers.map(u => (u.memberName || 'Member').split(' ')[0]),
+      activeMembers.map(u => Number(u.totalMemberExpense || 0)),
+      'Spent',
+      '#6366f1',
+      Math.max(135, activeMembers.length * 46 + 44)
+    );
+  });
+
+  async openAddExpenseModal() {
+    const groupsList = this.groupService.groups().length > 0 ? this.groupService.groups() : this.groups();
+    const modal = await this.modalCtrl.create({
+      component: AddExpenseModalComponent,
+      componentProps: { groups: groupsList },
+      cssClass: 'dynamic-height-modal'
+    });
+    await modal.present();
+  }
 
   private refreshSub: Subscription | undefined;
 

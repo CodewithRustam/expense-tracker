@@ -7,6 +7,7 @@ import { IonicModule } from '@ionic/angular';
 import { ExpensesPageRoutingModule } from './expenses-routing.module';
 
 import { ExpensesPage } from './expenses.page';
+import { NgApexchartsModule } from 'ng-apexcharts';
 
 // Pipes
 import { InitialsPipe } from '../shared/pipes/initials.pipe';
@@ -23,7 +24,8 @@ import { TransactionLedgerComponent } from '../features/expense-dashboard/compon
     CommonModule,
     FormsModule,
     IonicModule,
-    ExpensesPageRoutingModule
+    ExpensesPageRoutingModule,
+    NgApexchartsModule
   ],
   declarations: [
     ExpensesPage,

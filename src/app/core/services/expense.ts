@@ -10,6 +10,7 @@ import { MonthlyExpensesTrendResponse } from '../models/Expense/MonthlyExpensesT
 import { UserExpenseResponse } from '../models/Expense/UserExpenseResponse';
 import { Settlement } from '../models/Settlement/Settlement';
 import { SettlementDetail } from '../models/Settlement/SettlementDetail';
+import { DashboardAnalytics, DashboardRange } from '../models/Expense/DashboardAnalytics';
 
 @Injectable({
   providedIn: 'root'
@@ -140,6 +141,12 @@ export class ExpenseService {
   getRoomTrend(roomId: number): Observable<any> {
     return this.apiService.get<any>(
       `Expenses/trend-home-expenses?roomId=${roomId}`
+    );
+  }
+
+  getDashboardAnalytics(roomId: number, range: DashboardRange = '6m'): Observable<{ success: boolean; data?: DashboardAnalytics; message?: string }> {
+    return this.apiService.get<{ success: boolean; data?: DashboardAnalytics; message?: string }>(
+      `Expenses/dashboard-analytics?roomId=${roomId}&range=${range}`
     );
   }
 }

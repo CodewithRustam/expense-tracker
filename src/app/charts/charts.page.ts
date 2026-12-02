@@ -1,4 +1,4 @@
-import { Component, OnDestroy, OnInit, ChangeDetectionStrategy, signal, computed, inject, effect, untracked } from '@angular/core';
+import { Component, OnDestroy, OnInit, ChangeDetectionStrategy, ChangeDetectorRef, signal, computed, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { ModalController } from '@ionic/angular';
 import { ExpenseService } from '../core/services/expense';
@@ -6,9 +6,15 @@ import { MonthlyExpensesTrendResponse } from '../core/models/Expense/MonthlyExpe
 import { CategoryExpenses } from '../core/models/Expense/CategoryExpenses';
 import { TopSpend } from '../core/models/Expense/TopSpend';
 import { GroupService } from '../core/services/group';
+import { ScreenService } from '../core/services/screen.service';
 import { Subject, Subscription, merge } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
-import { DonutChartOptions, getDonutChartOptions } from '../core/utils/chart.config';
+import {
+  DonutChartOptions,
+  HorizontalBarChartOptions,
+  getDonutChartOptions,
+  getSingleSeriesBarOptions
+} from '../core/utils/chart.config';
 import { AddExpenseModalComponent } from '../add-expense/add-expense.component';
 
 @Component({
@@ -22,6 +28,8 @@ export class ChartsPage implements OnInit, OnDestroy {
   private groupService = inject(GroupService);
   private router = inject(Router);
   private modalCtrl = inject(ModalController);
+  private cdr = inject(ChangeDetectorRef);
+  public screen = inject(ScreenService);
 
   trendData = signal<MonthlyExpensesTrendResponse>({
     months: [],
@@ -31,26 +39,74 @@ export class ChartsPage implements OnInit, OnDestroy {
   });
 
   groups = signal<any[]>([]);
-  selectedGroup = signal<any>(null);
+  selectedRoomId = signal<number | null>(null);
+  selectedGroup = computed(() => {
+    const list = this.groups();
+    if (list.length === 0) return null;
+    const id = this.selectedRoomId();
+    return (id !== null ? list.find(g => g.roomId === id) : null) ?? list[0];
+  });
+
   currentMonth = signal<string>(this.getCurrentMonth());
   activeTab = signal<'categories' | 'topSpends'>('categories');
   isLoading = signal<boolean>(true);
-
-  chartOptions = signal<DonutChartOptions>(getDonutChartOptions(window.matchMedia('(prefers-color-scheme: dark)').matches));
+  renderChart = signal<boolean>(false);
+  playHeaderAnim = signal<boolean>(false);
 
   currentMonthLabel = computed(() => this.formatMonthLabel(this.currentMonth()));
-  hasData = computed(() => 
+  hasData = computed(() =>
     this.trendData().members?.some(m => (m.monthlyExpenses[0] || 0) > 0) ||
     this.trendData().categoryExpenses?.some(c => (c.monthlyTotals[0] || 0) > 0)
   );
   hasEverHadExpenses = computed(() => (this.selectedGroup()?.totalAmount || 0) > 0);
 
+  monthlyTotal = computed(() =>
+    this.trendData().members.reduce((total, member) => total + (member.monthlyExpenses[0] || 0), 0)
+  );
+
+  topCategory = computed(() => {
+    const cats = [...(this.trendData().categoryExpenses || [])];
+    if (cats.length === 0) return null;
+    cats.sort((a, b) => (b.monthlyTotals[0] || 0) - (a.monthlyTotals[0] || 0));
+    return cats[0];
+  });
+
+  topSpender = computed(() => {
+    const members = [...(this.trendData().members || [])];
+    if (members.length === 0) return null;
+    members.sort((a, b) => (b.monthlyExpenses[0] || 0) - (a.monthlyExpenses[0] || 0));
+    return members[0];
+  });
+
+  // Member Spending Donut Chart
+  chartOptions = computed<DonutChartOptions>(() => {
+    const data = this.trendData();
+    const isDark = this.screen.isDark();
+    const height = this.screen.isDesktop() ? 280 : this.screen.isSmallPhone() ? 220 : 255;
+    const base = getDonutChartOptions(isDark, height);
+    return {
+      ...base,
+      series: data.members.map(member => member.monthlyExpenses[0] || 0),
+      labels: data.members.map(member => member.name || 'Unknown')
+    };
+  });
+
+  // Category Horizontal Bar Chart (Tablet & Desktop)
+  categoryBarOptions = computed<HorizontalBarChartOptions>(() => {
+    const cats = [...(this.trendData().categoryExpenses || [])]
+      .sort((a, b) => (b.monthlyTotals[0] || 0) - (a.monthlyTotals[0] || 0));
+    return getSingleSeriesBarOptions(
+      this.screen.isDark(),
+      cats.map(c => c.categoryName || 'General'),
+      cats.map(c => c.monthlyTotals[0] || 0),
+      'Category Spend',
+      '#6366f1',
+      250
+    );
+  });
+
   private destroy$ = new Subject<void>();
   private refreshSub: Subscription | undefined;
-  private colorSchemeMedia = window.matchMedia('(prefers-color-scheme: dark)');
-  private colorSchemeHandler = (e: MediaQueryListEvent) => this.applyTextColor(e.matches);
-
-  constructor() {}
 
   ngOnInit() {
     this.refreshSub = merge(
@@ -61,12 +117,8 @@ export class ChartsPage implements OnInit, OnDestroy {
         this.loadChartData(true);
       });
 
-    this.colorSchemeMedia.addEventListener('change', this.colorSchemeHandler);
     this.loadChartData();
   }
-
-  public renderChart = signal<boolean>(false);
-  public playHeaderAnim = signal<boolean>(false);
 
   ionViewWillEnter() {
     this.playHeaderAnim.set(false);
@@ -74,28 +126,20 @@ export class ChartsPage implements OnInit, OnDestroy {
   }
 
   ionViewDidEnter() {
-    setTimeout(() => this.renderChart.set(true), 50);
+    setTimeout(() => {
+      this.renderChart.set(true);
+      this.cdr.markForCheck();
+    }, 50);
   }
 
   ionViewWillLeave() {
     this.renderChart.set(false);
   }
 
-  applyChartData() {
-    const data = this.trendData();
-    const currentOpts = this.chartOptions();
-    this.chartOptions.set({
-      ...currentOpts,
-      series: data.members.map(member => member.monthlyExpenses[0] || 0),
-      labels: data.members.map(member => member.name || 'Unknown')
-    });
-    this.renderChart.set(true);
-  }
   ngOnDestroy() {
     this.destroy$.next();
     this.destroy$.complete();
     this.refreshSub?.unsubscribe();
-    this.colorSchemeMedia.removeEventListener('change', this.colorSchemeHandler);
   }
 
   loadChartData(isBackground = false) {
@@ -108,25 +152,28 @@ export class ChartsPage implements OnInit, OnDestroy {
 
         if (success && data?.length > 0) {
           this.groups.set(data);
-
-          const currentSelected = this.selectedGroup();
-          if (!currentSelected) {
-            this.selectedGroup.set(data[0]);
-          } else {
-            this.selectedGroup.set(data.find((g: any) => g.roomId === currentSelected.roomId) || data[0]);
-          }
-
+          const currentId = this.selectedRoomId();
+          const exists = currentId !== null && data.some((g: any) => g.roomId === currentId);
+          this.selectedRoomId.set(exists ? currentId : data[0].roomId);
           this.loadExpenseTrend(isBackground);
         } else {
           this.isLoading.set(false);
+          this.cdr.markForCheck();
         }
       },
-      error: () => this.isLoading.set(false)
+      error: () => {
+        this.isLoading.set(false);
+        this.cdr.markForCheck();
+      }
     });
   }
 
   onGroupChange(event: any) {
-    this.selectedGroup.set(event.detail.value);
+    const rawVal = event?.detail?.value;
+    const roomId = typeof rawVal === 'number' ? rawVal : Number(rawVal?.roomId ?? rawVal);
+    if (!roomId || Number.isNaN(roomId)) return;
+    if (this.selectedRoomId() === roomId) return;
+    this.selectedRoomId.set(roomId);
     this.loadExpenseTrend();
   }
 
@@ -140,12 +187,18 @@ export class ChartsPage implements OnInit, OnDestroy {
       .subscribe({
         next: (data) => {
           this.trendData.set(data);
-          this.applyChartData();
           this.isLoading.set(false);
+          this.renderChart.set(false);
+          this.cdr.markForCheck();
+          setTimeout(() => {
+            this.renderChart.set(true);
+            this.cdr.markForCheck();
+          }, 15);
         },
         error: (err) => {
           console.error('Trend API Error:', err);
           this.isLoading.set(false);
+          this.cdr.markForCheck();
         }
       });
   }
@@ -195,8 +248,13 @@ export class ChartsPage implements OnInit, OnDestroy {
     return topSpend.monthlyTotals[0] || 0;
   }
 
+  getCategoryPercentage(amount: number): number {
+    const total = this.monthlyTotal();
+    return total > 0 ? Math.round((amount / total) * 100) : 0;
+  }
+
   getMonthlyTotal(): number {
-    return this.trendData().members.reduce((total, member) => total + (member.monthlyExpenses[0] || 0), 0);
+    return this.monthlyTotal();
   }
 
   getLatestDate(monthlyTotals: number[]): Date {
@@ -216,29 +274,6 @@ export class ChartsPage implements OnInit, OnDestroy {
       'fa-solid fa-seedling': '#2ecc71'
     };
     return iconMap[iconName || ''] || '#666';
-  }
-
-  private applyTextColor(isDark: boolean) {
-    const color = isDark ? '#f2f2f7' : '#17172b';
-    this.chartOptions.update(opts => ({
-      ...opts,
-      plotOptions: {
-        ...opts.plotOptions,
-        pie: {
-          ...opts.plotOptions?.pie,
-          donut: {
-            ...opts.plotOptions?.pie?.donut,
-            labels: {
-              ...opts.plotOptions?.pie?.donut?.labels,
-              name: { ...opts.plotOptions?.pie?.donut?.labels?.name, color },
-              value: { ...opts.plotOptions?.pie?.donut?.labels?.value, color },
-              total: { ...opts.plotOptions?.pie?.donut?.labels?.total, color }
-            }
-          }
-        }
-      },
-      legend: { ...opts.legend, labels: { colors: color } }
-    }));
   }
 
   goToHome() {

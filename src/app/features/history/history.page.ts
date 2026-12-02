@@ -2,8 +2,10 @@ import { Component, OnInit, OnDestroy, ChangeDetectionStrategy, signal, computed
 import { AuthService } from '../../core/services/auth-service';
 import { ExpenseService } from '../../core/services/expense';
 import { Toastservice } from '../../core/services/toastservice';
+import { ScreenService } from '../../core/services/screen.service';
 import { Subscription } from 'rxjs';
 import { UserExpenseResponse } from '../../core/models/Expense/UserExpenseResponse';
+import { DonutChartOptions, getDonutChartOptions } from '../../core/utils/chart.config';
 
 interface Expense {
   name: string;
@@ -24,29 +26,66 @@ export class HistoryPage implements OnInit, OnDestroy {
   private expenseService = inject(ExpenseService);
   private authService = inject(AuthService);
   private toastService = inject(Toastservice);
+  public screen = inject(ScreenService);
 
   months = signal<string[]>([]);
   expenses = signal<Expense[]>([]);
-  
+
   selectedMonth = signal<string>('');
   currentMonthIndex = signal<number>(0);
   filterType = signal<'all' | 'credit' | 'debit'>('all');
-  
+  searchQuery = signal<string>('');
+
   isLoading = signal<boolean>(true);
   isLoadingExpenses = signal<boolean>(false);
   isSticky = signal<boolean>(false);
+  playHeaderAnim = signal<boolean>(false);
+  renderChart = signal<boolean>(false);
 
   filteredExpenses = computed(() => {
     const type = this.filterType();
+    const q = this.searchQuery().trim().toLowerCase();
     let tempExpenses = [...this.expenses()];
     if (type !== 'all') {
       tempExpenses = tempExpenses.filter(exp => exp.type === type);
+    }
+    if (q) {
+      tempExpenses = tempExpenses.filter(
+        exp => exp.name.toLowerCase().includes(q) || exp.room.toLowerCase().includes(q)
+      );
     }
     return tempExpenses.sort((a, b) => b.date.getTime() - a.date.getTime());
   });
 
   total = computed(() => {
     return this.filteredExpenses().reduce((sum, exp) => sum + exp.total, 0);
+  });
+
+  largestExpense = computed(() => {
+    const list = this.filteredExpenses();
+    if (list.length === 0) return null;
+    return list.reduce((max, cur) => (cur.total > max.total ? cur : max), list[0]);
+  });
+
+  roomBreakdown = computed(() => {
+    const map = new Map<string, number>();
+    for (const exp of this.filteredExpenses()) {
+      const amt = Math.abs(exp.total);
+      map.set(exp.room, (map.get(exp.room) || 0) + amt);
+    }
+    return Array.from(map.entries())
+      .map(([room, total]) => ({ room, total }))
+      .sort((a, b) => b.total - a.total);
+  });
+
+  roomDonutOptions = computed<DonutChartOptions>(() => {
+    const items = this.roomBreakdown();
+    const base = getDonutChartOptions(this.screen.isDark(), this.screen.isDesktop() ? 260 : 235);
+    return {
+      ...base,
+      series: items.map(i => i.total),
+      labels: items.map(i => i.room)
+    };
   });
 
   private refreshSub!: Subscription;
@@ -70,11 +109,17 @@ export class HistoryPage implements OnInit, OnDestroy {
     }
   }
 
-  public playHeaderAnim = signal<boolean>(false);
-
   ionViewWillEnter() {
     this.playHeaderAnim.set(false);
     setTimeout(() => this.playHeaderAnim.set(true), 10);
+  }
+
+  ionViewDidEnter() {
+    setTimeout(() => this.renderChart.set(true), 50);
+  }
+
+  ionViewWillLeave() {
+    this.renderChart.set(false);
   }
 
   loadExpenseMonths(isBackground = false) {
@@ -90,7 +135,7 @@ export class HistoryPage implements OnInit, OnDestroy {
               const monthName = new Date(Number(year), Number(monthNum) - 1).toLocaleString('default', { month: 'long' });
               return `${monthName} ${year}`;
             });
-            
+
           this.months.set(formattedMonths);
 
           if (!isBackground || this.currentMonthIndex() === 0) {
@@ -104,7 +149,7 @@ export class HistoryPage implements OnInit, OnDestroy {
           this.presentToast('No history available', 'warning');
         }
       },
-      error: (err) => {
+      error: () => {
         this.isLoading.set(false);
         this.presentToast('Error fetching months', 'danger');
       }
@@ -119,8 +164,9 @@ export class HistoryPage implements OnInit, OnDestroy {
         this.processExpenses(response);
         this.isLoadingExpenses.set(false);
         this.isLoading.set(false);
+        this.renderChart.set(true);
       },
-      error: (err) => {
+      error: () => {
         this.isLoadingExpenses.set(false);
         this.isLoading.set(false);
         this.presentToast('Error fetching expenses', 'danger');
@@ -139,15 +185,24 @@ export class HistoryPage implements OnInit, OnDestroy {
       room: exp.roomName?.trim() || 'Unknown',
       total: exp.amount ?? 0,
       date: new Date(exp.expenseDate),
-      type: exp.amount >= 0 ? 'debit' : 'credit' as 'credit' | 'debit',
+      type: exp.amount >= 0 ? 'debit' : ('credit' as 'credit' | 'debit'),
       iconName: exp.iconName || 'fa-solid fa-receipt'
     }));
-    
+
     this.expenses.set(mapped);
   }
 
   filterExpenses(type: 'all' | 'credit' | 'debit') {
     this.filterType.set(type);
+  }
+
+  onSearchInput(event: Event) {
+    const value = (event.target as HTMLInputElement)?.value ?? '';
+    this.searchQuery.set(value);
+  }
+
+  clearSearch() {
+    this.searchQuery.set('');
   }
 
   previousMonth() {

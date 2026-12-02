@@ -97,7 +97,7 @@
   <!-- ACTUAL TRANSACTION LIST — GROUPED & FILTERED -->
   <ng-container *ngIf="!isLoadingExpenses && getFilteredGroups().length > 0">
     <div class="timeline-ledger-container">
-      <div class="timeline-group" *ngFor="let group of getFilteredGroups()">
+      <div class="timeline-group" *ngFor="let group of getFilteredGroups(); trackBy: trackByGroup">
 
         <!-- Date Header with Day Spending Total -->
         <div class="timeline-date-header">
@@ -119,16 +119,15 @@
           <div class="timeline-card">
             <ion-list lines="none" class="tl-sliding-list">
               <ion-item-sliding #slidingItem
-                *ngFor="let exp of group.expenses; let last = last"
+                *ngFor="let exp of group.expenses; let last = last; trackBy: trackByExpense"
                 [disabled]="!canSlide(exp)"
                 (ionDrag)="onSlidingDrag(slidingItem, exp, $event)"
                 (touchend)="onSlidingEnd(slidingItem)"
-                (mouseup)="onSlidingEnd(slidingItem)"
                 class="tl-slide-item">
 
                 <!-- ion-item zero-padding wrapper -->
                 <ion-item lines="none" class="tl-item-zero">
-                  <div class="tx-item-wrapper" style="width: 100%; display: flex; flex-direction: column;">
+                  <div class="tx-item-wrapper">
                     <div class="tx-content-row" [class.no-border]="last && !isExpanded(exp)" (click)="toggleExpenseDetails(exp, slidingItem, $event)">
 
                       <!-- Duotone Glowing Category Icon Box -->
@@ -164,9 +163,28 @@
                         </div>
                       </div>
 
-                      <!-- Formatted Amount (Right) -->
+                      <!-- Formatted Amount & Desktop Inline Actions (Right) -->
                       <div class="tx-right">
                         <span class="tx-amt">₹{{ exp.amount | number:'1.0-0' }}</span>
+
+                        <div class="tx-desktop-actions" *ngIf="screen.isTabletOrUp() && (canEdit(exp) || canDelete(exp))" (click)="$event.stopPropagation()">
+                          <button type="button"
+                                  class="tx-action-icon-btn edit"
+                                  *ngIf="canEdit(exp)"
+                                  (click)="editExpense(exp, slidingItem, $event)"
+                                  title="Edit expense"
+                                  aria-label="Edit expense">
+                            <i class="fa-solid fa-pen-to-square"></i>
+                          </button>
+                          <button type="button"
+                                  class="tx-action-icon-btn delete"
+                                  *ngIf="canDelete(exp)"
+                                  (click)="deleteExpense(exp, slidingItem, $event)"
+                                  title="Delete expense"
+                                  aria-label="Delete expense">
+                            <i class="fa-solid fa-trash-can"></i>
+                          </button>
+                        </div>
                       </div>
 
                     </div>
@@ -178,9 +196,20 @@
                           <i class="fa-solid fa-users-viewfinder"></i>
                           Split between {{ getExpenseParticipants(exp).length }} {{ getExpenseParticipants(exp).length === 1 ? 'member' : 'members' }}
                         </span>
-                        <span class="breakdown-payer" *ngIf="exp.payerName">
-                          Paid by <strong class="payer-highlight">{{ exp.payerName }}</strong>
-                        </span>
+                        <div class="breakdown-right-meta">
+                          <span class="breakdown-payer" *ngIf="exp.payerName">
+                            Paid by <strong class="payer-highlight">{{ exp.payerName }}</strong>
+                          </span>
+                          <!-- Quick action buttons inside expanded card for Tablets/Mobile too if swipe is awkward -->
+                          <div class="breakdown-inline-actions" *ngIf="!screen.isTabletOrUp() && (canEdit(exp) || canDelete(exp))">
+                            <button type="button" class="breakdown-act-btn edit" *ngIf="canEdit(exp)" (click)="editExpense(exp, slidingItem, $event)">
+                              <i class="fa-solid fa-pen-to-square"></i> Edit
+                            </button>
+                            <button type="button" class="breakdown-act-btn delete" *ngIf="canDelete(exp)" (click)="deleteExpense(exp, slidingItem, $event)">
+                              <i class="fa-solid fa-trash-can"></i> Delete
+                            </button>
+                          </div>
+                        </div>
                       </div>
 
                       <div class="breakdown-members-grid">
@@ -245,14 +274,87 @@
     </div>
   </ng-container>
 
-  <!-- DEFAULT EMPTY STATE (No expenses for this month) -->
+  <!-- DEFAULT EMPTY STATE (Selected user or room has no paid expenses for this month) -->
   <ng-container *ngIf="!isLoadingExpenses && !hasExpenses()">
-    <div class="empty-ledger">
-      <div class="empty-icon-wrap">
-        <ion-icon name="receipt-outline"></ion-icon>
+    <div class="empty-ledger-card">
+      <div class="empty-visual-glow" style="margin-bottom: 14px;">
+        <div class="empty-glow-backdrop"></div>
+        <div class="empty-icon-orb">
+          <ion-icon [name]="totalRoomAmount > 0 ? 'swap-horizontal-outline' : 'receipt-outline'"></ion-icon>
+        </div>
+        <div class="empty-sparkle-badge">
+          <ion-icon name="sparkles"></ion-icon>
+        </div>
       </div>
-      <p>You're all caught up!</p>
-      <span class="sub-msg">No transactions recorded for this month</span>
+
+      <div class="empty-badge-pill">
+        <ion-icon [name]="totalRoomAmount > 0 ? 'person-outline' : 'calendar-outline'"></ion-icon>
+        <span *ngIf="totalRoomAmount > 0 && selectedMemberObj">
+          Paid by {{ selectedMemberObj.memberName }}: ₹0
+        </span>
+        <span *ngIf="totalRoomAmount <= 0">No Activity</span>
+      </div>
+
+      <h3 class="empty-banner-title" style="margin-bottom: 6px;">
+        <ng-container *ngIf="totalRoomAmount > 0 && selectedMemberObj; else fullEmptyTitle">
+          No payments by {{ selectedMemberObj.memberName }}
+        </ng-container>
+        <ng-template #fullEmptyTitle>No transactions yet</ng-template>
+      </h3>
+
+      <p class="empty-banner-desc" style="margin-bottom: 20px;">
+        <ng-container *ngIf="totalRoomAmount > 0 && selectedMemberObj; else fullEmptyDesc">
+          {{ selectedMemberObj.memberName }} hasn't paid for any expenses this month.
+          <span *ngIf="selectedMemberObj.netBalance < 0">
+            However, they owe <strong>₹{{ -selectedMemberObj.netBalance | number:'1.0-0' }}</strong> from shared group bills.
+          </span>
+        </ng-container>
+        <ng-template #fullEmptyDesc>
+          No expenses are recorded for this month yet. Add your first shared bill to start splitting automatically.
+        </ng-template>
+      </p>
+
+      <div class="empty-banner-actions">
+        <button *ngFor="let spender of otherSpenders"
+                type="button"
+                class="empty-cta-btn secondary"
+                (click)="switchToMember(spender.memberId)">
+          <ion-icon name="eye-outline"></ion-icon>
+          <span>View {{ spender.memberName }}'s (₹{{ spender.totalMemberExpense | number:'1.0-0' }})</span>
+        </button>
+
+        <button type="button" class="empty-cta-btn primary" (click)="triggerAddExpense()">
+          <ion-icon name="add-circle-outline"></ion-icon>
+          <span>{{ totalRoomAmount > 0 ? 'Add Expense' : 'Add First Expense' }}</span>
+        </button>
+      </div>
+
+      <!-- Shared Bills Breakdown when selected user has ₹0 paid but is in splits -->
+      <div class="shared-involving-box" *ngIf="totalRoomAmount > 0 && getSharedExpensesForSelectedUser().length > 0">
+        <div class="shared-involving-header">
+          <span>Shared with {{ selectedMemberObj?.memberName }}</span>
+          <span class="section-count">{{ getSharedExpensesForSelectedUser().length }}</span>
+        </div>
+        <div class="shared-involving-list">
+          <div class="shared-involving-row"
+               *ngFor="let sExp of getSharedExpensesForSelectedUser()"
+               (click)="switchToMember(sExp.payerId)">
+            <div class="shared-row-left">
+              <div class="tx-item-icon-box" [ngClass]="getCategoryGradientClass(sExp.category)" style="width: 34px; height: 34px; font-size: 0.85rem;">
+                <i [class]="getCategoryIcon(sExp.category, sExp.iconName)"></i>
+              </div>
+              <div class="shared-row-text">
+                <span class="shared-row-title">{{ sExp.item }}</span>
+                <span class="shared-row-meta">Paid by <strong>{{ sExp.paidByName }}</strong> &bull; {{ sExp.date }}</span>
+              </div>
+            </div>
+            <div class="shared-row-right">
+              <span class="shared-row-share">Share: ₹{{ sExp.memberShare | number:'1.0-2' }}</span>
+              <span class="shared-row-total">Total ₹{{ sExp.amount | number:'1.0-0' }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
   </ng-container>
 

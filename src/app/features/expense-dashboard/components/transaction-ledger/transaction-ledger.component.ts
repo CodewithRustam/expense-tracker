@@ -1,12 +1,13 @@
-import { Component, EventEmitter, Input, Output, OnInit, OnDestroy, HostListener, ViewChildren, QueryList, inject } from '@angular/core';
+import { Component, EventEmitter, Input, Output, OnInit, OnDestroy, HostListener, ViewChildren, QueryList, ChangeDetectorRef, inject } from '@angular/core';
 import { IonContent } from '@ionic/angular';
 import { Subscription } from 'rxjs';
 import { Haptics, ImpactStyle } from '@capacitor/haptics';
+import { ScreenService } from '../../../../core/services/screen.service';
 
 @Component({
   selector: 'app-transaction-ledger',
   templateUrl: './transaction-ledger.component.html',
-  standalone: false
+  standalone: false,
 })
 export class TransactionLedgerComponent implements OnInit, OnDestroy {
   @Input() isLoadingExpenses = false;
@@ -15,12 +16,17 @@ export class TransactionLedgerComponent implements OnInit, OnDestroy {
   @Input() currentUserId!: string;
   @Input() isRoomCreator: boolean = false;
   @Input() groupedExpensesMap: { [key: string]: any[] } = {};
+  @Input() totalRoomAmount: number = 0;
 
   private ionContent = inject(IonContent, { optional: true });
+  private cdr = inject(ChangeDetectorRef);
+  public screen = inject(ScreenService);
   private scrollSub?: Subscription;
 
   @Output() onEditExpense = new EventEmitter<any>();
   @Output() onDeleteExpense = new EventEmitter<{ expense: any, slidingItem: any }>();
+  @Output() onSelectUser = new EventEmitter<number>();
+  @Output() onAddExpense = new EventEmitter<void>();
 
   canEdit(exp: any): boolean {
     if (this.isCurrentSelectedUserSettled) return false;
@@ -33,7 +39,8 @@ export class TransactionLedgerComponent implements OnInit, OnDestroy {
   }
 
   canSlide(exp: any): boolean {
-    return this.canEdit(exp) && this.canDelete(exp);
+    if (this.screen.isTabletOrUp()) return false;
+    return this.canEdit(exp) || this.canDelete(exp);
   }
 
   searchQuery: string = '';
@@ -47,6 +54,14 @@ export class TransactionLedgerComponent implements OnInit, OnDestroy {
     { id: 'utility', label: 'Bills & Utilities', icon: 'fa-solid fa-bolt' },
     { id: 'misc', label: 'Other', icon: 'fa-solid fa-receipt' }
   ];
+
+  trackByGroup(_index: number, group: any): string {
+    return group?.date || String(_index);
+  }
+
+  trackByExpense(_index: number, exp: any): any {
+    return exp?.expenseId ?? _index;
+  }
 
   getCategoryBadgeClass(category: string | undefined): string {
     const c = category?.toLowerCase() || '';
@@ -105,6 +120,51 @@ export class TransactionLedgerComponent implements OnInit, OnDestroy {
     return !!(list && list.length);
   }
 
+  get selectedMemberObj(): any {
+    if (!this.users || this.selectedUser === undefined) return null;
+    return this.users.find(u => u.memberId === this.selectedUser) || null;
+  }
+
+  get otherSpenders(): any[] {
+    if (!this.users) return [];
+    return this.users.filter(
+      u => u.memberId !== this.selectedUser && (u.expenses?.length > 0 || (u.totalMemberExpense || 0) > 0)
+    );
+  }
+
+  getSharedExpensesForSelectedUser(): any[] {
+    if (!this.users || this.selectedUser === undefined) return [];
+    const results: any[] = [];
+    for (const u of this.users) {
+      if (u.memberId === this.selectedUser || !u.expenses?.length) continue;
+      for (const exp of u.expenses) {
+        const share = this.getShareForMember(exp, this.selectedUser);
+        if (share !== null && share > 0) {
+          results.push({ ...exp, memberShare: share, paidByName: u.memberName || exp.payerName });
+        }
+      }
+    }
+    return results.slice(0, 6);
+  }
+
+  private getShareForMember(exp: any, memberId: number): number | null {
+    if (exp?.splits && exp.splits.length > 0) {
+      const found = exp.splits.find((s: any) => s.memberId === memberId);
+      return found ? found.owedAmount : null;
+    }
+    const activeMembers = (this.users || []).filter(u => !u.isPending);
+    const count = activeMembers.length || 1;
+    return Math.round((Number(exp?.amount || 0) / count) * 100) / 100;
+  }
+
+  switchToMember(memberId: number) {
+    this.onSelectUser.emit(memberId);
+  }
+
+  triggerAddExpense() {
+    this.onAddExpense.emit();
+  }
+
   getFilteredGroups(): any[] {
     if (this.selectedUser === undefined) return [];
     const list = this.groupedExpensesMap[this.selectedUser];
@@ -158,7 +218,6 @@ export class TransactionLedgerComponent implements OnInit, OnDestroy {
 
   private lastDragTimestamp = 0;
   private activeSlidingItem: any = null;
-  private autoCloseTimer: any = null;
   private hasTriggeredHaptic = false;
 
   ngOnInit() {
@@ -171,7 +230,6 @@ export class TransactionLedgerComponent implements OnInit, OnDestroy {
 
   ngOnDestroy() {
     this.scrollSub?.unsubscribe();
-    this.clearAutoCloseTimer();
   }
 
   setCategoryFilter(catId: string) {
@@ -184,15 +242,7 @@ export class TransactionLedgerComponent implements OnInit, OnDestroy {
     this.searchQuery = '';
   }
 
-  private clearAutoCloseTimer() {
-    if (this.autoCloseTimer) {
-      clearTimeout(this.autoCloseTimer);
-      this.autoCloseTimer = null;
-    }
-  }
-
   public closeAllSliding() {
-    this.clearAutoCloseTimer();
     if (this.activeSlidingItem) {
       try {
         this.activeSlidingItem.close();
@@ -221,19 +271,17 @@ export class TransactionLedgerComponent implements OnInit, OnDestroy {
   onSlidingDrag(slidingItem: any, exp: any, event?: any) {
     this.lastDragTimestamp = Date.now();
     this.activeSlidingItem = slidingItem;
-    this.clearAutoCloseTimer();
 
     const amount = event?.detail?.amount || 0;
     const ratio = event?.detail?.ratio || 0;
 
-    // Auto-collapse split breakdown if open so layout stays aligned during swipe
     if (Math.abs(amount) > 15 || Math.abs(ratio) > 0.1) {
       if (exp?.expenseId !== undefined && this.expandedExpenseIds.has(exp.expenseId)) {
         this.expandedExpenseIds.delete(exp.expenseId);
+        this.cdr.markForCheck();
       }
     }
 
-    // Subtle tactile haptic tick when passing activation threshold
     if (Math.abs(amount) > 60 || Math.abs(ratio) > 0.5) {
       if (!this.hasTriggeredHaptic) {
         this.hasTriggeredHaptic = true;
@@ -246,53 +294,29 @@ export class TransactionLedgerComponent implements OnInit, OnDestroy {
 
   onSlidingEnd(slidingItem: any) {
     this.hasTriggeredHaptic = false;
-    this.clearAutoCloseTimer();
-
-    // After gesture completes, check if the card is resting open
-    setTimeout(async () => {
-      try {
-        const amount = await slidingItem.getOpenAmount();
-        if (Math.abs(amount) > 20) {
-          this.activeSlidingItem = slidingItem;
-          // Card is open at rest. If the user leaves it without tapping, auto-return to normal after 3s
-          this.clearAutoCloseTimer();
-          this.autoCloseTimer = setTimeout(async () => {
-            try {
-              await slidingItem.close();
-            } catch {}
-            if (this.activeSlidingItem === slidingItem) {
-              this.activeSlidingItem = null;
-            }
-          }, 3000);
-        }
-      } catch {}
-    }, 150);
+    this.activeSlidingItem = slidingItem;
   }
 
-  async editExpense(expense: any, slidingItem: any, event?: Event) {
+  editExpense(expense: any, slidingItem?: any, event?: Event) {
     if (event) {
       event.stopPropagation();
     }
     if (slidingItem) {
       try {
-        await slidingItem.close();
+        slidingItem.close();
       } catch {}
     }
     this.activeSlidingItem = null;
-    try {
-      await Haptics.impact({ style: ImpactStyle.Medium });
-    } catch {}
+    Haptics.impact({ style: ImpactStyle.Medium }).catch(() => {});
     this.onEditExpense.emit(expense);
   }
 
-  async deleteExpense(expense: any, slidingItem: any, event?: Event) {
+  deleteExpense(expense: any, slidingItem?: any, event?: Event) {
     if (event) {
       event.stopPropagation();
     }
     this.activeSlidingItem = null;
-    try {
-      await Haptics.impact({ style: ImpactStyle.Medium });
-    } catch {}
+    Haptics.impact({ style: ImpactStyle.Medium }).catch(() => {});
     this.onDeleteExpense.emit({ expense, slidingItem });
   }
 
@@ -405,18 +429,17 @@ export class TransactionLedgerComponent implements OnInit, OnDestroy {
       event.stopPropagation();
     }
 
-    // Guard 1: Ignore click if a swipe gesture just finished within 350ms (avoids expansion on swipe release)
     if (Date.now() - this.lastDragTimestamp < 350) {
       return;
     }
 
-    // Guard 2: If the sliding item is currently open, tapping it should close it smoothly instead of expanding details
-    if (slidingItem) {
+    if (slidingItem && !this.screen.isTabletOrUp()) {
       try {
         const openAmount = await slidingItem.getOpenAmount();
         if (openAmount !== 0) {
           await slidingItem.close();
           this.activeSlidingItem = null;
+          this.cdr.markForCheck();
           return;
         }
       } catch {}
@@ -424,21 +447,20 @@ export class TransactionLedgerComponent implements OnInit, OnDestroy {
 
     if (!exp || exp.expenseId === undefined) return;
 
-    try {
-      await Haptics.impact({ style: ImpactStyle.Light });
-    } catch {}
+    Haptics.impact({ style: ImpactStyle.Light }).catch(() => {});
 
     if (this.expandedExpenseIds.has(exp.expenseId)) {
       this.expandedExpenseIds.delete(exp.expenseId);
     } else {
-      // Auto-close any open sliding item before expanding details
       if (this.activeSlidingItem) {
         try {
-          await this.activeSlidingItem.close();
+          this.activeSlidingItem.close();
         } catch {}
         this.activeSlidingItem = null;
       }
       this.expandedExpenseIds.add(exp.expenseId);
     }
+
+    this.cdr.markForCheck();
   }
 }

@@ -7,6 +7,21 @@
   display: none !important;
 }
 
+/* Small Phones (< 360px) */
+@media (max-width: 359px) {
+  ion-tab-button {
+    --padding-start: 2px;
+    --padding-end: 2px;
+  }
+  ion-tab-button .tab-icon {
+    font-size: 15px !important;
+    padding: 4px 10px;
+  }
+  ion-tab-button ion-label {
+    font-size: 0.6rem !important;
+  }
+}
+
 /* Mobile bottom dock navigation (< 768px) */
 @media (max-width: 767px) {
   .top-nav-center {
@@ -291,9 +306,10 @@
   }
 
   .expense-right-column {
-    max-height: calc(100vh - 160px) !important;
+    max-height: calc(100vh - 150px) !important;
     overflow-y: auto !important;
     padding-right: 8px !important;
+    padding-bottom: 24px !important;
   }
 
   .expense-right-column::-webkit-scrollbar {
@@ -343,9 +359,29 @@
     word-break: keep-all !important;
   }
 
+  .tab-icon,
   ion-tab-button .tab-icon {
     font-size: 15px !important;
     margin-bottom: 0 !important;
     text-align: center !important;
+  }
+}
+
+/* Portrait Tablets (768px - 980px): keep top navbar uncluttered */
+@media (min-width: 768px) and (max-width: 980px) {
+  ion-tab-bar {
+    padding: 0 14px !important;
+  }
+  .brand-title {
+    display: none !important;
+  }
+  .top-nav-center {
+    gap: 4px !important;
+  }
+  ion-tab-button {
+    padding: 0 10px !important;
+  }
+  .user-header-desktop {
+    max-width: 120px;
   }
 }
