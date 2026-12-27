@@ -25,7 +25,7 @@ import { ScreenService } from '../../../core/services/screen.service';
 import { Toastservice } from '../../../core/services/toastservice';
 import { DashboardAnalytics, DashboardRange } from '../../../core/models/Expense/DashboardAnalytics';
 import { AiInsight } from '../../../core/models/Expense/AiModels';
-import { Subject, Subscription, forkJoin, merge, of } from 'rxjs';
+import { Subject, Subscription, forkJoin, of } from 'rxjs';
 import { catchError, finalize, switchMap, takeUntil } from 'rxjs/operators';
 import {
   ChartOptions,
@@ -208,6 +208,8 @@ export class HomePage implements OnInit, OnDestroy {
   private insightTrigger$ = new Subject<{ roomId: number; range: DashboardRange; refresh: boolean }>();
   private refreshSubscription: Subscription | undefined;
   private isInitialized = false;
+  private isPullRefreshing = false;
+  private lastFetchedRoomId: number | null = null;
 
   constructor() {
     effect(() => {
@@ -224,7 +226,11 @@ export class HomePage implements OnInit, OnDestroy {
         if (this.selectedRoomId() !== targetRoomId) {
           this.selectedRoomId.set(targetRoomId);
         }
-        if (this.isInitialized) {
+        if (
+          this.isInitialized &&
+          !this.isPullRefreshing &&
+          (this.lastFetchedRoomId !== targetRoomId || this.analytics() === null)
+        ) {
           this.triggerAnalyticsFetch(targetRoomId, range);
         }
       });
@@ -242,19 +248,43 @@ export class HomePage implements OnInit, OnDestroy {
       this.appComponent.initPush();
     }
 
-    this.refreshSubscription = merge(
-      this.groupService.refresh$,
+    this.refreshSubscription = new Subscription();
+
+    this.refreshSubscription.add(
       this.expenseService.refresh$
-    )
-      .pipe(takeUntil(this.destroy$))
-      .subscribe(() => {
-        this.groupService.loadGroups();
-        this.notificationService.getAll().subscribe();
-        this.loadPendingInvitations();
-      });
+        .pipe(takeUntil(this.destroy$))
+        .subscribe(() => {
+          this.groupService.loadGroups();
+          this.notificationService.getAll().subscribe();
+          this.loadPendingInvitations();
+          const rid = this.selectedRoomId();
+          if (rid) {
+            this.triggerAnalyticsFetch(rid, this.selectedRange());
+          }
+        })
+    );
+
+    this.refreshSubscription.add(
+      this.groupService.refresh$
+        .pipe(takeUntil(this.destroy$))
+        .subscribe(() => {
+          this.notificationService.getAll().subscribe();
+          this.loadPendingInvitations();
+          const rid = this.selectedRoomId();
+          if (rid) {
+            this.triggerAnalyticsFetch(rid, this.selectedRange());
+          }
+        })
+    );
 
     if (this.groupService.groups().length === 0) {
       this.groupService.loadGroups();
+    } else {
+      const targetRoomId = this.selectedRoomId() ?? this.groupService.getPreferredGroup(this.groupService.groups())?.roomId ?? null;
+      if (targetRoomId && this.lastFetchedRoomId !== targetRoomId) {
+        this.selectedRoomId.set(targetRoomId);
+        this.triggerAnalyticsFetch(targetRoomId, this.selectedRange());
+      }
     }
     this.notificationService.getAll().subscribe();
     this.loadPendingInvitations();
@@ -271,11 +301,21 @@ export class HomePage implements OnInit, OnDestroy {
   }
 
   async handleRefresh(event: any) {
+    if (this.isPullRefreshing) {
+      event?.target?.complete?.();
+      return;
+    }
+
+    this.isPullRefreshing = true;
     try {
       await Haptics.impact({ style: ImpactStyle.Light });
     } catch {}
 
     const roomId = this.selectedRoomId();
+    if (roomId) {
+      this.lastFetchedRoomId = roomId;
+    }
+
     const calls: Record<string, any> = {
       groups: this.groupService.refreshGroups(false).pipe(catchError(() => of(null))),
       notifications: this.notificationService.getAll().pipe(catchError(() => of([]))),
@@ -295,7 +335,8 @@ export class HomePage implements OnInit, OnDestroy {
       .pipe(
         takeUntil(this.destroy$),
         finalize(() => {
-          event.target.complete();
+          this.isPullRefreshing = false;
+          event?.target?.complete?.();
           this.cdr.markForCheck();
         })
       )
@@ -305,7 +346,11 @@ export class HomePage implements OnInit, OnDestroy {
         }
         if (res?.analytics?.success && res.analytics.data) {
           this.analytics.set(res.analytics.data);
-          this.finishChartRefresh();
+          this.hasInitiallyLoaded.set(true);
+          this.isAnalyticsLoading.set(false);
+          if (!this.renderChart()) {
+            this.renderChart.set(true);
+          }
         }
         if (res?.insights?.success && res.insights.data) {
           this.aiInsight.set(res.insights.data);
@@ -407,6 +452,7 @@ export class HomePage implements OnInit, OnDestroy {
   }
 
   private triggerAnalyticsFetch(roomId: number, range: DashboardRange) {
+    this.lastFetchedRoomId = roomId;
     this.analyticsTrigger$.next({ roomId, range });
     this.insightTrigger$.next({ roomId, range, refresh: false });
   }
