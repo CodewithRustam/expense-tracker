@@ -6,6 +6,7 @@ import { Group } from '../core/models/group.model';
 import { ApiExpense, SplitType, ExpenseSplit } from '../core/models/Expense/ApiExpense';
 import { ParsedExpenseAiResponse } from '../core/models/Expense/AiModels';
 import { Toastservice } from '../core/services/toastservice';
+import { GroupService } from '../core/services/group';
 import { finalize, take } from 'rxjs/operators';
 import { Haptics, ImpactStyle } from '@capacitor/haptics';
 
@@ -118,7 +119,8 @@ export class AddExpenseModalComponent implements OnInit {
     private modalCtrl: ModalController,
     private expenseService: ExpenseService,
     private authService: AuthService,
-    private toast: Toastservice
+    private toast: Toastservice,
+    private groupService: GroupService
   ) { }
 
   ngOnInit() {
@@ -128,23 +130,15 @@ export class AddExpenseModalComponent implements OnInit {
 
   isRoomDisabled(roomId: number): boolean {
     const g = this.groups.find(group => group.roomId === roomId);
-    const status = g?.status?.toLowerCase() || '';
-    return status === 'disabled' || status === 'deleted' || status === 'removed' || status === 'left' || status === 'inactive';
+    return g ? this.groupService.isRoomDisabled(g) : false;
   }
 
   private initializeRooms() {
-    const activeRooms = this.groups
-      .filter(g => !this.isRoomDisabled(g.roomId))
-      .sort((a, b) => (b.userExpenseCount ?? 0) - (a.userExpenseCount ?? 0));
+    const activeRooms = this.groupService.sortGroupsByRecency(this.groups, true);
 
     this.filteredGroups = [...activeRooms];
-    if (activeRooms.length > 0) {
-      const topRoom = activeRooms[0];
-      const hasUsageHistory = (topRoom.userExpenseCount ?? 0) > 0;
-      const defaultRoom = hasUsageHistory
-        ? topRoom
-        : (activeRooms.find(g => g.name.toLowerCase() === this.DEFAULT_ROOM_NAME.toLowerCase()) ?? topRoom);
-
+    const defaultRoom = this.groupService.getPreferredGroup(activeRooms, this.DEFAULT_ROOM_NAME);
+    if (defaultRoom) {
       this.newExpense.roomId = defaultRoom.roomId;
       this.loadRoomMembers(defaultRoom.roomId);
     } else {

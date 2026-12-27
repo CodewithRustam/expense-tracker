@@ -155,10 +155,12 @@ export class ChartsPage implements OnInit, OnDestroy {
         const success = Array.isArray(res) ? true : res.success;
 
         if (success && data?.length > 0) {
-          this.groups.set(data);
+          const sorted = this.groupService.sortGroupsByRecency(data);
+          this.groups.set(sorted);
           const currentId = this.selectedRoomId();
-          const exists = currentId !== null && data.some((g: any) => g.roomId === currentId);
-          this.selectedRoomId.set(exists ? currentId : data[0].roomId);
+          const exists = currentId !== null && sorted.some((g: any) => g.roomId === currentId);
+          const preferred = this.groupService.getPreferredGroup(sorted);
+          this.selectedRoomId.set(exists ? currentId : (preferred?.roomId ?? sorted[0].roomId));
           this.loadExpenseTrend(isBackground, onComplete);
         } else {
           this.isLoading.set(false);

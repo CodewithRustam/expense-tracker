@@ -65,6 +65,51 @@ export class GroupService {
     });
   }
 
+  public isRoomDisabled(group: Group): boolean {
+    const status = (group?.status || '').toLowerCase();
+    return status === 'disabled' || status === 'deleted' || status === 'removed' || status === 'left' || status === 'inactive';
+  }
+
+  public getRoomRecencyScore(group: Group): number {
+    const recent30 = group?.userExpenseCount ?? 0;
+    const recent10 = group?.recent10DayExpenseCount ?? 0;
+    return recent30 + recent10;
+  }
+
+  public sortGroupsByRecency(groups: Group[], activeOnly = false): Group[] {
+    const source = activeOnly ? groups.filter(g => !this.isRoomDisabled(g)) : [...groups];
+    return [...source].sort((a, b) => {
+      const aDisabled = this.isRoomDisabled(a) ? 1 : 0;
+      const bDisabled = this.isRoomDisabled(b) ? 1 : 0;
+      if (aDisabled !== bDisabled) return aDisabled - bDisabled;
+
+      const scoreDiff = this.getRoomRecencyScore(b) - this.getRoomRecencyScore(a);
+      if (scoreDiff !== 0) return scoreDiff;
+
+      const aLast = a.lastUserExpenseDate ? new Date(a.lastUserExpenseDate).getTime() : 0;
+      const bLast = b.lastUserExpenseDate ? new Date(b.lastUserExpenseDate).getTime() : 0;
+      return bLast - aLast;
+    });
+  }
+
+  public getPreferredGroup(groups: Group[], fallbackName?: string): Group | null {
+    if (!groups || groups.length === 0) return null;
+    const active = this.sortGroupsByRecency(groups, true);
+    const pool = active.length > 0 ? active : this.sortGroupsByRecency(groups, false);
+    const top = pool[0];
+    if (!top) return null;
+
+    const hasRecentUsage = this.getRoomRecencyScore(top) > 0 || !!top.lastUserExpenseDate;
+    if (hasRecentUsage) return top;
+
+    if (fallbackName) {
+      const named = pool.find(g => (g.name || '').toLowerCase() === fallbackName.toLowerCase());
+      if (named) return named;
+    }
+
+    return top;
+  }
+
   // Global Refresh Stream (Backward Compatibility during migration)
   private refreshSubject = new Subject<void>();
   public refresh$ = this.refreshSubject.asObservable();
@@ -85,7 +130,7 @@ export class GroupService {
           const data = Array.isArray(res) ? res : res?.data;
           const success = Array.isArray(res) ? true : res?.success;
           if (success) {
-            this.state.update(s => ({ ...s, groups: data || [], isLoading: false, error: null }));
+            this.state.update(s => ({ ...s, groups: this.sortGroupsByRecency(data || []), isLoading: false, error: null }));
           } else if (updateLoading) {
             this.state.update(s => ({ ...s, isLoading: false, error: 'Failed to load groups' }));
           }

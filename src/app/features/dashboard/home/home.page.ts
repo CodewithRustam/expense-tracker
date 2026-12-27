@@ -75,7 +75,7 @@ export class HomePage implements OnInit, OnDestroy {
       const exact = groups.find(g => g.roomId === roomId);
       if (exact) return exact;
     }
-    return this.activeGroups()[0] ?? groups[0];
+    return this.groupService.getPreferredGroup(groups) ?? groups[0];
   });
 
   public playHeaderAnim = signal<boolean>(false);
@@ -216,9 +216,9 @@ export class HomePage implements OnInit, OnDestroy {
 
       const currentId = untracked(() => this.selectedRoomId());
       const range = untracked(() => this.selectedRange());
-      const active = groups.filter(g => (g.status || '').toLowerCase() !== 'removed');
       const matching = currentId !== null ? groups.find(g => g.roomId === currentId) : undefined;
-      const targetRoomId = matching ? matching.roomId : (active[0]?.roomId ?? groups[0].roomId);
+      const preferred = this.groupService.getPreferredGroup(groups);
+      const targetRoomId = matching ? matching.roomId : (preferred?.roomId ?? groups[0].roomId);
 
       untracked(() => {
         if (this.selectedRoomId() !== targetRoomId) {

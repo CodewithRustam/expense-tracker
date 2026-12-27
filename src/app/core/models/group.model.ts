@@ -4,6 +4,8 @@ export interface Group {
   type: string;
   totalAmount: number;
   userExpenseCount?: number;
+  recent10DayExpenseCount?: number;
+  lastUserExpenseDate?: string | null;
   createdDate: string;
   memberNames: string;
   iconName: string;
