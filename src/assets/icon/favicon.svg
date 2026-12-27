@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#14182e"/>
+      <stop offset="100%" stop-color="#090b16"/>
+    </linearGradient>
+    <linearGradient id="pinkSeg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ff3d9a"/>
+      <stop offset="100%" stop-color="#d400a5"/>
+    </linearGradient>
+    <linearGradient id="centerOrb" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#9d4edd"/>
+      <stop offset="100%" stop-color="#6366f1"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="16" fill="url(#bg)"/>
+  <!-- Bottom-left indigo-slate ring segment -->
+  <path d="M 15 32 A 17 17 0 0 0 32 49" fill="none" stroke="#4f5675" stroke-width="8" stroke-linecap="butt"/>
+  <!-- Top-left bright pink segment -->
+  <path d="M 14 32 A 18 18 0 0 1 32 14" fill="none" stroke="#f5328d" stroke-width="10" stroke-linecap="butt"/>
+  <!-- Right half magenta-purple segment -->
+  <path d="M 32 14 A 18 18 0 0 1 32 50" fill="none" stroke="url(#pinkSeg)" stroke-width="10" stroke-linecap="butt"/>
+  <!-- Inner split orb -->
+  <circle cx="32" cy="32" r="7.5" fill="url(#centerOrb)"/>
+  <path d="M 32 24.5 A 7.5 7.5 0 0 0 32 39.5 Z" fill="#a855f7"/>
+</svg>
