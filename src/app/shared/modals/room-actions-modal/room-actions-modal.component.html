@@ -1,0 +1,230 @@
+<div class="rev-modal-sheet">
+  <div class="rev-sheet-handle"></div>
+
+  <div class="rev-sheet-header rev-stagger-1">
+    <div class="rev-sheet-header-left">
+      <button type="button" class="rev-sheet-back" *ngIf="view !== 'menu'" (click)="backToMenu()" aria-label="Back">
+        <ion-icon name="arrow-back"></ion-icon>
+      </button>
+      <span class="rev-sheet-title">{{ headerTitle }}</span>
+    </div>
+    <button type="button" class="rev-sheet-close" (click)="dismiss()">
+      <ion-icon name="close"></ion-icon>
+    </button>
+  </div>
+
+  <div class="rev-sheet-scroll">
+    <!-- MENU VIEW -->
+    <ng-container *ngIf="view === 'menu'">
+      <div class="rev-modal-subtitle rev-stagger-1">{{ roomName || 'Manage this group and reports' }}</div>
+
+      <div class="rev-section-label rev-stagger-2">Group & Reports</div>
+      <div class="rev-unified-card rev-stagger-2">
+        <button type="button" class="rev-action-row" (click)="openRename()">
+          <div class="rev-action-icon"><ion-icon name="create-outline"></ion-icon></div>
+          <div class="rev-action-text">
+            <span class="rev-action-title">Rename Group</span>
+            <span class="rev-action-sub">{{ roomName }}</span>
+          </div>
+          <ion-icon name="chevron-forward" class="rev-action-chevron"></ion-icon>
+        </button>
+
+        <div class="rev-card-divider"></div>
+
+        <button type="button" class="rev-action-row" (click)="openSettlements()">
+          <div class="rev-action-icon success"><ion-icon name="swap-horizontal-outline"></ion-icon></div>
+          <div class="rev-action-text">
+            <span class="rev-action-title">Settlement History</span>
+            <span class="rev-action-sub">View or undo recorded settlements</span>
+          </div>
+          <ion-icon name="chevron-forward" class="rev-action-chevron"></ion-icon>
+        </button>
+
+        <div class="rev-card-divider"></div>
+
+        <button type="button" class="rev-action-row" (click)="openInvitations()">
+          <div class="rev-action-icon"><ion-icon name="mail-outline"></ion-icon></div>
+          <div class="rev-action-text">
+            <span class="rev-action-title">Pending Invitations</span>
+            <span class="rev-action-sub">Resend or revoke sent invites</span>
+          </div>
+          <ion-icon name="chevron-forward" class="rev-action-chevron"></ion-icon>
+        </button>
+
+        <div class="rev-card-divider"></div>
+
+        <button type="button" class="rev-action-row" [disabled]="exportingFormat === 'pdf'" (click)="exportReport('pdf')">
+          <div class="rev-action-icon"><ion-icon name="document-text-outline"></ion-icon></div>
+          <div class="rev-action-text">
+            <span class="rev-action-title">Export PDF Report</span>
+            <span class="rev-action-sub">{{ monthLabel || 'Current month' }} ledger & balances</span>
+          </div>
+          <ion-spinner *ngIf="exportingFormat === 'pdf'" name="crescent" style="width: 18px; height: 18px;"></ion-spinner>
+          <ion-icon *ngIf="exportingFormat !== 'pdf'" name="download-outline" class="rev-action-chevron"></ion-icon>
+        </button>
+
+        <div class="rev-card-divider"></div>
+
+        <button type="button" class="rev-action-row" [disabled]="exportingFormat === 'csv'" (click)="exportReport('csv')">
+          <div class="rev-action-icon"><ion-icon name="grid-outline"></ion-icon></div>
+          <div class="rev-action-text">
+            <span class="rev-action-title">Export CSV Spreadsheet</span>
+            <span class="rev-action-sub">Open in Excel or Google Sheets</span>
+          </div>
+          <ion-spinner *ngIf="exportingFormat === 'csv'" name="crescent" style="width: 18px; height: 18px;"></ion-spinner>
+          <ion-icon *ngIf="exportingFormat !== 'csv'" name="download-outline" class="rev-action-chevron"></ion-icon>
+        </button>
+      </div>
+
+      <ng-container *ngIf="isRoomCreator || canLeave">
+        <div class="rev-section-label rev-stagger-3" style="margin-top: 16px;">Membership & Danger Zone</div>
+        <div class="rev-unified-card rev-stagger-3">
+          <button *ngIf="isRoomCreator" type="button" class="rev-action-row" (click)="triggerAction('remove-member')">
+            <div class="rev-action-icon"><ion-icon name="person-remove-outline"></ion-icon></div>
+            <div class="rev-action-text">
+              <span class="rev-action-title">Remove Member</span>
+              <span class="rev-action-sub">Offboard a member from this group</span>
+            </div>
+            <ion-icon name="chevron-forward" class="rev-action-chevron"></ion-icon>
+          </button>
+
+          <div *ngIf="isRoomCreator && canLeave" class="rev-card-divider"></div>
+
+          <button *ngIf="canLeave" type="button" class="rev-action-row" (click)="triggerAction('leave-group')">
+            <div class="rev-action-icon danger"><ion-icon name="exit-outline"></ion-icon></div>
+            <div class="rev-action-text">
+              <span class="rev-action-title danger">Leave Group</span>
+              <span class="rev-action-sub">Your past expense records stay intact</span>
+            </div>
+            <ion-icon name="chevron-forward" class="rev-action-chevron"></ion-icon>
+          </button>
+
+          <div *ngIf="isRoomCreator" class="rev-card-divider"></div>
+
+          <button *ngIf="isRoomCreator" type="button" class="rev-action-row" (click)="triggerAction('delete-group')">
+            <div class="rev-action-icon danger"><ion-icon name="trash-outline"></ion-icon></div>
+            <div class="rev-action-text">
+              <span class="rev-action-title danger">Delete Group</span>
+              <span class="rev-action-sub">Permanently remove this group</span>
+            </div>
+            <ion-icon name="chevron-forward" class="rev-action-chevron"></ion-icon>
+          </button>
+        </div>
+      </ng-container>
+    </ng-container>
+
+    <!-- RENAME VIEW -->
+    <ng-container *ngIf="view === 'rename'">
+      <div class="rev-modal-subtitle">Enter a clear name visible to all group members.</div>
+      <div class="rev-unified-card">
+        <div class="rev-card-row">
+          <ion-icon name="people-outline" class="rev-row-icon"></ion-icon>
+          <input
+            type="text"
+            placeholder="Group Name"
+            [(ngModel)]="renameInput"
+            maxlength="100"
+            class="rev-row-input" />
+        </div>
+      </div>
+
+      <div class="rev-input-error" *ngIf="errorMsg" style="margin-bottom: 12px; font-size: 13px;">{{ errorMsg }}</div>
+
+      <button
+        type="button"
+        class="rev-primary-btn"
+        [disabled]="isSubmitting || !renameInput.trim()"
+        (click)="saveRename()">
+        <span *ngIf="!isSubmitting">Save Group Name</span>
+        <ion-spinner *ngIf="isSubmitting" name="crescent"></ion-spinner>
+      </button>
+    </ng-container>
+
+    <!-- SETTLEMENTS HISTORY VIEW -->
+    <ng-container *ngIf="view === 'settlements'">
+      <div class="rev-modal-subtitle">Recorded settlements for {{ monthLabel || 'this period' }}</div>
+
+      <div *ngIf="isLoadingList" style="display: flex; justify-content: center; padding: 28px 0;">
+        <ion-spinner name="crescent"></ion-spinner>
+      </div>
+
+      <div *ngIf="!isLoadingList && settlements.length === 0" class="rev-modal-subtitle" style="text-align: center; padding: 24px 0;">
+        No settlements recorded for this month yet.
+      </div>
+
+      <div *ngIf="!isLoadingList && settlements.length > 0" class="rev-unified-card">
+        <ng-container *ngFor="let s of settlements; let last = last">
+          <div class="rev-list-row">
+            <div class="rev-action-text">
+              <span class="rev-action-title">{{ s.payerName }} → {{ s.receiverName }}</span>
+              <span class="rev-action-sub">₹{{ s.amount | number:'1.0-2' }} &bull; {{ s.settlementDate | date:'dd MMM yyyy' }}</span>
+            </div>
+            <button
+              *ngIf="s.canDelete"
+              type="button"
+              class="rev-remove-btn"
+              [disabled]="busyItemId === s.settlementId"
+              (click)="deleteSettlement(s)"
+              title="Undo settlement">
+              <ion-spinner *ngIf="busyItemId === s.settlementId" name="crescent" style="width: 14px; height: 14px;"></ion-spinner>
+              <ion-icon *ngIf="busyItemId !== s.settlementId" name="trash-outline"></ion-icon>
+            </button>
+          </div>
+          <div *ngIf="!last" class="rev-card-divider"></div>
+        </ng-container>
+      </div>
+    </ng-container>
+
+    <!-- INVITATIONS VIEW -->
+    <ng-container *ngIf="view === 'invitations'">
+      <div class="rev-modal-subtitle">Invitations sent for {{ roomName }}</div>
+
+      <div *ngIf="isLoadingList" style="display: flex; justify-content: center; padding: 28px 0;">
+        <ion-spinner name="crescent"></ion-spinner>
+      </div>
+
+      <div *ngIf="!isLoadingList && invitations.length === 0" class="rev-modal-subtitle" style="text-align: center; padding: 24px 0;">
+        No invitations found for this group.
+      </div>
+
+      <div *ngIf="!isLoadingList && invitations.length > 0" class="rev-unified-card">
+        <ng-container *ngFor="let inv of invitations; let last = last">
+          <div class="rev-list-row">
+            <div class="rev-action-text">
+              <div style="display: flex; align-items: center; gap: 6px;">
+                <span class="rev-action-title">{{ inv.invitedName || inv.invitedEmail }}</span>
+                <span
+                  class="rev-status-badge"
+                  [class.expired]="inv.status === 'Expired' || inv.status === 'Revoked'"
+                  [class.accepted]="inv.status === 'Accepted'">
+                  {{ inv.status }}
+                </span>
+              </div>
+              <span class="rev-action-sub">{{ inv.invitedEmail }}</span>
+            </div>
+
+            <div *ngIf="inv.status === 'Pending' || inv.status === 'Expired'" style="display: flex; align-items: center; gap: 6px; flex-shrink: 0;">
+              <button
+                type="button"
+                class="rev-add-member-pill"
+                style="padding: 5px 10px; font-size: 11px;"
+                [disabled]="busyItemId === inv.id"
+                (click)="resendInvitation(inv)">
+                Resend
+              </button>
+              <button
+                type="button"
+                class="rev-remove-btn"
+                [disabled]="busyItemId === inv.id"
+                (click)="revokeInvitation(inv)"
+                title="Revoke invitation">
+                <ion-icon name="close-outline"></ion-icon>
+              </button>
+            </div>
+          </div>
+          <div *ngIf="!last" class="rev-card-divider"></div>
+        </ng-container>
+      </div>
+    </ng-container>
+  </div>
+</div>

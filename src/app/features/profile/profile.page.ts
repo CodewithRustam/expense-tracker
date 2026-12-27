@@ -1,7 +1,7 @@
 import { Component, OnInit, OnDestroy, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { AuthService } from '../../core/services/auth-service';
-import { AlertController, ModalController } from '@ionic/angular';
+import { ModalController } from '@ionic/angular';
 import { GlobalModalComponent } from '../../shared/modals/global-modal/global-modal.component';
 import { Toastservice } from '../../core/services/toastservice';
 import { GroupService } from '../../core/services/group';
@@ -11,6 +11,8 @@ import { ScreenService } from '../../core/services/screen.service';
 import { NotificationListModal } from '../../shared/modals/notification-list-modal/notification-list-modal.component';
 import { PrivacyModalComponent } from '../../shared/modals/privacy-modal/privacy-modal.component';
 import { HelpSupportModalComponent } from '../../shared/modals/help-support-modal/help-support-modal.component';
+import { EditProfileModalComponent } from '../../shared/modals/edit-profile-modal/edit-profile-modal.component';
+import { ChangePasswordModalComponent } from '../../shared/modals/change-password-modal/change-password-modal.component';
 import { Subscription, forkJoin, merge, of } from 'rxjs';
 import { catchError, finalize } from 'rxjs/operators';
 import { DonutChartOptions, getDonutChartOptions } from '../../core/utils/chart.config';
@@ -57,7 +59,6 @@ export class ProfilePage implements OnInit, OnDestroy {
     private authService: AuthService,
     private toastService: Toastservice,
     private modalCtrl: ModalController,
-    private alertCtrl: AlertController,
     private groupService: GroupService,
     private expenseService: ExpenseService,
     private secureTokenService: SecureTokenService
@@ -226,97 +227,35 @@ export class ProfilePage implements OnInit, OnDestroy {
   }
 
   async editProfile() {
-    const alert = await this.alertCtrl.create({
-      header: 'Edit Profile',
-      inputs: [
-        {
-          name: 'userName',
-          type: 'text',
-          placeholder: 'Username',
-          value: this.user?.name || ''
-        },
-        {
-          name: 'phoneNumber',
-          type: 'tel',
-          placeholder: 'Phone number (optional)',
-          value: this.user?.phoneNumber || ''
-        }
-      ],
-      buttons: [
-        { text: 'Cancel', role: 'cancel' },
-        {
-          text: 'Save',
-          handler: (data) => {
-            const userName = (data?.userName || '').trim();
-            const phoneNumber = (data?.phoneNumber || '').trim();
-            if (userName.length < 2) {
-              this.toastService.error('Username must be at least 2 characters.');
-              return false;
-            }
-            this.authService.updateProfile(userName, phoneNumber || null).subscribe({
-              next: (res) => {
-                if (res?.success) {
-                  this.user = {
-                    ...(this.user || {}),
-                    name: res.data?.profile?.userName || userName,
-                    phoneNumber: res.data?.profile?.phoneNumber || ''
-                  };
-                  this.groupService.loadGroups();
-                  this.toastService.success(res.message || 'Profile updated successfully.');
-                } else {
-                  this.toastService.error(res?.message || 'Could not update profile.');
-                }
-              },
-              error: (err) => this.toastService.error(err?.message || 'Could not update profile.')
-            });
-            return true;
-          }
-        }
-      ]
+    const modal = await this.modalCtrl.create({
+      component: EditProfileModalComponent,
+      componentProps: {
+        userName: this.user?.name || '',
+        phoneNumber: this.user?.phoneNumber || ''
+      },
+      cssClass: 'dynamic-height-modal'
     });
-    await alert.present();
+
+    await modal.present();
+    const { data } = await modal.onDidDismiss();
+
+    if (data?.updated) {
+      this.user = {
+        ...(this.user || {}),
+        name: data.profile?.userName || this.user?.name,
+        phoneNumber: data.profile?.phoneNumber || ''
+      };
+      this.groupService.loadGroups();
+    }
   }
 
   async changePassword() {
-    const alert = await this.alertCtrl.create({
-      header: 'Change Password',
-      inputs: [
-        { name: 'currentPassword', type: 'password', placeholder: 'Current password' },
-        { name: 'newPassword', type: 'password', placeholder: 'New password (min 6 chars)' },
-        { name: 'confirmPassword', type: 'password', placeholder: 'Confirm new password' }
-      ],
-      buttons: [
-        { text: 'Cancel', role: 'cancel' },
-        {
-          text: 'Update',
-          handler: (data) => {
-            const currentPassword = data?.currentPassword || '';
-            const newPassword = data?.newPassword || '';
-            const confirmPassword = data?.confirmPassword || '';
-            if (!currentPassword || newPassword.length < 6) {
-              this.toastService.error('Password must be at least 6 characters.');
-              return false;
-            }
-            if (newPassword !== confirmPassword) {
-              this.toastService.error('New passwords do not match.');
-              return false;
-            }
-            this.authService.changePassword(currentPassword, newPassword, confirmPassword).subscribe({
-              next: (res) => {
-                if (res?.success) {
-                  this.toastService.success(res.message || 'Password changed successfully.');
-                } else {
-                  this.toastService.error(res?.message || 'Password change failed.');
-                }
-              },
-              error: (err) => this.toastService.error(err?.message || 'Password change failed.')
-            });
-            return true;
-          }
-        }
-      ]
+    const modal = await this.modalCtrl.create({
+      component: ChangePasswordModalComponent,
+      cssClass: 'dynamic-height-modal'
     });
-    await alert.present();
+
+    await modal.present();
   }
 
   async deleteAccount() {

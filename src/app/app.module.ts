@@ -18,6 +18,9 @@ import { AddMemberModalComponent } from './shared/modals/add-member-modal/add-me
 import { RemoveMemberModalComponent } from './shared/modals/remove-member-modal/remove-member-modal.component';
 import { PrivacyModalComponent } from './shared/modals/privacy-modal/privacy-modal.component';
 import { HelpSupportModalComponent } from './shared/modals/help-support-modal/help-support-modal.component';
+import { EditProfileModalComponent } from './shared/modals/edit-profile-modal/edit-profile-modal.component';
+import { ChangePasswordModalComponent } from './shared/modals/change-password-modal/change-password-modal.component';
+import { RoomActionsModalComponent } from './shared/modals/room-actions-modal/room-actions-modal.component';
 
 @NgModule({
   declarations: [
@@ -30,7 +33,10 @@ import { HelpSupportModalComponent } from './shared/modals/help-support-modal/he
     AddMemberModalComponent,
     RemoveMemberModalComponent,
     PrivacyModalComponent,
-    HelpSupportModalComponent
+    HelpSupportModalComponent,
+    EditProfileModalComponent,
+    ChangePasswordModalComponent,
+    RoomActionsModalComponent
   ],
   imports: [
     BrowserModule,

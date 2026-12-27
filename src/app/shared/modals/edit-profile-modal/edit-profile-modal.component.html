@@ -1,0 +1,58 @@
+<div class="rev-modal-sheet">
+  <div class="rev-sheet-handle"></div>
+
+  <div class="rev-sheet-header rev-stagger-1">
+    <span class="rev-sheet-title">Edit Profile</span>
+    <button type="button" class="rev-sheet-close" (click)="dismiss()">
+      <ion-icon name="close"></ion-icon>
+    </button>
+  </div>
+
+  <div class="rev-sheet-scroll">
+    <div class="rev-modal-subtitle rev-stagger-2">
+      Update your display name and phone number across your shared groups.
+    </div>
+
+    <form [formGroup]="profileForm" (ngSubmit)="onSave()">
+      <div class="rev-section-label rev-stagger-2">Account Details</div>
+
+      <div class="rev-unified-card rev-stagger-3">
+        <div class="rev-card-row">
+          <ion-icon name="person-outline" class="rev-row-icon"></ion-icon>
+          <input
+            type="text"
+            placeholder="Username"
+            formControlName="userName"
+            class="rev-row-input"
+            autocomplete="username" />
+        </div>
+        <div class="rev-input-error" *ngIf="f['userName'].invalid && f['userName'].touched" style="padding: 0 16px 8px; text-align: left;">
+          <span *ngIf="f['userName'].errors?.['required']">Username is required.</span>
+          <span *ngIf="f['userName'].errors?.['minlength']">Username must be at least 2 characters.</span>
+          <span *ngIf="f['userName'].errors?.['maxlength']">Username cannot exceed 50 characters.</span>
+        </div>
+
+        <div class="rev-card-divider"></div>
+
+        <div class="rev-card-row">
+          <ion-icon name="call-outline" class="rev-row-icon"></ion-icon>
+          <input
+            type="tel"
+            placeholder="Phone Number (Optional)"
+            formControlName="phoneNumber"
+            class="rev-row-input"
+            autocomplete="tel" />
+        </div>
+      </div>
+
+      <div class="rev-input-error" *ngIf="serverErrorMsg" style="margin-bottom: 12px; font-size: 13px;">
+        {{ serverErrorMsg }}
+      </div>
+
+      <button type="submit" class="rev-primary-btn rev-stagger-4" [disabled]="isSaveDisabled">
+        <span *ngIf="!isSubmitting">Save Changes</span>
+        <ion-spinner name="crescent" *ngIf="isSubmitting"></ion-spinner>
+      </button>
+    </form>
+  </div>
+</div>
