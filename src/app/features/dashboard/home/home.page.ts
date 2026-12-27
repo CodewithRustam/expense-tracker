@@ -61,12 +61,21 @@ export class HomePage implements OnInit, OnDestroy {
   public userName = signal<string>('User');
   public pendingInvitations = signal<any[]>([]);
   public selectedRoomId = signal<number | null>(null);
+  public activeGroups = computed(() =>
+    this.groupService.groups().filter(g => {
+      const s = (g.status || '').toLowerCase();
+      return s !== 'removed' && s !== 'deleted' && s !== 'disabled' && s !== 'left';
+    })
+  );
   public selectedGroup = computed<Group | null>(() => {
     const groups = this.groupService.groups();
     if (groups.length === 0) return null;
     const roomId = this.selectedRoomId();
-    if (roomId === null) return groups[0];
-    return groups.find(g => g.roomId === roomId) ?? groups[0];
+    if (roomId !== null) {
+      const exact = groups.find(g => g.roomId === roomId);
+      if (exact) return exact;
+    }
+    return this.activeGroups()[0] ?? groups[0];
   });
 
   public playHeaderAnim = signal<boolean>(false);
@@ -207,8 +216,9 @@ export class HomePage implements OnInit, OnDestroy {
 
       const currentId = untracked(() => this.selectedRoomId());
       const range = untracked(() => this.selectedRange());
+      const active = groups.filter(g => (g.status || '').toLowerCase() !== 'removed');
       const matching = currentId !== null ? groups.find(g => g.roomId === currentId) : undefined;
-      const targetRoomId = matching ? matching.roomId : groups[0].roomId;
+      const targetRoomId = matching ? matching.roomId : (active[0]?.roomId ?? groups[0].roomId);
 
       untracked(() => {
         if (this.selectedRoomId() !== targetRoomId) {
@@ -491,6 +501,10 @@ export class HomePage implements OnInit, OnDestroy {
 
   async openAddExpense() {
     if (this.groupService.isLoading()) return;
+    if (this.activeGroups().length === 0) {
+      this.toastService.error('No active groups available to add expenses.');
+      return;
+    }
     const modal = await this.modalCtrl.create({
       component: AddExpenseModalComponent,
       componentProps: { groups: this.groupService.groups() },

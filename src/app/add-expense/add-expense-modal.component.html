@@ -83,15 +83,19 @@
     <!-- 3. Group Selector Pills -->
     <div class="rev-group-wrap rev-stagger-4">
       <div class="rev-section-label">Group</div>
-      <div class="rev-group-pills-row">
+      <div class="rev-group-pills-row" *ngIf="filteredGroups.length > 0; else noActiveRoomsTpl">
         <button type="button" *ngFor="let g of filteredGroups" class="rev-pill-chip"
-                [class.active]="newExpense.roomId === g.roomId && !isRoomDisabled(g.roomId)"
-                [class.disabled]="isRoomDisabled(g.roomId)"
+                [class.active]="newExpense.roomId === g.roomId"
                 (click)="selectRoom(g)">
           <span>{{ g.name }}</span>
-          <ion-icon name="checkmark" *ngIf="newExpense.roomId === g.roomId && !isRoomDisabled(g.roomId)"></ion-icon>
+          <ion-icon name="checkmark" *ngIf="newExpense.roomId === g.roomId"></ion-icon>
         </button>
       </div>
+      <ng-template #noActiveRoomsTpl>
+        <div class="rev-input-error" style="text-align: left; margin-top: 2px;">
+          No active groups available. Create or join a group first.
+        </div>
+      </ng-template>
     </div>
 
     <!-- 4. Split Mode -->

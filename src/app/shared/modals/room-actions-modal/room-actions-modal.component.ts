@@ -19,6 +19,7 @@ export class RoomActionsModalComponent implements OnInit {
   @Input() monthLabel: string = '';
   @Input() isRoomCreator: boolean = false;
   @Input() canLeave: boolean = false;
+  @Input() isRemoved: boolean = false;
 
   view: SheetView = 'menu';
   renameInput: string = '';

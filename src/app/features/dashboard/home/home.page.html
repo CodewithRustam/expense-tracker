@@ -25,7 +25,7 @@
 
 <ion-content [scrollEvents]="true">
   <ion-refresher slot="fixed" (ionRefresh)="handleRefresh($event)">
-    <ion-refresher-content pullingIcon="arrow-down-outline" pullingText="Pull to refresh" refreshingSpinner="crescent" refreshingText="Refreshing..."></ion-refresher-content>
+    <ion-refresher-content></ion-refresher-content>
   </ion-refresher>
 
   <div class="page-container dashboard-page-container">
@@ -56,10 +56,12 @@
           <span>New Group</span>
         </button>
 
+        @if (activeGroups().length > 0) {
         <button class="dash-btn-primary" (click)="openAddExpense()">
           <ion-icon name="add-outline"></ion-icon>
           <span>Add Expense</span>
         </button>
+        }
       </div>
       }
     </div>
@@ -542,9 +544,13 @@
           <div class="text-group">
             <span class="group-name">{{ group.name }}</span>
             <div class="group-meta">
+              @if (group.status.toLowerCase() === 'removed') {
+              <span class="removed-group-tag">Removed &bull; Settle due</span>
+              } @else {
               <span>{{ group.type }}</span>
               <span class="dot">&middot;</span>
               <span>{{ group.month }}</span>
+              }
             </div>
           </div>
 
@@ -586,7 +592,7 @@
   </div>
 
   <!-- FAB on Mobile & Small Tablets -->
-  @if (isPageLoaded() && groupService.groups().length > 0 && !screen.isTabletOrUp()) {
+  @if (isPageLoaded() && activeGroups().length > 0 && !screen.isTabletOrUp()) {
   <ion-fab vertical="bottom" horizontal="end" slot="fixed">
     <ion-fab-button (click)="openAddExpense()">
       <ion-icon name="add"></ion-icon>

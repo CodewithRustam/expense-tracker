@@ -117,6 +117,13 @@ export class ExpensesPage implements OnInit, OnDestroy {
     return this.currentUserId() === this.createdById();
   });
 
+  isCurrentUserRemoved = computed(() => {
+    const rid = this.roomId();
+    const matching = this.groupService.groups().find(g => g.roomId === rid);
+    if (matching?.status?.toLowerCase() === 'removed') return true;
+    return this.users().some(u => u.isSettleShow && !!u.leftDate);
+  });
+
   isSticky = signal<boolean>(false);
   public playHeaderAnim = signal<boolean>(false);
 
@@ -133,6 +140,10 @@ export class ExpensesPage implements OnInit, OnDestroy {
   });
 
   async openAddExpenseModal() {
+    if (this.isCurrentUserRemoved()) {
+      this.toast.error('You were removed from this group and can only view past months or settle balances.');
+      return;
+    }
     const groupsList = this.groupService.groups().length > 0 ? this.groupService.groups() : this.groups();
     const modal = await this.modalCtrl.create({
       component: AddExpenseModalComponent,
@@ -527,6 +538,7 @@ export class ExpensesPage implements OnInit, OnDestroy {
   }
 
   async openAddMemberModal() {
+    if (this.isCurrentUserRemoved()) return;
     const currentRoomId = this.roomId();
     if (!currentRoomId) return;
 
@@ -629,7 +641,8 @@ export class ExpensesPage implements OnInit, OnDestroy {
         formattedMonth: this.getFormattedMonth(),
         monthLabel: this.selectedMonth(),
         isRoomCreator: this.isRoomCreator(),
-        canLeave: activeMembers.length > 1
+        canLeave: activeMembers.length > 1,
+        isRemoved: this.isCurrentUserRemoved()
       },
       cssClass: 'dynamic-height-modal'
     });

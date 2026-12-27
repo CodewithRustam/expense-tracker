@@ -15,7 +15,7 @@
 
 <ion-content [scrollEvents]="true" (ionScroll)="onScroll($event)">
   <ion-refresher slot="fixed" (ionRefresh)="handleRefresh($event)">
-    <ion-refresher-content pullingIcon="arrow-down-outline" pullingText="Pull to refresh" refreshingSpinner="crescent" refreshingText="Refreshing..."></ion-refresher-content>
+    <ion-refresher-content></ion-refresher-content>
   </ion-refresher>
 
   <div class="expense-page-wrapper">
@@ -28,7 +28,7 @@
       </div>
 
       <div class="topbar-actions">
-        <button class="dash-btn-primary" (click)="openAddExpenseModal()">
+        <button *ngIf="!isCurrentUserRemoved()" class="dash-btn-primary" (click)="openAddExpenseModal()">
           <ion-icon name="add-outline"></ion-icon>
           <span>Add Expense</span>
         </button>
@@ -81,6 +81,12 @@
               </div>
               <ion-skeleton-text animated style="width: 96px; height: 28px; border-radius: 999px; margin: 0; flex-shrink: 0;"></ion-skeleton-text>
             }
+          </div>
+
+          <!-- REMOVED MEMBER READ-ONLY NOTICE -->
+          <div class="removed-room-notice" *ngIf="isCurrentUserRemoved()">
+            <ion-icon name="information-circle-outline"></ion-icon>
+            <span>Removed from group &bull; View past months &amp; settle dues</span>
           </div>
 
           <!-- STATS SUB-COMPONENT -->

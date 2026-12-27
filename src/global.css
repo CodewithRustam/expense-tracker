@@ -8046,61 +8046,42 @@ ion-modal.dynamic-height-modal .ion-page,
 }
 
 /* ============================================================================
- * THEMED PULL-TO-REFRESH (Matches Light/Dark Glass & Indigo Accent)
+ * THEMED PULL-TO-REFRESH (Native Floating Glass Orb + Indigo Spinner)
  * ============================================================================ */
 
 ion-refresher {
-  z-index: 20;
-}
-
-ion-refresher-content {
-  --color: var(--accent, #6366f1);
-  padding: 8px 0;
-}
-
-ion-refresher-content .refresher-pulling,
-ion-refresher-content .refresher-refreshing {
-  color: var(--accent, #6366f1);
-}
-
-ion-refresher-content .refresher-pulling-icon,
-ion-refresher-content .refresher-refreshing-icon {
-  color: var(--accent, #6366f1) !important;
-}
-
-ion-refresher-content ion-spinner {
-  --color: var(--accent, #6366f1) !important;
-  color: var(--accent, #6366f1) !important;
-}
-
-ion-refresher-content .refresher-pulling-text,
-ion-refresher-content .refresher-refreshing-text {
-  font-family: var(--ion-font-family, 'Poppins', sans-serif);
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--ink-2, #475569);
+  z-index: 25;
 }
 
 ion-refresher.refresher-native .refresher-pulling-icon,
 ion-refresher.refresher-native .refresher-refreshing-icon {
   background: var(--surface, #ffffff) !important;
   border: 1px solid var(--border-hairline-strong, rgba(15, 23, 42, 0.12)) !important;
-  box-shadow: 0 6px 20px -4px rgba(15, 23, 42, 0.18), 0 0 12px rgba(99, 102, 241, 0.18) !important;
+  box-shadow: 0 8px 24px -4px rgba(15, 23, 42, 0.18), 0 0 12px rgba(99, 102, 241, 0.16) !important;
   color: var(--accent, #6366f1) !important;
+}
+
+ion-refresher.refresher-native ion-spinner,
+ion-refresher.refresher-native .arrow-container ion-icon,
+ion-refresher-content ion-spinner {
+  --color: var(--accent, #6366f1) !important;
+  color: var(--accent, #6366f1) !important;
+}
+
+ion-refresher-content .refresher-refreshing .spinner-crescent circle,
+ion-refresher-content .refresher-refreshing .spinner-circular circle,
+ion-refresher-content .refresher-pulling .spinner-circular circle,
+ion-refresher-content .spinner-lines-ios line {
+  stroke: var(--accent, #6366f1) !important;
 }
 
 @media (prefers-color-scheme: dark) {
   ion-refresher.refresher-native .refresher-pulling-icon,
   ion-refresher.refresher-native .refresher-refreshing-icon {
     background: #161b2e !important;
-    border: 1px solid rgba(99, 102, 241, 0.34) !important;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5), 0 0 16px rgba(99, 102, 241, 0.25) !important;
-    color: var(--accent, #6366f1) !important;
-  }
-
-  ion-refresher-content .refresher-pulling-text,
-  ion-refresher-content .refresher-refreshing-text {
-    color: var(--ink-2, #cbd5e1);
+    border: 1px solid rgba(129, 140, 248, 0.34) !important;
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.55), 0 0 16px rgba(99, 102, 241, 0.24) !important;
+    color: var(--accent, #818cf8) !important;
   }
 }
 
@@ -8666,6 +8647,30 @@ ion-refresher.refresher-native .refresher-refreshing-icon {
   font-size: 16px;
   color: var(--accent);
   margin-top: 2px;
+  flex-shrink: 0;
+}
+
+.removed-group-tag {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--cat-food, #f59e0b);
+}
+
+.removed-room-notice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  margin-bottom: 10px;
+  border-radius: 12px;
+  background: var(--cat-food-soft, rgba(245, 158, 11, 0.14));
+  color: var(--cat-food, #f59e0b);
+  font-size: 0.76rem;
+  font-weight: 600;
+}
+
+.removed-room-notice ion-icon {
+  font-size: 16px;
   flex-shrink: 0;
 }
 

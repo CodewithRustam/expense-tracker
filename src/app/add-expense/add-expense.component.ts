@@ -128,12 +128,13 @@ export class AddExpenseModalComponent implements OnInit {
 
   isRoomDisabled(roomId: number): boolean {
     const g = this.groups.find(group => group.roomId === roomId);
-    return g?.status?.toLowerCase() === 'disabled' || g?.status?.toLowerCase() === 'deleted';
+    const status = g?.status?.toLowerCase() || '';
+    return status === 'disabled' || status === 'deleted' || status === 'removed' || status === 'left' || status === 'inactive';
   }
 
   private initializeRooms() {
-    this.filteredGroups = [...this.groups];
     const activeRooms = this.groups.filter(g => !this.isRoomDisabled(g.roomId));
+    this.filteredGroups = [...activeRooms];
     if (activeRooms.length > 0) {
       const defaultRoom = activeRooms.find(
         g => g.name.toLowerCase() === this.DEFAULT_ROOM_NAME.toLowerCase()
@@ -622,7 +623,7 @@ export class AddExpenseModalComponent implements OnInit {
   filterRooms(event: any) {
     const val = (event.target.value || '').toLowerCase();
     this.filteredGroups = this.groups.filter(g =>
-      g.name.toLowerCase().includes(val)
+      !this.isRoomDisabled(g.roomId) && g.name.toLowerCase().includes(val)
     );
   }
 

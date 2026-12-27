@@ -20,16 +20,18 @@
 
       <div class="rev-section-label rev-stagger-2">Group & Reports</div>
       <div class="rev-unified-card rev-stagger-2">
-        <button type="button" class="rev-action-row" (click)="openRename()">
-          <div class="rev-action-icon"><ion-icon name="create-outline"></ion-icon></div>
-          <div class="rev-action-text">
-            <span class="rev-action-title">Rename Group</span>
-            <span class="rev-action-sub">{{ roomName }}</span>
-          </div>
-          <ion-icon name="chevron-forward" class="rev-action-chevron"></ion-icon>
-        </button>
+        <ng-container *ngIf="!isRemoved">
+          <button type="button" class="rev-action-row" (click)="openRename()">
+            <div class="rev-action-icon"><ion-icon name="create-outline"></ion-icon></div>
+            <div class="rev-action-text">
+              <span class="rev-action-title">Rename Group</span>
+              <span class="rev-action-sub">{{ roomName }}</span>
+            </div>
+            <ion-icon name="chevron-forward" class="rev-action-chevron"></ion-icon>
+          </button>
 
-        <div class="rev-card-divider"></div>
+          <div class="rev-card-divider"></div>
+        </ng-container>
 
         <button type="button" class="rev-action-row" (click)="openSettlements()">
           <div class="rev-action-icon success"><ion-icon name="swap-horizontal-outline"></ion-icon></div>
@@ -40,16 +42,18 @@
           <ion-icon name="chevron-forward" class="rev-action-chevron"></ion-icon>
         </button>
 
-        <div class="rev-card-divider"></div>
+        <ng-container *ngIf="!isRemoved">
+          <div class="rev-card-divider"></div>
 
-        <button type="button" class="rev-action-row" (click)="openInvitations()">
-          <div class="rev-action-icon"><ion-icon name="mail-outline"></ion-icon></div>
-          <div class="rev-action-text">
-            <span class="rev-action-title">Pending Invitations</span>
-            <span class="rev-action-sub">Resend or revoke sent invites</span>
-          </div>
-          <ion-icon name="chevron-forward" class="rev-action-chevron"></ion-icon>
-        </button>
+          <button type="button" class="rev-action-row" (click)="openInvitations()">
+            <div class="rev-action-icon"><ion-icon name="mail-outline"></ion-icon></div>
+            <div class="rev-action-text">
+              <span class="rev-action-title">Pending Invitations</span>
+              <span class="rev-action-sub">Resend or revoke sent invites</span>
+            </div>
+            <ion-icon name="chevron-forward" class="rev-action-chevron"></ion-icon>
+          </button>
+        </ng-container>
 
         <div class="rev-card-divider"></div>
 
@@ -76,7 +80,7 @@
         </button>
       </div>
 
-      <ng-container *ngIf="isRoomCreator || canLeave">
+      <ng-container *ngIf="!isRemoved && (isRoomCreator || canLeave)">
         <div class="rev-section-label rev-stagger-3" style="margin-top: 16px;">Membership & Danger Zone</div>
         <div class="rev-unified-card rev-stagger-3">
           <button *ngIf="isRoomCreator" type="button" class="rev-action-row" (click)="triggerAction('remove-member')">
