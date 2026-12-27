@@ -8,7 +8,7 @@ import {
   HttpErrorResponse
 } from '@angular/common/http';
 import { Observable, throwError } from 'rxjs';
-import { catchError } from 'rxjs/operators';
+import { catchError, switchMap } from 'rxjs/operators';
 import { AuthService } from '../services/auth-service';
 import { DeviceFingerprintService } from '../services/device-fingerprint.service';
 
@@ -33,13 +33,15 @@ export class AuthInterceptor implements HttpInterceptor {
       '/api/account/register',
       '/api/account/forgot-password',
       '/api/account/reset-password',
-      '/api/account/verify-resetpassword-link',
-      'rooms/invitation',
-      '/api/rooms/invitation'
+      '/api/account/reset-token/verify',
+      '/api/account/refresh-token'
     ];
 
+    const isPublicInvitationLookup =
+      req.method === 'GET' && /\/api\/invitations\/(?!pending(?:$|\?))[^/?#]+$/i.test(req.url);
+
     // Skip auth token check for public endpoints, but attach device fingerprint and auth header if logged in
-    if (publicEndpoints.some(endpoint => req.url.toLowerCase().includes(endpoint.toLowerCase()))) {
+    if (isPublicInvitationLookup || publicEndpoints.some(endpoint => req.url.toLowerCase().includes(endpoint.toLowerCase()))) {
       const fingerprint = this.deviceFingerprintService.getFingerprintSync();
       const token = this.authService.getToken();
       const headers: { [key: string]: string } = {};
@@ -57,31 +59,51 @@ export class AuthInterceptor implements HttpInterceptor {
       return next.handle(publicReq);
     }
 
-    // Existing logic (only runs for protected routes)
+    // Attempt silent token refresh if access token is expired before firing the request
     if (this.authService.isTokenExpired()) {
-      this.authService.clearTokenAndRedirect();
-      return throwError(() => new Error('Token expired'));
+      return this.authService.refreshAccessToken().pipe(
+        switchMap(refreshed => {
+          if (!refreshed) {
+            this.authService.clearTokenAndRedirect();
+            return throwError(() => new Error('Token expired'));
+          }
+          return next.handle(this.cloneWithAuthHeaders(req));
+        })
+      );
     }
 
-    const token = this.authService.getToken();
-    let authReq = req;
-
-    if (token) {
-      authReq = req.clone({
-        setHeaders: {
-          Authorization: `Bearer ${token}`,
-          'X-Device-Fingerprint': this.deviceFingerprintService.getFingerprintSync()
-        }
-      });
-    }
+    const authReq = this.cloneWithAuthHeaders(req);
 
     return next.handle(authReq).pipe(
       catchError((error: HttpErrorResponse) => {
         if (error.status === 401) {
-          this.authService.clearTokenAndRedirect();
+          return this.authService.refreshAccessToken().pipe(
+            switchMap(refreshed => {
+              if (refreshed) {
+                return next.handle(this.cloneWithAuthHeaders(req));
+              }
+              this.authService.clearTokenAndRedirect();
+              return throwError(() => error);
+            })
+          );
         }
         return throwError(() => error);
       })
     );
+  }
+
+  private cloneWithAuthHeaders(req: HttpRequest<any>): HttpRequest<any> {
+    const token = this.authService.getToken();
+    if (!token) return req;
+
+    const headers: { [key: string]: string } = {
+      Authorization: `Bearer ${token}`
+    };
+    const fingerprint = this.deviceFingerprintService.getFingerprintSync();
+    if (fingerprint) {
+      headers['X-Device-Fingerprint'] = fingerprint;
+    }
+
+    return req.clone({ setHeaders: headers });
   }
 }

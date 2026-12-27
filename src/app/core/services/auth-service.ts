@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { ApiService } from './api.service';
-import { Observable, catchError, from, map, of, switchMap, tap, Subject } from 'rxjs';
+import { Observable, catchError, finalize, from, map, of, shareReplay, switchMap, Subject } from 'rxjs';
 import { NavController } from '@ionic/angular';
 import { SecureTokenService } from './secure-token.service';
 import { CryptoService } from './crypto.service';
@@ -12,12 +12,23 @@ export interface ApiResponse {
   data?: any;
 }
 
+export interface UserProfile {
+  id: string;
+  userName: string;
+  email: string;
+  phoneNumber?: string | null;
+  emailConfirmed: boolean;
+  hasDeviceToken: boolean;
+  updatedDate?: string | null;
+}
+
 @Injectable({
   providedIn: 'root'
 })
 export class AuthService {
   private logoutSubject = new Subject<void>();
   public logout$ = this.logoutSubject.asObservable();
+  private refreshInFlight$: Observable<boolean> | null = null;
 
   constructor(
     private apiService: ApiService,
@@ -30,27 +41,71 @@ export class AuthService {
   login(userName: string, password: string, rememberMe: boolean): Observable<boolean> {
     const payload = { userName, password };
 
-    return this.apiService.post<{ success: boolean; message: string; token?: string; encrypted?: boolean }>(
+    return this.apiService.post<{
+      success: boolean;
+      message: string;
+      token?: string;
+      refreshToken?: string;
+      encrypted?: boolean;
+    }>(
       'account/login',
       payload
     ).pipe(
       switchMap(res => {
         if (res.success && res.token) {
-          return from(this.handleLoginToken(res.token, !!res.encrypted, rememberMe));
+          return from(this.handleLoginToken(res.token, !!res.encrypted, rememberMe, res.refreshToken));
         }
         return of(false);
       })
     );
   }
 
-  private async handleLoginToken(token: string, isEncrypted: boolean, rememberMe: boolean): Promise<boolean> {
+  private async handleLoginToken(
+    token: string,
+    isEncrypted: boolean,
+    rememberMe: boolean,
+    refreshToken?: string | null
+  ): Promise<boolean> {
     let finalToken = token;
     if (isEncrypted) {
       const fingerprint = await this.deviceFingerprintService.getFingerprint();
       finalToken = await this.cryptoService.decrypt(token, fingerprint);
     }
-    await this.secureTokenService.storeToken(finalToken, rememberMe);
+    await this.secureTokenService.storeToken(finalToken, rememberMe, refreshToken);
     return true;
+  }
+
+  refreshAccessToken(): Observable<boolean> {
+    if (this.refreshInFlight$) {
+      return this.refreshInFlight$;
+    }
+
+    const refreshToken = this.secureTokenService.getRefreshToken();
+    if (!refreshToken) {
+      return of(false);
+    }
+
+    const rememberMe = this.secureTokenService.isRememberMeEnabled();
+    this.refreshInFlight$ = this.apiService.post<{
+      success: boolean;
+      token?: string;
+      refreshToken?: string;
+      encrypted?: boolean;
+    }>('account/refresh-token', { refreshToken }).pipe(
+      switchMap(res => {
+        if (res?.success && res?.token) {
+          return from(this.handleLoginToken(res.token, !!res.encrypted, rememberMe, res.refreshToken));
+        }
+        return of(false);
+      }),
+      catchError(() => of(false)),
+      finalize(() => {
+        this.refreshInFlight$ = null;
+      }),
+      shareReplay(1)
+    );
+
+    return this.refreshInFlight$;
   }
 
   // Registration API
@@ -81,7 +136,7 @@ export class AuthService {
     );
   }
   verifyResetPasswordLink(code: string): Observable<ApiResponse> {
-    return this.apiService.post<ApiResponse>('account/verify-resetpassword-link', { code });
+    return this.apiService.post<ApiResponse>('account/reset-token/verify', { code });
   }
   resetPassword(code: string, password: string, confirmPassword: string): Observable<ApiResponse> {
     const payload = { code, password, confirmPassword };
@@ -90,6 +145,37 @@ export class AuthService {
       'account/reset-password',
       payload
     );
+  }
+
+  getProfile(): Observable<ApiResponse> {
+    return this.apiService.get<ApiResponse>('account/me');
+  }
+
+  updateProfile(userName: string, phoneNumber?: string | null): Observable<ApiResponse> {
+    return this.apiService.put<ApiResponse>('account/profile', { userName, phoneNumber }).pipe(
+      switchMap(res => {
+        if (res?.success && res?.data?.token) {
+          const rememberMe = this.secureTokenService.isRememberMeEnabled();
+          return from(this.handleLoginToken(res.data.token, !!res.data.encrypted, rememberMe)).pipe(
+            map(() => res)
+          );
+        }
+        return of(res);
+      })
+    );
+  }
+
+  changePassword(currentPassword: string, newPassword: string, confirmPassword: string): Observable<ApiResponse> {
+    return this.apiService.post<ApiResponse>('account/change-password', {
+      currentPassword,
+      newPassword,
+      confirmPassword
+    });
+  }
+
+  deleteAccount(password?: string): Observable<ApiResponse> {
+    const options = password ? { body: { password } } : undefined;
+    return this.apiService.delete<ApiResponse>('account', options);
   }
   // Logout
   logout() {

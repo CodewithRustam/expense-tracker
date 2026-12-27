@@ -3,6 +3,7 @@ import { ModalController } from '@ionic/angular';
 import { Haptics, ImpactStyle, NotificationType } from '@capacitor/haptics';
 import { NotificationService } from 'src/app/core/services/notification-service';
 import { Subscription } from 'rxjs';
+import { finalize } from 'rxjs/operators';
 
 @Component({
   selector: 'app-notification-list',
@@ -39,6 +40,25 @@ export class NotificationListModal implements OnInit, OnDestroy {
 
   ngOnDestroy() {
     this.refreshSub?.unsubscribe();
+  }
+
+  handleRefresh(event: any) {
+    this.notificationService.getAll()
+      .pipe(finalize(() => event.target.complete()))
+      .subscribe({
+        next: (res) => {
+          this.notifications = res.sort((a: any, b: any) => {
+            const dateB = new Date(b.receivedAt || b.sentAt || 0).getTime();
+            const dateA = new Date(a.receivedAt || a.sentAt || 0).getTime();
+            return dateB - dateA;
+          });
+          this.loading = false;
+        },
+        error: (err) => {
+          console.error('❌ Error refreshing notifications:', err);
+          this.loading = false;
+        }
+      });
   }
 
   loadNotifications(isBackground = false) {

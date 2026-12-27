@@ -54,6 +54,12 @@ export class ApiService {
     ) as Observable<T>;
   }
 
+  getBlob(endpoint: string): Observable<Blob> {
+    return this.http.get(`${this.apiUrl}/${endpoint}`, { responseType: 'blob' }).pipe(
+      catchError(this.handleError())
+    );
+  }
+
   /**
    * Centralized error handling
    * This formats the error so consumers receive a consistent { success: false, message: string } structure

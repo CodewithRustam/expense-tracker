@@ -1,7 +1,7 @@
 import { Component, OnInit, OnDestroy, ChangeDetectionStrategy, signal, computed, inject, effect, ViewChild } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { ExpenseService } from '../core/services/expense';
-import { IonItemSliding, ModalController, AlertController, NavController } from '@ionic/angular';
+import { IonItemSliding, ModalController, AlertController, NavController, ActionSheetController } from '@ionic/angular';
 import { AuthService } from '../core/services/auth-service';
 import { EditExpenseModal } from '../shared/modals/edit-expense-modal/edit-expense-modal.component';
 import { SettleExpenseModalComponent, SettlementResponse } from '../shared/modals/settle-expense-modal/settle-expense-modal.component';
@@ -10,6 +10,7 @@ import { GlobalModalComponent } from '../shared/modals/global-modal/global-modal
 import { Haptics, ImpactStyle } from '@capacitor/haptics';
 import { GroupService } from '../core/services/group';
 import { Subscription, distinctUntilChanged, map } from 'rxjs';
+import { finalize } from 'rxjs/operators';
 import { SettlementDetail } from '../core/models/Settlement/SettlementDetail';
 import { AddMemberModalComponent } from '../shared/modals/add-member-modal/add-member-modal.component';
 import { RemoveMemberModalComponent } from '../shared/modals/remove-member-modal/remove-member-modal.component';
@@ -55,6 +56,7 @@ export class ExpensesPage implements OnInit, OnDestroy {
   private modalCtrl = inject(ModalController);
   private groupService = inject(GroupService);
   private alertCtrl = inject(AlertController);
+  private actionSheetCtrl = inject(ActionSheetController);
   private navCtrl = inject(NavController);
   public screen = inject(ScreenService);
 
@@ -185,6 +187,33 @@ export class ExpensesPage implements OnInit, OnDestroy {
     this.refreshSub?.unsubscribe();
   }
 
+  async handleRefresh(event: any) {
+    try {
+      await Haptics.impact({ style: ImpactStyle.Light });
+    } catch {}
+
+    const currentRoomId = this.roomId();
+    if (!currentRoomId) {
+      event.target.complete();
+      return;
+    }
+
+    this.expenseService.getExpenses(currentRoomId, this.getFormattedMonth())
+      .pipe(finalize(() => event.target.complete()))
+      .subscribe({
+        next: (response: any) => {
+          if (response.success && response.data) {
+            this.populateExpenses(response.data);
+          } else {
+            this.toast.error(response.message || 'Failed to refresh expenses');
+          }
+        },
+        error: () => {
+          this.toast.error('Failed to refresh expenses');
+        }
+      });
+  }
+
   loadInitialData() {
     const currentRoomId = this.roomId();
     if (!currentRoomId) return;
@@ -286,6 +315,7 @@ export class ExpensesPage implements OnInit, OnDestroy {
         const date = new Date(exp.date);
         user.expenses.push({
           ...exp,
+          roomId: exp.roomId ?? this.roomId()!,
           date: date.toLocaleDateString('en-US', { month: 'short', day: '2-digit' }),
           originalDate: exp.date.split('T')[0]
         });
@@ -313,7 +343,10 @@ export class ExpensesPage implements OnInit, OnDestroy {
   async openEditExpenseModal(expense: Expense) {
     const modal = await this.modalCtrl.create({
       component: EditExpenseModal,
-      componentProps: { expense, groups: this.groups() },
+      componentProps: {
+        expense: { ...expense, roomId: expense.roomId ?? this.roomId() },
+        groups: this.groups()
+      },
       cssClass: 'dynamic-height-modal'
     });
 
@@ -582,5 +615,244 @@ export class ExpensesPage implements OnInit, OnDestroy {
         }
       });
     }
+  }
+
+  async openRoomOptions() {
+    const activeMembers = this.users().filter(u => !u.isPending && !u.leftDate);
+    const buttons: any[] = [
+      { text: 'Rename Group', icon: 'create-outline', handler: () => { this.renameGroup(); } },
+      { text: 'Settlement History', icon: 'swap-horizontal-outline', handler: () => { this.openSettlementHistory(); } },
+      { text: 'Pending Invitations', icon: 'mail-outline', handler: () => { this.manageInvitations(); } },
+      { text: 'Export PDF', icon: 'document-text-outline', handler: () => { this.exportReport('pdf'); } },
+      { text: 'Export CSV', icon: 'download-outline', handler: () => { this.exportReport('csv'); } },
+    ];
+
+    if (this.isRoomCreator()) {
+      buttons.push({ text: 'Remove Member', icon: 'person-remove-outline', handler: () => { this.removeUser(); } });
+    }
+
+    if (activeMembers.length > 1) {
+      buttons.push({ text: 'Leave Group', icon: 'exit-outline', role: 'destructive', handler: () => { this.leaveGroup(); } });
+    }
+
+    if (this.isRoomCreator()) {
+      buttons.push({ text: 'Delete Group', icon: 'trash-outline', role: 'destructive', handler: () => { this.deleteGroup(); } });
+    }
+
+    buttons.push({ text: 'Cancel', icon: 'close-outline', role: 'cancel' });
+
+    const sheet = await this.actionSheetCtrl.create({
+      header: this.roomName() || 'Group Options',
+      buttons
+    });
+    await sheet.present();
+  }
+
+  async renameGroup() {
+    const currentRoomId = this.roomId();
+    if (!currentRoomId) return;
+
+    const alert = await this.alertCtrl.create({
+      header: 'Rename Group',
+      inputs: [{ name: 'name', type: 'text', placeholder: 'Group name', value: this.roomName() }],
+      buttons: [
+        { text: 'Cancel', role: 'cancel' },
+        {
+          text: 'Save',
+          handler: (data) => {
+            const name = (data?.name || '').trim();
+            if (!name) {
+              this.toast.error('Group name is required.');
+              return false;
+            }
+            this.groupService.updateGroup(currentRoomId, { name }).subscribe({
+              next: (res) => {
+                if (res?.success) {
+                  this.roomName.set(res.data?.name || name);
+                  this.groups.set([{ roomId: currentRoomId, name: res.data?.name || name }]);
+                  this.toast.success(res.message || 'Group renamed successfully.');
+                } else {
+                  this.toast.error(res?.message || 'Could not rename group.');
+                }
+              },
+              error: (err) => this.toast.error(err?.error?.message || err?.message || 'Could not rename group.')
+            });
+            return true;
+          }
+        }
+      ]
+    });
+    await alert.present();
+  }
+
+  async leaveGroup() {
+    const currentRoomId = this.roomId();
+    if (!currentRoomId) return;
+
+    const modal = await this.modalCtrl.create({
+      component: GlobalModalComponent,
+      backdropDismiss: true,
+      cssClass: 'global-modal',
+      mode: 'ios',
+      componentProps: {
+        message: `Leave <strong>${this.roomName() || 'this group'}</strong>? Existing expenses stay in group history.`,
+        confirmText: 'Leave',
+        danger: true
+      }
+    });
+    await modal.present();
+    const { data } = await modal.onDidDismiss();
+    if (data !== true) return;
+
+    this.groupService.leaveGroup(currentRoomId).subscribe({
+      next: (res) => {
+        if (res?.success) {
+          this.toast.success(res.message || 'You have left the group.');
+          this.navCtrl.navigateRoot('/tabs/home');
+        } else {
+          this.toast.error(res?.message || 'Could not leave group.');
+        }
+      },
+      error: (err) => this.toast.error(err?.error?.message || err?.message || 'Could not leave group.')
+    });
+  }
+
+  exportReport(format: 'pdf' | 'csv') {
+    const currentRoomId = this.roomId();
+    if (!currentRoomId) return;
+
+    const month = this.getFormattedMonth();
+    this.expenseService.exportRoomReport(currentRoomId, month, format).subscribe({
+      next: (blob) => {
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        const safeRoom = (this.roomName() || `Room_${currentRoomId}`).replace(/[^a-zA-Z0-9_-]+/g, '_');
+        a.download = `${safeRoom}_${month || 'latest'}.${format}`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        window.URL.revokeObjectURL(url);
+        this.toast.success(`${format.toUpperCase()} report downloaded.`);
+      },
+      error: (err) => this.toast.error(err?.message || `Failed to export ${format.toUpperCase()} report.`)
+    });
+  }
+
+  openSettlementHistory() {
+    const currentRoomId = this.roomId();
+    if (!currentRoomId) return;
+
+    const month = this.getFormattedMonth();
+    this.expenseService.getRoomSettlements(currentRoomId, month).subscribe({
+      next: async (res) => {
+        const items: any[] = res?.success && Array.isArray(res?.data) ? res.data : [];
+        if (items.length === 0) {
+          this.toast.warning('No settlements recorded for this month.');
+          return;
+        }
+
+        const deletable = items.filter(s => s.canDelete);
+        const summaryLines = items
+          .map(s => `${s.payerName} → ${s.receiverName}: ₹${Number(s.amount).toFixed(0)}`)
+          .join('\n');
+
+        if (deletable.length === 0) {
+          const info = await this.alertCtrl.create({
+            header: 'Settlement History',
+            message: summaryLines,
+            buttons: ['Close']
+          });
+          await info.present();
+          return;
+        }
+
+        const picker = await this.alertCtrl.create({
+          header: 'Settlement History',
+          subHeader: 'Select a settlement to undo or close',
+          inputs: deletable.map((s, idx) => ({
+            type: 'radio' as const,
+            label: `${s.payerName} → ${s.receiverName} (₹${Number(s.amount).toFixed(0)})`,
+            value: s.settlementId,
+            checked: idx === 0
+          })),
+          buttons: [
+            { text: 'Close', role: 'cancel' },
+            {
+              text: 'Delete Selected',
+              role: 'destructive',
+              handler: (settlementId) => {
+                if (!settlementId) return;
+                this.expenseService.deleteSettlement(Number(settlementId)).subscribe({
+                  next: (delRes) => {
+                    if (delRes?.success) {
+                      this.toast.success(delRes.message || 'Settlement deleted.');
+                    } else {
+                      this.toast.error(delRes?.message || 'Failed to delete settlement.');
+                    }
+                  },
+                  error: (err) => this.toast.error(err?.message || 'Failed to delete settlement.')
+                });
+              }
+            }
+          ]
+        });
+        await picker.present();
+      },
+      error: (err) => this.toast.error(err?.message || 'Failed to load settlements.')
+    });
+  }
+
+  manageInvitations() {
+    const currentRoomId = this.roomId();
+    if (!currentRoomId) return;
+
+    this.groupService.getRoomInvitations(currentRoomId).subscribe({
+      next: async (res) => {
+        const list: any[] = res?.success && Array.isArray(res?.data) ? res.data : [];
+        const actionable = list.filter(i => i.status === 'Pending' || i.status === 'Expired');
+        if (actionable.length === 0) {
+          this.toast.warning('No pending or expired invitations for this group.');
+          return;
+        }
+
+        const alert = await this.alertCtrl.create({
+          header: 'Room Invitations',
+          subHeader: 'Select an invite to resend or revoke',
+          inputs: actionable.map((inv, idx) => ({
+            type: 'radio' as const,
+            label: `${inv.invitedName || inv.invitedEmail} (${inv.status})`,
+            value: inv.id,
+            checked: idx === 0
+          })),
+          buttons: [
+            { text: 'Close', role: 'cancel' },
+            {
+              text: 'Revoke',
+              role: 'destructive',
+              handler: (id) => {
+                if (!id) return;
+                this.groupService.revokeInvitation(Number(id)).subscribe({
+                  next: (r) => this.toast.success(r?.message || 'Invitation revoked.'),
+                  error: (err) => this.toast.error(err?.error?.message || err?.message || 'Failed to revoke invitation.')
+                });
+              }
+            },
+            {
+              text: 'Resend',
+              handler: (id) => {
+                if (!id) return;
+                this.groupService.resendInvitation(Number(id)).subscribe({
+                  next: (r) => this.toast.success(r?.message || 'Invitation resent.'),
+                  error: (err) => this.toast.error(err?.error?.message || err?.message || 'Failed to resend invitation.')
+                });
+              }
+            }
+          ]
+        });
+        await alert.present();
+      },
+      error: (err) => this.toast.error(err?.error?.message || err?.message || 'Failed to load invitations.')
+    });
   }
 }

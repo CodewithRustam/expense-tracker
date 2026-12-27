@@ -52,12 +52,12 @@ export class NotificationService {
   // ================================
 
   registerPushToken(deviceToken: string): Observable<any> {
-    return this.apiService.post<any>(`notifications/app-register`, { deviceToken });
+    return this.apiService.post<any>(`notifications/device`, { deviceToken });
   }
 
-  getAll(): Observable<AppNotification[]> {
+  getAll(limit: number = 30): Observable<AppNotification[]> {
     return this.apiService
-      .get<any>(`notifications/get-notifications`)
+      .get<any>(`notifications?limit=${limit}`)
       .pipe(
         map(res => {
           return Array.isArray(res) ? res : (res?.data || []);
@@ -71,7 +71,7 @@ export class NotificationService {
 
   markAllAsRead(): Observable<any> {
     return this.apiService
-      .put<any>(`notifications/mark-all-read?userId=${this.userId}`, {})
+      .put<any>(`notifications/read-all`, {})
       .pipe(
         tap(() => {
           this.setUnreadCount(0);
@@ -82,7 +82,7 @@ export class NotificationService {
 
   clearAll(): Observable<any> {
     return this.apiService
-      .delete<any>(`notifications/clear-all?userId=${this.userId}`)
+      .delete<any>(`notifications`)
       .pipe(
         tap(() => {
           this.setUnreadCount(0);
@@ -93,24 +93,12 @@ export class NotificationService {
 
   deleteNotification(id: number): Observable<any> {
     return this.apiService
-      .delete<any>(`notifications/delete-notification?notificationId=${id}`)
+      .delete<any>(`notifications/${id}`)
       .pipe(
         tap(() => {
           this.decreaseUnreadCount();
           this.triggerRefresh(); // ✅ Notify listeners
         })
       );
-  }
-
-  addNotification(roomId: number, title?: string, body?: string): Observable<any> {
-    const payload = {
-      RoomId: roomId,
-      Title: title,
-      Body: body
-    };
-
-    return this.apiService.post<any>(`notifications/send`, payload).pipe(
-      tap(() => this.triggerRefresh()) // ✅ Refresh when new notification is sent
-    );
   }
 }

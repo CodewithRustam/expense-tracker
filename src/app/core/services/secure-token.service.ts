@@ -18,9 +18,11 @@ export class SecureTokenService {
 
   // In-memory storage — primary token location
   private inMemoryToken: string | null = null;
+  private inMemoryRefreshToken: string | null = null;
 
   // Storage keys
   private readonly STORAGE_KEY = 'et_secure_token';
+  private readonly REFRESH_STORAGE_KEY = 'et_secure_refresh_token';
   private readonly REMEMBER_FLAG_KEY = 'et_remember_me';
 
   // Tracks whether the service has been initialized (fingerprint loaded)
@@ -60,27 +62,55 @@ export class SecureTokenService {
    * @param rememberMe - If true, persist in localStorage (survives browser close).
    *                     If false, use sessionStorage (cleared on close).
    */
-  async storeToken(token: string, rememberMe: boolean): Promise<void> {
+  async storeToken(token: string, rememberMe: boolean, refreshToken?: string | null): Promise<void> {
     await this.initialize();
 
     // 1. Always store in memory (primary)
     this.inMemoryToken = token;
+    if (refreshToken !== undefined) {
+      this.inMemoryRefreshToken = refreshToken;
+    }
 
     // 2. Encrypt and persist to storage (fallback)
     const fingerprint = await this.fingerprintService.getFingerprint();
     const encryptedToken = await this.cryptoService.encrypt(token, fingerprint);
+    const encryptedRefresh = this.inMemoryRefreshToken
+      ? await this.cryptoService.encrypt(this.inMemoryRefreshToken, fingerprint)
+      : null;
 
     if (rememberMe) {
       localStorage.setItem(this.STORAGE_KEY, encryptedToken);
       localStorage.setItem(this.REMEMBER_FLAG_KEY, 'true');
-      // Clean up sessionStorage in case it had a previous value
       sessionStorage.removeItem(this.STORAGE_KEY);
+
+      if (encryptedRefresh) {
+        localStorage.setItem(this.REFRESH_STORAGE_KEY, encryptedRefresh);
+        sessionStorage.removeItem(this.REFRESH_STORAGE_KEY);
+      } else if (refreshToken === null) {
+        localStorage.removeItem(this.REFRESH_STORAGE_KEY);
+        sessionStorage.removeItem(this.REFRESH_STORAGE_KEY);
+      }
     } else {
       sessionStorage.setItem(this.STORAGE_KEY, encryptedToken);
-      // Clean up localStorage in case it had a previous value
       localStorage.removeItem(this.STORAGE_KEY);
       localStorage.removeItem(this.REMEMBER_FLAG_KEY);
+
+      if (encryptedRefresh) {
+        sessionStorage.setItem(this.REFRESH_STORAGE_KEY, encryptedRefresh);
+        localStorage.removeItem(this.REFRESH_STORAGE_KEY);
+      } else if (refreshToken === null) {
+        localStorage.removeItem(this.REFRESH_STORAGE_KEY);
+        sessionStorage.removeItem(this.REFRESH_STORAGE_KEY);
+      }
     }
+  }
+
+  getRefreshToken(): string | null {
+    return this.inMemoryRefreshToken;
+  }
+
+  isRememberMeEnabled(): boolean {
+    return localStorage.getItem(this.REMEMBER_FLAG_KEY) === 'true';
   }
 
   /**
@@ -109,8 +139,11 @@ export class SecureTokenService {
    */
   clearToken(): void {
     this.inMemoryToken = null;
+    this.inMemoryRefreshToken = null;
     localStorage.removeItem(this.STORAGE_KEY);
     sessionStorage.removeItem(this.STORAGE_KEY);
+    localStorage.removeItem(this.REFRESH_STORAGE_KEY);
+    sessionStorage.removeItem(this.REFRESH_STORAGE_KEY);
     localStorage.removeItem(this.REMEMBER_FLAG_KEY);
   }
 
@@ -141,6 +174,13 @@ export class SecureTokenService {
     try {
       const decryptedToken = await this.cryptoService.decrypt(encryptedToken, fingerprint);
       this.inMemoryToken = decryptedToken;
+
+      const encryptedRefresh =
+        localStorage.getItem(this.REFRESH_STORAGE_KEY) ||
+        sessionStorage.getItem(this.REFRESH_STORAGE_KEY);
+      if (encryptedRefresh) {
+        this.inMemoryRefreshToken = await this.cryptoService.decrypt(encryptedRefresh, fingerprint);
+      }
     } catch (error) {
       // Decryption failed — token is corrupted or from a different device
       console.warn('SecureTokenService: Failed to restore token from storage. Clearing corrupted data.');

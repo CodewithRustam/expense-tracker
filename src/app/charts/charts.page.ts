@@ -8,7 +8,7 @@ import { TopSpend } from '../core/models/Expense/TopSpend';
 import { GroupService } from '../core/services/group';
 import { ScreenService } from '../core/services/screen.service';
 import { Subject, Subscription, merge } from 'rxjs';
-import { takeUntil } from 'rxjs/operators';
+import { finalize, takeUntil } from 'rxjs/operators';
 import {
   DonutChartOptions,
   HorizontalBarChartOptions,
@@ -142,7 +142,11 @@ export class ChartsPage implements OnInit, OnDestroy {
     this.refreshSub?.unsubscribe();
   }
 
-  loadChartData(isBackground = false) {
+  handleRefresh(event: any) {
+    this.loadChartData(true, () => event.target.complete());
+  }
+
+  loadChartData(isBackground = false, onComplete?: () => void) {
     if (!isBackground) this.isLoading.set(true);
 
     this.groupService.getGroups().pipe(takeUntil(this.destroy$)).subscribe({
@@ -155,15 +159,17 @@ export class ChartsPage implements OnInit, OnDestroy {
           const currentId = this.selectedRoomId();
           const exists = currentId !== null && data.some((g: any) => g.roomId === currentId);
           this.selectedRoomId.set(exists ? currentId : data[0].roomId);
-          this.loadExpenseTrend(isBackground);
+          this.loadExpenseTrend(isBackground, onComplete);
         } else {
           this.isLoading.set(false);
           this.cdr.markForCheck();
+          onComplete?.();
         }
       },
       error: () => {
         this.isLoading.set(false);
         this.cdr.markForCheck();
+        onComplete?.();
       }
     });
   }
@@ -177,13 +183,19 @@ export class ChartsPage implements OnInit, OnDestroy {
     this.loadExpenseTrend();
   }
 
-  loadExpenseTrend(isBackground = false) {
+  loadExpenseTrend(isBackground = false, onComplete?: () => void) {
     const currentGroup = this.selectedGroup();
-    if (!currentGroup) return;
+    if (!currentGroup) {
+      onComplete?.();
+      return;
+    }
     if (!isBackground) this.isLoading.set(true);
 
     this.expenseService.getMonthlyExpensesTrend(currentGroup.roomId, this.currentMonth())
-      .pipe(takeUntil(this.destroy$))
+      .pipe(
+        takeUntil(this.destroy$),
+        finalize(() => onComplete?.())
+      )
       .subscribe({
         next: (data) => {
           this.trendData.set(data);

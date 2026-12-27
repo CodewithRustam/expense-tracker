@@ -4,6 +4,7 @@ import { ExpenseService } from '../../core/services/expense';
 import { Toastservice } from '../../core/services/toastservice';
 import { ScreenService } from '../../core/services/screen.service';
 import { Subscription } from 'rxjs';
+import { finalize } from 'rxjs/operators';
 import { UserExpenseResponse } from '../../core/models/Expense/UserExpenseResponse';
 import { DonutChartOptions, getDonutChartOptions } from '../../core/utils/chart.config';
 
@@ -122,7 +123,11 @@ export class HistoryPage implements OnInit, OnDestroy {
     this.renderChart.set(false);
   }
 
-  loadExpenseMonths(isBackground = false) {
+  handleRefresh(event: any) {
+    this.loadExpenseMonths(true, () => event.target.complete());
+  }
+
+  loadExpenseMonths(isBackground = false, onComplete?: () => void) {
     if (!isBackground) this.isLoading.set(true);
 
     this.expenseService.getExpenseMonths().subscribe({
@@ -140,38 +145,46 @@ export class HistoryPage implements OnInit, OnDestroy {
 
           if (!isBackground || this.currentMonthIndex() === 0) {
             this.currentMonthIndex.set(formattedMonths.length - 1);
+          } else if (this.currentMonthIndex() >= formattedMonths.length) {
+            this.currentMonthIndex.set(formattedMonths.length - 1);
           }
 
           this.selectedMonth.set(formattedMonths[this.currentMonthIndex()]);
-          this.loadUserExpenses(this.formatApiMonth(this.selectedMonth()), isBackground);
+          this.loadUserExpenses(this.formatApiMonth(this.selectedMonth()), isBackground, onComplete);
         } else {
           this.isLoading.set(false);
-          this.presentToast('No history available', 'warning');
+          if (!isBackground) {
+            this.presentToast('No history available', 'warning');
+          }
+          onComplete?.();
         }
       },
       error: () => {
         this.isLoading.set(false);
         this.presentToast('Error fetching months', 'danger');
+        onComplete?.();
       }
     });
   }
 
-  loadUserExpenses(month: string, isBackground = false) {
+  loadUserExpenses(month: string, isBackground = false, onComplete?: () => void) {
     if (!isBackground) this.isLoadingExpenses.set(true);
 
-    this.expenseService.getUserExpenses(month).subscribe({
-      next: (response) => {
-        this.processExpenses(response);
-        this.isLoadingExpenses.set(false);
-        this.isLoading.set(false);
-        this.renderChart.set(true);
-      },
-      error: () => {
-        this.isLoadingExpenses.set(false);
-        this.isLoading.set(false);
-        this.presentToast('Error fetching expenses', 'danger');
-      }
-    });
+    this.expenseService.getUserExpenses(month)
+      .pipe(finalize(() => onComplete?.()))
+      .subscribe({
+        next: (response) => {
+          this.processExpenses(response);
+          this.isLoadingExpenses.set(false);
+          this.isLoading.set(false);
+          this.renderChart.set(true);
+        },
+        error: () => {
+          this.isLoadingExpenses.set(false);
+          this.isLoading.set(false);
+          this.presentToast('Error fetching expenses', 'danger');
+        }
+      });
   }
 
   processExpenses(data: { userExpenseResponse: UserExpenseResponse[] }) {

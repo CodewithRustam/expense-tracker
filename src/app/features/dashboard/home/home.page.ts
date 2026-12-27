@@ -22,9 +22,10 @@ import { NotificationListModal } from '../../../shared/modals/notification-list-
 import { AppComponent } from '../../../app.component';
 import { ExpenseService } from '../../../core/services/expense';
 import { ScreenService } from '../../../core/services/screen.service';
+import { Toastservice } from '../../../core/services/toastservice';
 import { DashboardAnalytics, DashboardRange } from '../../../core/models/Expense/DashboardAnalytics';
-import { Subject, Subscription, merge, of } from 'rxjs';
-import { catchError, map, switchMap, takeUntil } from 'rxjs/operators';
+import { Subject, Subscription, forkJoin, merge, of } from 'rxjs';
+import { catchError, finalize, switchMap, takeUntil } from 'rxjs/operators';
 import {
   ChartOptions,
   DonutChartOptions,
@@ -52,10 +53,12 @@ export class HomePage implements OnInit, OnDestroy {
   private platform = inject(Platform);
   private cdr = inject(ChangeDetectorRef);
   public screen = inject(ScreenService);
+  private toastService = inject(Toastservice);
 
   // Header & User State
   public greetingText = signal<string>('Hello,');
   public userName = signal<string>('User');
+  public pendingInvitations = signal<any[]>([]);
   public selectedRoomId = signal<number | null>(null);
   public selectedGroup = computed<Group | null>(() => {
     const groups = this.groupService.groups();
@@ -226,12 +229,80 @@ export class HomePage implements OnInit, OnDestroy {
       .subscribe(() => {
         this.groupService.loadGroups();
         this.notificationService.getAll().subscribe();
+        this.loadPendingInvitations();
       });
 
     if (this.groupService.groups().length === 0) {
       this.groupService.loadGroups();
     }
     this.notificationService.getAll().subscribe();
+    this.loadPendingInvitations();
+  }
+
+  private loadPendingInvitations() {
+    this.groupService.getPendingInvitations()
+      .pipe(catchError(() => of(null)), takeUntil(this.destroy$))
+      .subscribe((res: any) => {
+        if (res?.success && Array.isArray(res?.data)) {
+          this.pendingInvitations.set(res.data);
+        }
+      });
+  }
+
+  async handleRefresh(event: any) {
+    try {
+      await Haptics.impact({ style: ImpactStyle.Light });
+    } catch {}
+
+    const roomId = this.selectedRoomId();
+    const calls: Record<string, any> = {
+      groups: this.groupService.refreshGroups(false).pipe(catchError(() => of(null))),
+      notifications: this.notificationService.getAll().pipe(catchError(() => of([]))),
+      invites: this.groupService.getPendingInvitations().pipe(catchError(() => of(null)))
+    };
+
+    if (roomId) {
+      calls['analytics'] = this.expenseService.getDashboardAnalytics(roomId, this.selectedRange()).pipe(
+        catchError(() => of(null))
+      );
+    }
+
+    forkJoin(calls)
+      .pipe(
+        takeUntil(this.destroy$),
+        finalize(() => {
+          event.target.complete();
+          this.cdr.markForCheck();
+        })
+      )
+      .subscribe((res: any) => {
+        if (res?.invites?.success && Array.isArray(res.invites.data)) {
+          this.pendingInvitations.set(res.invites.data);
+        }
+        if (res?.analytics?.success && res.analytics.data) {
+          this.analytics.set(res.analytics.data);
+          this.finishChartRefresh();
+        }
+      });
+  }
+
+  acceptPendingInvite(invite: any) {
+    if (!invite?.token) return;
+    this.groupService.acceptInvitation(invite.token).subscribe({
+      next: (res) => {
+        if (res?.success) {
+          this.pendingInvitations.update(list => list.filter(i => i.id !== invite.id));
+          this.toastService.success(res.message || `Joined ${invite.roomName}!`);
+          const targetRoomId = res.data || invite.roomId;
+          if (targetRoomId) {
+            this.selectedRoomId.set(targetRoomId);
+          }
+        } else {
+          this.toastService.error(res?.message || 'Failed to accept invitation.');
+        }
+      },
+      error: (err) => this.toastService.error(err?.error?.message || err?.message || 'Failed to accept invitation.')
+    });
   }
 
   private setupAnalyticsStream() {
@@ -241,26 +312,15 @@ export class HomePage implements OnInit, OnDestroy {
           this.isAnalyticsLoading.set(true);
           this.cdr.markForCheck();
           return this.expenseService.getDashboardAnalytics(roomId, range).pipe(
-            catchError(() => of(null)),
-            switchMap((res) => {
-              if (res && res.success && res.data) {
-                return of({ type: 'dashboard' as const, data: res.data });
-              }
-              return this.expenseService.getRoomTrend(roomId).pipe(
-                catchError(() => of(null)),
-                map(legacyRes => ({ type: 'legacy' as const, roomId, range, res: legacyRes }))
-              );
-            })
+            catchError(() => of(null))
           );
         }),
         takeUntil(this.destroy$)
       )
-      .subscribe((result) => {
-        if (result?.type === 'dashboard') {
-          this.analytics.set(result.data);
+      .subscribe((res) => {
+        if (res && res.success && res.data) {
+          this.analytics.set(res.data);
           this.finishChartRefresh();
-        } else if (result?.type === 'legacy') {
-          this.applyLegacyFallback(result.roomId, result.range, result.res);
         } else {
           this.hasInitiallyLoaded.set(true);
           this.isAnalyticsLoading.set(false);
@@ -283,41 +343,6 @@ export class HomePage implements OnInit, OnDestroy {
       this.renderChart.set(true);
       this.cdr.markForCheck();
     }, 15);
-  }
-
-  private applyLegacyFallback(roomId: number, range: DashboardRange, res: any) {
-    const items: any[] = res?.success && Array.isArray(res?.data) ? res.data : [];
-    const points = items.map(item => ({
-      label: item.monthName || '',
-      tooltipLabel: item.monthName || '',
-      total: Number(item.total || 0),
-      yourPaid: 0,
-      expenseCount: 0
-    }));
-    const totalSpent = points.reduce((acc, p) => acc + p.total, 0);
-    const group = this.groupService.groups().find(g => g.roomId === roomId);
-
-    this.analytics.set({
-      roomId,
-      roomName: group?.name || '',
-      range,
-      periodLabel: 'Last 6 Months',
-      totalSpent,
-      previousPeriodTotal: 0,
-      percentageChange: null,
-      yourTotalPaid: 0,
-      yourTotalShare: 0,
-      yourPeriodNet: 0,
-      expenseCount: 0,
-      averageSpend: points.length ? totalSpent / points.length : 0,
-      peakPeriodLabel: '',
-      peakPeriodAmount: 0,
-      trend: points,
-      categories: [],
-      members: [],
-      recentExpenses: []
-    });
-    this.finishChartRefresh();
   }
 
   ionViewWillEnter() {

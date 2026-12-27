@@ -9,6 +9,10 @@
 </ion-header>
 
 <ion-content>
+  <ion-refresher slot="fixed" (ionRefresh)="handleRefresh($event)">
+    <ion-refresher-content pullingIcon="chevron-down-circle-outline" refreshingSpinner="crescent"></ion-refresher-content>
+  </ion-refresher>
+
   <div class="page-container content-wrapper profile-page-container">
 
     <!-- DESKTOP HEADER (>= 768px) -->
@@ -118,14 +122,14 @@
 
         <div class="chart-card settings-card-wrapper">
           <div class="row-list">
-            <div class="row-item ion-activatable" *ngFor="let item of settings" (click)="onSettingClick(item)">
-              <div class="icon-box">
+            <div class="row-item ion-activatable" [class.logout]="item.danger" *ngFor="let item of settings" (click)="onSettingClick(item)">
+              <div class="icon-box" [class.danger]="item.danger">
                 <ion-icon [name]="item.icon"></ion-icon>
               </div>
               <div class="text-group">
-                <span class="item-name">{{ item.label }}</span>
+                <span class="item-name" [class.danger-text]="item.danger">{{ item.label }}</span>
               </div>
-              <ion-icon name="chevron-forward" class="chevron"></ion-icon>
+              <ion-icon name="chevron-forward" class="chevron" *ngIf="!item.danger"></ion-icon>
               <ion-ripple-effect></ion-ripple-effect>
             </div>
 

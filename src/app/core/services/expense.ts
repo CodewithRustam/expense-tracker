@@ -48,26 +48,26 @@ export class ExpenseService {
 
   getExpenseMonths(): Observable<{ success: boolean; message: string; data: string[] }> {
     return this.apiService.get<{ success: boolean; message: string; data: string[] }>(
-      `Expenses/get-userexpesne-months`
+      `history/months`
     );
   }
 
   getGroups(): Observable<{ success: boolean; data?: Group[] }> {
     return this.apiService.get<{ success: boolean; data?: Group[] }>(
-      `Expenses/groups`
+      `rooms`
     );
   }
 
   getExpenses(roomId: number, month?: string): Observable<ExpenseResponse> {
-    let url = `Expenses/get-room-expenses?roomId=${roomId}`;
-    if (month) url += `&month=${month}`;
+    let url = `rooms/${roomId}/ledger`;
+    if (month) url += `?month=${encodeURIComponent(month)}`;
 
     return this.apiService.get<ExpenseResponse>(url);
   }
 
   addExpense(expense: ApiExpense): Observable<AddExpenseResponse> {
     return this.apiService.post<AddExpenseResponse>(
-      `Expenses/add-expense`,
+      `expenses`,
       expense
     ).pipe(
       tap(() => this.triggerRefresh()),
@@ -76,8 +76,8 @@ export class ExpenseService {
   }
 
   updateExpense(expense: ApiExpense): Observable<AddExpenseResponse> {
-    return this.apiService.post<AddExpenseResponse>(
-      `Expenses/update-expense`,
+    return this.apiService.put<AddExpenseResponse>(
+      `expenses/${expense.expenseId}`,
       expense
     ).pipe(
       tap(() => this.triggerRefresh()),
@@ -87,7 +87,7 @@ export class ExpenseService {
 
   deleteExpense(id: number): Observable<{ success: boolean; message: string }> {
     return this.apiService.delete<{ success: boolean; message: string }>(
-      `Expenses/delete-expense/${id}`
+      `expenses/${id}`
     ).pipe(
       tap(() => this.triggerRefresh()),
       catchError(this.handleError('Failed to delete expense.'))
@@ -96,7 +96,7 @@ export class ExpenseService {
 
   getUserExpenses(month: string): Observable<{ userExpenseResponse: UserExpenseResponse[] }> {
     return this.apiService.get<ExpenseResponse>(
-      `Expenses/get-user-expenses?month=${month}`
+      `history/expenses?month=${encodeURIComponent(month)}`
     ).pipe(
       map(response => ({
         userExpenseResponse: response.data as UserExpenseResponse[]
@@ -106,15 +106,15 @@ export class ExpenseService {
 
   getMonthlyExpensesTrend(roomId: number, month: string): Observable<MonthlyExpensesTrendResponse> {
     return this.apiService.get<{ data: MonthlyExpensesTrendResponse }>(
-      `Expenses/trend-expenses?roomId=${roomId}&month=${month}`
+      `analytics/monthly?roomId=${roomId}&month=${encodeURIComponent(month)}`
     ).pipe(
       map(response => response.data)
     );
   }
 
   getSettlementDetails(roomId: number, memberId: number, month?: string): Observable<any> {
-    let url = `Expenses/get-settlement-details?roomId=${roomId}&memberId=${memberId}`;
-    if (month) url += `&month=${month}`;
+    let url = `rooms/${roomId}/settlements/preview?memberId=${memberId}`;
+    if (month) url += `&month=${encodeURIComponent(month)}`;
 
     return this.apiService.get<any>(url);
   }
@@ -130,7 +130,7 @@ export class ExpenseService {
     };
 
     return this.apiService.post<any>(
-      `Expenses/expenses-settle`,
+      `rooms/${roomId}/settlements`,
       payload
     ).pipe(
       tap(() => this.triggerRefresh()),
@@ -138,15 +138,32 @@ export class ExpenseService {
     );
   }
 
-  getRoomTrend(roomId: number): Observable<any> {
-    return this.apiService.get<any>(
-      `Expenses/trend-home-expenses?roomId=${roomId}`
+  getRoomSettlements(roomId: number, month?: string): Observable<{ success: boolean; message: string; data?: any[] }> {
+    let url = `rooms/${roomId}/settlements`;
+    if (month) url += `?month=${encodeURIComponent(month)}`;
+    return this.apiService.get<any>(url);
+  }
+
+  deleteSettlement(settlementId: number): Observable<{ success: boolean; message: string }> {
+    return this.apiService.delete<{ success: boolean; message: string }>(`settlements/${settlementId}`).pipe(
+      tap(() => this.triggerRefresh()),
+      catchError(this.handleError('Failed to delete settlement.'))
     );
   }
 
-  getDashboardAnalytics(roomId: number, range: DashboardRange = '6m'): Observable<{ success: boolean; data?: DashboardAnalytics; message?: string }> {
+  exportRoomReport(roomId: number, month: string | undefined, format: 'pdf' | 'csv'): Observable<Blob> {
+    const params = new URLSearchParams({ format });
+    if (month) params.set('month', month);
+    return this.apiService.getBlob(`rooms/${roomId}/export?${params.toString()}`);
+  }
+
+  getDashboardAnalytics(
+    roomId: number,
+    range: DashboardRange = '6m',
+    summaryOnly: boolean = false
+  ): Observable<{ success: boolean; data?: DashboardAnalytics; message?: string }> {
     return this.apiService.get<{ success: boolean; data?: DashboardAnalytics; message?: string }>(
-      `Expenses/dashboard-analytics?roomId=${roomId}&range=${range}`
+      `analytics/dashboard?roomId=${roomId}&range=${range}&summaryOnly=${summaryOnly}`
     );
   }
 }

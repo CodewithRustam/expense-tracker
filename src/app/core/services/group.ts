@@ -71,21 +71,32 @@ export class GroupService {
 
   public loadGroups(): void {
     this.state.update(s => ({ ...s, isLoading: true, error: null }));
-    
-    this.apiService.get<any>(`rooms/get-rooms`).subscribe({
-      next: (res: any) => {
-        const data = Array.isArray(res) ? res : res.data;
-        const success = Array.isArray(res) ? true : res.success;
-        if (success) {
-          this.state.update(s => ({ ...s, groups: data || [], isLoading: false }));
-        } else {
-          this.state.update(s => ({ ...s, isLoading: false, error: 'Failed to load groups' }));
+    this.refreshGroups(true).subscribe();
+  }
+
+  public refreshGroups(updateLoading = false): Observable<any> {
+    if (updateLoading) {
+      this.state.update(s => ({ ...s, isLoading: true, error: null }));
+    }
+
+    return this.apiService.get<any>(`rooms`).pipe(
+      tap({
+        next: (res: any) => {
+          const data = Array.isArray(res) ? res : res?.data;
+          const success = Array.isArray(res) ? true : res?.success;
+          if (success) {
+            this.state.update(s => ({ ...s, groups: data || [], isLoading: false, error: null }));
+          } else if (updateLoading) {
+            this.state.update(s => ({ ...s, isLoading: false, error: 'Failed to load groups' }));
+          }
+        },
+        error: (err) => {
+          if (updateLoading) {
+            this.state.update(s => ({ ...s, isLoading: false, error: err?.message || 'Error loading groups' }));
+          }
         }
-      },
-      error: (err) => {
-        this.state.update(s => ({ ...s, isLoading: false, error: err.message || 'Error loading groups' }));
-      }
-    });
+      })
+    );
   }
 
   // ✅ Trigger a reload of state and notify listeners
@@ -99,50 +110,74 @@ export class GroupService {
   // ================================
 
   getGroups(): Observable<any> {
-    return this.apiService.get<any>(`rooms/get-rooms`);
+    return this.apiService.get<any>(`rooms`);
   }
 
   getGroupById(id: number, month?: string): Observable<any> {
-    const endpoint = month ? `rooms/details/${id}?month=${month}` : `rooms/details/${id}`;
+    const endpoint = month ? `rooms/${id}/ledger?month=${encodeURIComponent(month)}` : `rooms/${id}/ledger`;
     return this.apiService.get<any>(endpoint);
   }
 
   createGroup(payload: CreateRoomPayload): Observable<any> {
-    return this.apiService.post<any>(`rooms/create`, payload).pipe(
+    return this.apiService.post<any>(`rooms`, payload).pipe(
       tap(() => this.triggerRefresh())
     );
   }
 
   updateGroup(id: number, group: Partial<Group>): Observable<any> {
-    return this.apiService.put<any>(`rooms/update/${id}`, group).pipe(
+    return this.apiService.put<any>(`rooms/${id}`, { name: group.name }).pipe(
+      tap(() => this.triggerRefresh())
+    );
+  }
+
+  leaveGroup(roomId: number): Observable<any> {
+    return this.apiService.post<any>(`rooms/${roomId}/leave`, {}).pipe(
       tap(() => this.triggerRefresh())
     );
   }
 
   addMember(payload: AddMemberPayload): Observable<any> {
-    return this.apiService.post<any>(`rooms/add-member`, payload).pipe(
+    return this.apiService.post<any>(`rooms/${payload.roomId}/members`, payload).pipe(
       tap(() => this.triggerRefresh())
     );
   }
 
   removeMember(roomId: number, memberId: number): Observable<any> {
-    return this.apiService.delete<any>(`rooms/remove-member/${roomId}/${memberId}`).pipe(
+    return this.apiService.delete<any>(`rooms/${roomId}/members/${memberId}`).pipe(
       tap(() => this.triggerRefresh())
     );
   }
 
   deleteGroup(roomId: number): Observable<any> {
-    return this.apiService.delete<any>(`rooms/delete/${roomId}`).pipe(
+    return this.apiService.delete<any>(`rooms/${roomId}`).pipe(
       tap(() => this.triggerRefresh())
     );
   }
 
   getInvitationDetails(token: string): Observable<any> {
-    return this.apiService.get<any>(`rooms/invitation/${token}`);
+    return this.apiService.get<any>(`invitations/${encodeURIComponent(token)}`);
   }
 
   acceptInvitation(token: string): Observable<any> {
-    return this.apiService.post<any>(`rooms/accept-invitation`, { token }).pipe(
+    return this.apiService.post<any>(`invitations/accept`, { token }).pipe(
+      tap(() => this.triggerRefresh())
+    );
+  }
+
+  getPendingInvitations(): Observable<any> {
+    return this.apiService.get<any>(`invitations/pending`);
+  }
+
+  getRoomInvitations(roomId: number): Observable<any> {
+    return this.apiService.get<any>(`rooms/${roomId}/invitations`);
+  }
+
+  resendInvitation(invitationId: number): Observable<any> {
+    return this.apiService.post<any>(`invitations/${invitationId}/resend`, {});
+  }
+
+  revokeInvitation(invitationId: number): Observable<any> {
+    return this.apiService.delete<any>(`invitations/${invitationId}`).pipe(
       tap(() => this.triggerRefresh())
     );
   }

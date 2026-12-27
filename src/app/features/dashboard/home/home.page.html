@@ -24,6 +24,9 @@
 </ion-header>
 
 <ion-content [scrollEvents]="true">
+  <ion-refresher slot="fixed" (ionRefresh)="handleRefresh($event)">
+    <ion-refresher-content pullingIcon="chevron-down-circle-outline" refreshingSpinner="crescent"></ion-refresher-content>
+  </ion-refresher>
 
   <div class="page-container dashboard-page-container">
 
@@ -447,6 +450,29 @@
             </button>
           </div>
         </div>
+      </div>
+      }
+
+      @if (pendingInvitations().length > 0) {
+      <div class="bento-panel-card" style="margin-bottom: 16px;">
+        <div class="bento-card-header" style="margin-bottom: 10px;">
+          <div>
+            <span class="balance-label">Room Invites</span>
+            <h3 class="bento-card-title">Pending Invitations</h3>
+          </div>
+          <span class="period-badge">{{ pendingInvitations().length }}</span>
+        </div>
+        @for (invite of pendingInvitations(); track invite.id) {
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid rgba(255,255,255,0.08);">
+          <div style="min-width: 0;">
+            <div style="font-weight: 600; font-size: 0.95rem;">{{ invite.roomName }}</div>
+            <div style="font-size: 0.78rem; color: var(--ink-3);">Invited by {{ invite.inviterName }}</div>
+          </div>
+          <button class="dash-btn-primary" style="padding: 8px 14px; font-size: 0.82rem;" (click)="acceptPendingInvite(invite)">
+            Join
+          </button>
+        </div>
+        }
       </div>
       }
 

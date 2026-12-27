@@ -4,5 +4,4 @@ export interface UserExpenseResponse {
     amount: number;
     expenseDate: string;
     iconName: string;
-    userId: string;
 }
