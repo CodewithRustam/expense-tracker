@@ -1,7 +1,9 @@
 import { Injectable } from '@angular/core';
+import { HttpHeaders } from '@angular/common/http';
 import { ApiService } from './api.service';
-import { Observable, catchError, finalize, from, map, of, shareReplay, switchMap, Subject } from 'rxjs';
+import { Observable, catchError, finalize, firstValueFrom, from, map, of, shareReplay, switchMap, Subject, timeout } from 'rxjs';
 import { NavController } from '@ionic/angular';
+import { Preferences } from '@capacitor/preferences';
 import { SecureTokenService } from './secure-token.service';
 import { CryptoService } from './crypto.service';
 import { DeviceFingerprintService } from './device-fingerprint.service';
@@ -178,7 +180,34 @@ export class AuthService {
     return this.apiService.delete<ApiResponse>('account', options);
   }
   // Logout
-  logout() {
+  async logout(skipRemoteUnregister: boolean = false): Promise<void> {
+    const userId = this.getUserId();
+    const bearer = this.getToken();
+
+    if (!skipRemoteUnregister && bearer) {
+      try {
+        const stored = await Preferences.get({ key: 'current_fcm_token' });
+        const deviceToken = stored.value?.trim();
+        if (deviceToken) {
+          const headers = new HttpHeaders({ Authorization: `Bearer ${bearer}` });
+          await firstValueFrom(
+            this.apiService
+              .delete<any>(`notifications/device?deviceToken=${encodeURIComponent(deviceToken)}`, { headers })
+              .pipe(
+                timeout(1200),
+                catchError(() => of(null))
+              )
+          );
+        }
+      } catch {}
+    }
+
+    if (userId) {
+      try {
+        await Preferences.remove({ key: `last_push_token_${userId}` });
+      } catch {}
+    }
+
     this.secureTokenService.clearToken();
     localStorage.removeItem('rememberedUser');
     this.logoutSubject.next();

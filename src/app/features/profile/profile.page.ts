@@ -217,7 +217,7 @@ export class ProfilePage implements OnInit, OnDestroy {
     const exit = await this.showLogoutConfirmationModal();
 
     if (exit) {
-      this.authService.logout();
+      await this.authService.logout();
       this.toastService.error('You have been logged out.');
 
       this.router.navigate(['/login'], { replaceUrl: true }).then(() => {
@@ -277,9 +277,9 @@ export class ProfilePage implements OnInit, OnDestroy {
     if (data !== true) return;
 
     this.authService.deleteAccount().subscribe({
-      next: (res) => {
+      next: async (res) => {
         if (res?.success) {
-          this.authService.logout();
+          await this.authService.logout(true);
           this.toastService.success('Your account has been deleted.');
           this.router.navigate(['/login'], { replaceUrl: true }).then(() => window.location.reload());
         } else {

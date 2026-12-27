@@ -398,8 +398,8 @@ export class JoinRoomPage implements OnInit {
     this.navCtrl.navigateRoot('/forgot-password', { animated: false });
   }
 
-  switchAccount() {
-    this.authService.logout();
+  async switchAccount() {
+    await this.authService.logout();
     this.isLoggedIn = false;
     this.currentUserName = null;
     this.currentUserEmail = null;

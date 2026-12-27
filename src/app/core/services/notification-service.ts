@@ -51,8 +51,13 @@ export class NotificationService {
   // API Methods
   // ================================
 
-  registerPushToken(deviceToken: string): Observable<any> {
-    return this.apiService.post<any>(`notifications/device`, { deviceToken });
+  registerPushToken(deviceToken: string, platform?: string): Observable<any> {
+    return this.apiService.post<any>(`notifications/device`, { deviceToken, platform });
+  }
+
+  unregisterPushToken(deviceToken?: string): Observable<any> {
+    const query = deviceToken ? `?deviceToken=${encodeURIComponent(deviceToken)}` : '';
+    return this.apiService.delete<any>(`notifications/device${query}`);
   }
 
   getAll(limit: number = 30): Observable<AppNotification[]> {
