@@ -5,6 +5,11 @@
       <ion-back-button defaultHref="tabs/home" icon="arrow-back-outline"></ion-back-button>
     </ion-buttons>
     <ion-title>Profile</ion-title>
+    <ion-buttons slot="end">
+      <ion-button (click)="editProfile()" aria-label="Edit profile">
+        <ion-icon name="create-outline" slot="icon-only"></ion-icon>
+      </ion-button>
+    </ion-buttons>
   </ion-toolbar>
 </ion-header>
 
@@ -19,68 +24,79 @@
     @if (screen.isTabletOrUp()) {
     <div class="dashboard-desktop-topbar">
       <div class="topbar-greeting">
-        <span class="topbar-eyebrow">Account & Preferences</span>
+        <span class="topbar-eyebrow">Account &amp; Preferences</span>
         <h1 class="topbar-title">Your Profile</h1>
+      </div>
+      <div class="topbar-actions">
+        <button type="button" class="dash-btn-secondary" (click)="editProfile()">
+          <ion-icon name="create-outline"></ion-icon>
+          <span>Edit Profile</span>
+        </button>
       </div>
     </div>
     }
 
     <div class="profile-bento-grid">
-      <!-- LEFT: PROFILE HERO CARD -->
+      <!-- LEFT COLUMN: MODERN IDENTITY & STATS CARD -->
       <div class="profile-left-col">
-        <div class="profile-hero">
-          <div class="avatar-container">
-            <ion-avatar>
-              <img
-                [src]="user?.avatar || 'https://avataaars.io/?avatarStyle=Circle&topType=ShortHairShortFlat&facialHairType=BeardLight&clotheType=BlazerSweater&clotheColor=Blue03&eyeType=Default&eyebrowType=Default&mouthType=Smile&skinColor=Light'"
-                alt="avatar">
-            </ion-avatar>
-            <div class="edit-badge" (click)="editProfile()">
-              <ion-icon name="pencil"></ion-icon>
+        <section class="prof-identity-card">
+          <div class="prof-identity-top">
+            <div class="prof-avatar-ring" (click)="editProfile()">
+              <ion-avatar>
+                <img
+                  [src]="user?.avatar || 'https://avataaars.io/?avatarStyle=Circle&topType=ShortHairShortFlat&facialHairType=BeardLight&clotheType=BlazerSweater&clotheColor=Blue03&eyeType=Default&eyebrowType=Default&mouthType=Smile&skinColor=Light'"
+                  alt="avatar">
+              </ion-avatar>
+              <button type="button" class="prof-avatar-edit" (click)="editProfile(); $event.stopPropagation()" aria-label="Edit profile">
+                <ion-icon name="pencil"></ion-icon>
+              </button>
             </div>
-          </div>
 
-          <h2 class="user-name">{{ user?.name || 'User Name' }}</h2>
-          <p class="user-email">{{ user?.email || 'user@example.com' }}</p>
+            <div class="prof-identity-meta">
+              <h2 class="prof-user-name">{{ user?.name || 'User Name' }}</h2>
+              <p class="prof-user-email">{{ user?.email || 'user@example.com' }}</p>
 
-          <!-- AUTH SYSTEM STATUS BADGE -->
-          <div
-            style="margin: 10px 0; display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; border-radius: 20px; font-size: 0.78rem; font-weight: 600;"
-            [style.background]="isNewAuthSystem ? 'rgba(16, 185, 129, 0.15)' : 'rgba(239, 68, 68, 0.15)'"
-            [style.color]="isNewAuthSystem ? '#10b981' : '#ef4444'"
-            [style.border]="isNewAuthSystem ? '1px solid rgba(16, 185, 129, 0.3)' : '1px solid rgba(239, 68, 68, 0.3)'">
-            <span>{{ isNewAuthSystem ? '🔒 Secure Encrypted Auth Active' : '⚠️ OLD Unencrypted Auth Active' }}</span>
+              <div class="prof-meta-pills">
+                @if (user?.phoneNumber) {
+                <span class="prof-meta-chip">
+                  <ion-icon name="call-outline"></ion-icon>
+                  {{ user.phoneNumber }}
+                </span>
+                } @else {
+                <button type="button" class="prof-meta-chip add-phone" (click)="editProfile()">
+                  <ion-icon name="add-outline"></ion-icon>
+                  Add phone
+                </button>
+                }
+              </div>
+            </div>
           </div>
 
           @if (totalGroups > 0) {
-          <div class="stats-row">
-            <div class="stat-item">
-              <span class="stat-val">{{ totalGroups }}</span>
-              <span class="stat-label">Groups</span>
+          <div class="prof-metrics-grid">
+            <div class="prof-metric-tile">
+              <span class="prof-metric-val">{{ totalGroups }}</span>
+              <span class="prof-metric-lbl">Groups</span>
             </div>
-            <div class="divider"></div>
-            <div class="stat-item">
-              <span class="stat-val">₹{{ totalSpent | number:'1.0-0' }}</span>
-              <span class="stat-label">Portfolio</span>
+            <div class="prof-metric-tile">
+              <span class="prof-metric-val">₹{{ totalSpent | number:'1.0-0' }}</span>
+              <span class="prof-metric-lbl">Portfolio</span>
             </div>
-            @if (screen.isSmallTabletOrUp()) {
-            <div class="divider"></div>
-            <div class="stat-item">
-              <span class="stat-val">₹{{ avgPerGroup | number:'1.0-0' }}</span>
-              <span class="stat-label">Avg / Group</span>
+            <div class="prof-metric-tile">
+              <span class="prof-metric-val">₹{{ avgPerGroup | number:'1.0-0' }}</span>
+              <span class="prof-metric-lbl">Avg / Room</span>
             </div>
-            }
           </div>
           } @else {
-          <p class="profile-new-hint">
+          <div class="prof-empty-hint">
             <ion-icon name="sparkles-outline"></ion-icon>
-            You're new here — create a group to get started!
-          </p>
+            <span>Create or join a group to track your shared balance.</span>
+          </div>
           }
-        </div>
+        </section>
       </div>
 
-      <!-- RIGHT: PORTFOLIO ALLOCATION CHART (Tablet/PC) + SETTINGS -->
+      <!-- RIGHT COLUMN: PORTFOLIO DISTRIBUTION + GROUPED FINTECH SETTINGS -->
       <div class="profile-right-col">
 
         @if (screen.isTabletOrUp() && portfolioDonutOptions().series.length > 0) {
@@ -116,37 +132,91 @@
         </div>
         }
 
-        <div class="section-header">
-          <h3 class="section-title">General</h3>
+        <!-- SECTION 1: ACCOUNT & SECURITY -->
+        <div class="prof-section-label">Account &amp; Security</div>
+        <div class="rev-unified-card prof-settings-card">
+          <button type="button" class="rev-action-row" (click)="editProfile()">
+            <div class="rev-action-icon"><ion-icon name="person-outline"></ion-icon></div>
+            <div class="rev-action-text">
+              <span class="rev-action-title">Personal Details</span>
+              <span class="rev-action-sub">{{ user?.name || 'Update display name & phone' }}</span>
+            </div>
+            <ion-icon name="chevron-forward" class="rev-action-chevron"></ion-icon>
+          </button>
+
+          <div class="rev-card-divider"></div>
+
+          <button type="button" class="rev-action-row" (click)="changePassword()">
+            <div class="rev-action-icon"><ion-icon name="key-outline"></ion-icon></div>
+            <div class="rev-action-text">
+              <span class="rev-action-title">Change Password</span>
+              <span class="rev-action-sub">Update account login credentials</span>
+            </div>
+            <ion-icon name="chevron-forward" class="rev-action-chevron"></ion-icon>
+          </button>
+
+          <div class="rev-card-divider"></div>
+
+          <button type="button" class="rev-action-row" (click)="openPrivacyModal()">
+            <div class="rev-action-icon success"><ion-icon name="shield-checkmark-outline"></ion-icon></div>
+            <div class="rev-action-text">
+              <span class="rev-action-title">Privacy &amp; Security</span>
+              <span class="rev-action-sub">{{ isNewAuthSystem ? 'Encrypted session active' : 'Manage account protection' }}</span>
+            </div>
+            <ion-icon name="chevron-forward" class="rev-action-chevron"></ion-icon>
+          </button>
         </div>
 
-        <div class="chart-card settings-card-wrapper">
-          <div class="row-list">
-            <div class="row-item ion-activatable" [class.logout]="item.danger" *ngFor="let item of settings" (click)="onSettingClick(item)">
-              <div class="icon-box" [class.danger]="item.danger">
-                <ion-icon [name]="item.icon"></ion-icon>
-              </div>
-              <div class="text-group">
-                <span class="item-name" [class.danger-text]="item.danger">{{ item.label }}</span>
-              </div>
-              <ion-icon name="chevron-forward" class="chevron" *ngIf="!item.danger"></ion-icon>
-              <ion-ripple-effect></ion-ripple-effect>
+        <!-- SECTION 2: PREFERENCES & SUPPORT -->
+        <div class="prof-section-label">Preferences &amp; Support</div>
+        <div class="rev-unified-card prof-settings-card">
+          <button type="button" class="rev-action-row" (click)="openNotifications()">
+            <div class="rev-action-icon"><ion-icon name="notifications-outline"></ion-icon></div>
+            <div class="rev-action-text">
+              <span class="rev-action-title">Notifications</span>
+              <span class="rev-action-sub">Group expenses, settlements &amp; invites</span>
             </div>
+            <ion-icon name="chevron-forward" class="rev-action-chevron"></ion-icon>
+          </button>
 
-            <div class="row-item logout ion-activatable" (click)="logout()">
-              <div class="icon-box danger">
-                <ion-icon name="log-out-outline"></ion-icon>
-              </div>
-              <div class="text-group">
-                <span class="item-name danger-text">Logout</span>
-              </div>
-              <ion-ripple-effect></ion-ripple-effect>
+          <div class="rev-card-divider"></div>
+
+          <button type="button" class="rev-action-row" (click)="openHelpSupportModal()">
+            <div class="rev-action-icon"><ion-icon name="help-circle-outline"></ion-icon></div>
+            <div class="rev-action-text">
+              <span class="rev-action-title">Help &amp; Support</span>
+              <span class="rev-action-sub">FAQs, troubleshooting &amp; contact</span>
             </div>
-          </div>
+            <ion-icon name="chevron-forward" class="rev-action-chevron"></ion-icon>
+          </button>
         </div>
 
-        <div style="text-align: center; margin: 20px 0 12px 0; color: var(--ion-color-medium); font-size: 0.85rem; font-weight: 500;">
-          <span>App Version {{ appVersion }}</span>
+        <!-- SECTION 3: SESSION & DANGER ZONE -->
+        <div class="prof-section-label">Session</div>
+        <div class="rev-unified-card prof-settings-card">
+          <button type="button" class="rev-action-row" (click)="logout()">
+            <div class="rev-action-icon danger"><ion-icon name="log-out-outline"></ion-icon></div>
+            <div class="rev-action-text">
+              <span class="rev-action-title danger">Log Out</span>
+              <span class="rev-action-sub">Sign out of SplitX on this device</span>
+            </div>
+            <ion-icon name="chevron-forward" class="rev-action-chevron"></ion-icon>
+          </button>
+
+          <div class="rev-card-divider"></div>
+
+          <button type="button" class="rev-action-row" (click)="deleteAccount()">
+            <div class="rev-action-icon danger"><ion-icon name="trash-outline"></ion-icon></div>
+            <div class="rev-action-text">
+              <span class="rev-action-title danger">Delete Account</span>
+              <span class="rev-action-sub">Permanently remove your personal profile</span>
+            </div>
+            <ion-icon name="chevron-forward" class="rev-action-chevron"></ion-icon>
+          </button>
+        </div>
+
+        <div class="prof-version-foot">
+          SplitX &bull; {{ appVersion }}
         </div>
       </div>
     </div>

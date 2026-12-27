@@ -39,10 +39,19 @@ export class EditProfileModalComponent implements OnInit {
     return this.profileForm.controls;
   }
 
+  get hasChanges(): boolean {
+    if (!this.profileForm) return false;
+    const currentName = (this.profileForm.get('userName')?.value || '').trim();
+    const currentPhone = (this.profileForm.get('phoneNumber')?.value || '').trim();
+    const initialName = (this.userName || '').trim();
+    const initialPhone = (this.phoneNumber || '').trim();
+    return currentName !== initialName || currentPhone !== initialPhone;
+  }
+
   get isSaveDisabled(): boolean {
     if (this.isSubmitting || !this.profileForm) return true;
     const name = (this.profileForm.get('userName')?.value || '').trim();
-    return !name || this.profileForm.invalid;
+    return !name || this.profileForm.invalid || !this.hasChanges;
   }
 
   dismiss(data?: any) {
@@ -53,6 +62,11 @@ export class EditProfileModalComponent implements OnInit {
     this.serverErrorMsg = '';
     if (this.profileForm.invalid) {
       this.profileForm.markAllAsTouched();
+      return;
+    }
+
+    if (!this.hasChanges) {
+      this.dismiss();
       return;
     }
 

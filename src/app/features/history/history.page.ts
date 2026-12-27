@@ -35,6 +35,7 @@ export class HistoryPage implements OnInit, OnDestroy {
   selectedMonth = signal<string>('');
   currentMonthIndex = signal<number>(0);
   filterType = signal<'all' | 'credit' | 'debit'>('all');
+  selectedRoomFilter = signal<string>('all');
   searchQuery = signal<string>('');
 
   isLoading = signal<boolean>(true);
@@ -45,10 +46,14 @@ export class HistoryPage implements OnInit, OnDestroy {
 
   filteredExpenses = computed(() => {
     const type = this.filterType();
+    const roomFilter = this.selectedRoomFilter();
     const q = this.searchQuery().trim().toLowerCase();
     let tempExpenses = [...this.expenses()];
     if (type !== 'all') {
       tempExpenses = tempExpenses.filter(exp => exp.type === type);
+    }
+    if (roomFilter !== 'all') {
+      tempExpenses = tempExpenses.filter(exp => exp.room === roomFilter);
     }
     if (q) {
       tempExpenses = tempExpenses.filter(
@@ -56,6 +61,40 @@ export class HistoryPage implements OnInit, OnDestroy {
       );
     }
     return tempExpenses.sort((a, b) => b.date.getTime() - a.date.getTime());
+  });
+
+  dateGroupedExpenses = computed(() => {
+    const list = this.filteredExpenses();
+    const groups = new Map<string, { label: string; totalAmount: number; items: Expense[] }>();
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const yesterday = new Date(today);
+    yesterday.setDate(yesterday.getDate() - 1);
+
+    for (const exp of list) {
+      const d = new Date(exp.date);
+      const dayKey = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      const normalized = new Date(d);
+      normalized.setHours(0, 0, 0, 0);
+
+      let label: string;
+      if (normalized.getTime() === today.getTime()) {
+        label = 'Today';
+      } else if (normalized.getTime() === yesterday.getTime()) {
+        label = 'Yesterday';
+      } else {
+        label = d.toLocaleDateString('en-US', { weekday: 'short', day: 'numeric', month: 'short' });
+      }
+
+      if (!groups.has(dayKey)) {
+        groups.set(dayKey, { label, totalAmount: 0, items: [] });
+      }
+      const bucket = groups.get(dayKey)!;
+      bucket.items.push(exp);
+      bucket.totalAmount += exp.total;
+    }
+
+    return Array.from(groups.values());
   });
 
   total = computed(() => {
@@ -69,8 +108,12 @@ export class HistoryPage implements OnInit, OnDestroy {
   });
 
   roomBreakdown = computed(() => {
+    const type = this.filterType();
+    const q = this.searchQuery().trim().toLowerCase();
     const map = new Map<string, number>();
-    for (const exp of this.filteredExpenses()) {
+    for (const exp of this.expenses()) {
+      if (type !== 'all' && exp.type !== type) continue;
+      if (q && !exp.name.toLowerCase().includes(q) && !exp.room.toLowerCase().includes(q)) continue;
       const amt = Math.abs(exp.total);
       map.set(exp.room, (map.get(exp.room) || 0) + amt);
     }
@@ -188,6 +231,7 @@ export class HistoryPage implements OnInit, OnDestroy {
   }
 
   processExpenses(data: { userExpenseResponse: UserExpenseResponse[] }) {
+    this.selectedRoomFilter.set('all');
     if (!data.userExpenseResponse || data.userExpenseResponse.length === 0) {
       this.expenses.set([]);
       return;
@@ -207,6 +251,10 @@ export class HistoryPage implements OnInit, OnDestroy {
 
   filterExpenses(type: 'all' | 'credit' | 'debit') {
     this.filterType.set(type);
+  }
+
+  selectRoomFilter(room: string) {
+    this.selectedRoomFilter.update(cur => (cur === room ? 'all' : room));
   }
 
   onSearchInput(event: Event) {

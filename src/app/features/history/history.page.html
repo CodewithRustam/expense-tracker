@@ -5,11 +5,6 @@
       <ion-back-button defaultHref="tabs/home" icon="arrow-back-outline"></ion-back-button>
     </ion-buttons>
     <ion-title>History</ion-title>
-    <ion-buttons slot="end">
-      <ion-button (click)="toggleFilter()">
-        <ion-icon [name]="filterType() === 'all' ? 'filter' : 'filter-circle'" slot="icon-only"></ion-icon>
-      </ion-button>
-    </ion-buttons>
   </ion-toolbar>
 </ion-header>
 
@@ -18,23 +13,23 @@
     <ion-refresher-content></ion-refresher-content>
   </ion-refresher>
 
-  <div class="page-container history-page-container" style="padding-top: 14px;">
+  <div class="page-container history-page-container">
     @if (isLoading()) {
-      <div class="skeleton-wrapper">
-        <div class="summary-skel">
-          <ion-skeleton-text animated style="width: 80px; height: 11px; margin-bottom: 8px;"></ion-skeleton-text>
-          <ion-skeleton-text animated style="width: 130px; height: 30px;"></ion-skeleton-text>
+      <div class="skeleton-wrapper" style="padding: 14px 16px;">
+        <div class="summary-skel" style="margin-bottom: 16px;">
+          <ion-skeleton-text animated style="width: 90px; height: 12px; margin-bottom: 8px; border-radius: 4px;"></ion-skeleton-text>
+          <ion-skeleton-text animated style="width: 150px; height: 32px; border-radius: 6px;"></ion-skeleton-text>
         </div>
-        <app-skeleton-list [count]="4"></app-skeleton-list>
+        <app-skeleton-list [count]="5"></app-skeleton-list>
       </div>
     } @else if (months().length === 0) {
-      <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 55vh;">
+      <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 55vh; padding: 16px;">
         <div class="onboarding-card" style="margin-top: 0;">
           <div class="onboarding-icon">
             <ion-icon name="receipt-outline"></ion-icon>
           </div>
           <h2 class="onboarding-title">No history yet</h2>
-          <p class="onboarding-message">Your transaction history will appear here once you start adding expenses to a group.</p>
+          <p class="onboarding-message">Your personal transaction history will appear here once you log expenses in a group.</p>
         </div>
       </div>
     } @else {
@@ -49,21 +44,21 @@
 
         <div class="topbar-actions">
           <div class="filter-track desktop-filter-track" role="tablist">
-            <button class="filter-chip" role="tab" [class.active]="filterType() === 'all'" (click)="filterExpenses('all')">All</button>
-            <button class="filter-chip credit" role="tab" [class.active]="filterType() === 'credit'" (click)="filterExpenses('credit')">
+            <button type="button" class="filter-chip" role="tab" [class.active]="filterType() === 'all'" (click)="filterExpenses('all')">All</button>
+            <button type="button" class="filter-chip credit" role="tab" [class.active]="filterType() === 'credit'" (click)="filterExpenses('credit')">
               <ion-icon name="arrow-down-outline"></ion-icon> Received
             </button>
-            <button class="filter-chip debit" role="tab" [class.active]="filterType() === 'debit'" (click)="filterExpenses('debit')">
+            <button type="button" class="filter-chip debit" role="tab" [class.active]="filterType() === 'debit'" (click)="filterExpenses('debit')">
               <ion-icon name="arrow-up-outline"></ion-icon> Spent
             </button>
           </div>
 
           <div class="month-nav-pill">
-            <button class="nav-btn" (click)="previousMonth()" [disabled]="currentMonthIndex() === 0" aria-label="Previous month">
+            <button type="button" class="nav-btn" (click)="previousMonth()" [disabled]="currentMonthIndex() === 0" aria-label="Previous month">
               <ion-icon name="chevron-back-outline"></ion-icon>
             </button>
             <span class="month-label">{{ selectedMonth() }}</span>
-            <button class="nav-btn" (click)="nextMonth()" [disabled]="currentMonthIndex() === months().length - 1" aria-label="Next month">
+            <button type="button" class="nav-btn" (click)="nextMonth()" [disabled]="currentMonthIndex() === months().length - 1" aria-label="Next month">
               <ion-icon name="chevron-forward-outline"></ion-icon>
             </button>
           </div>
@@ -83,7 +78,7 @@
 
         <div class="kpi-card">
           <div class="kpi-top">
-            <span class="kpi-label">Transactions</span>
+            <span class="kpi-label">Entries</span>
             <div class="kpi-icon kpi-emerald"><ion-icon name="list-outline"></ion-icon></div>
           </div>
           <span class="kpi-value">{{ filteredExpenses().length }}</span>
@@ -100,15 +95,21 @@
         </div>
       </div>
 
-      <!-- DESKTOP 2-COL BENTO: ROOM CHART + PERSONAL LEDGER TABLE -->
+      <!-- DESKTOP 2-COL BENTO: ROOM DISTRIBUTION + DATE-GROUPED LEDGER -->
       <div class="history-desktop-grid">
         <div class="bento-panel-card history-chart-panel">
           <div class="bento-card-header">
             <div>
-              <span class="balance-label">By Room</span>
+              <span class="balance-label">By Group</span>
               <h3 class="bento-card-title">Where You Spent</h3>
             </div>
-            <span class="period-badge">{{ roomBreakdown().length }} rooms</span>
+            @if (selectedRoomFilter() !== 'all') {
+            <button type="button" class="panel-action-link" (click)="selectRoomFilter('all')">
+              Show all
+            </button>
+            } @else {
+            <span class="period-badge">{{ roomBreakdown().length }} groups</span>
+            }
           </div>
 
           @if (!isLoadingExpenses() && roomBreakdown().length > 0) {
@@ -120,8 +121,18 @@
               [tooltip]="roomDonutOptions().tooltip!" [stroke]="roomDonutOptions().stroke!">
             </apx-chart>
             }
+
+            <div class="hist-room-bars">
+              @for (rb of roomBreakdown(); track rb.room) {
+              <button type="button" class="hist-room-filter-row" [class.active]="selectedRoomFilter() === rb.room"
+                (click)="selectRoomFilter(rb.room)">
+                <span class="hist-rf-name">{{ rb.room }}</span>
+                <span class="hist-rf-val">₹{{ rb.total | number:'1.0-0' }}</span>
+              </button>
+              }
+            </div>
           } @else {
-            <app-empty-state iconName="pie-chart-outline" title="No room data" message="No activity for {{ selectedMonth() }}"></app-empty-state>
+            <app-empty-state iconName="pie-chart-outline" title="No group data" message="No activity for {{ selectedMonth() }}"></app-empty-state>
           }
         </div>
 
@@ -130,7 +141,7 @@
             <div class="tl-search-box history-search-box">
               <i class="fa-solid fa-magnifying-glass search-icon"></i>
               <input type="text" [value]="searchQuery()" (input)="onSearchInput($event)"
-                placeholder="Search item or room..." class="tl-search-input" autocomplete="off" />
+                placeholder="Search item or group..." class="tl-search-input" autocomplete="off" />
               @if (searchQuery()) {
               <button type="button" class="tl-clear-btn" (click)="clearSearch()" aria-label="Clear search">
                 <i class="fa-solid fa-xmark"></i>
@@ -141,40 +152,39 @@
           </div>
 
           @if (!isLoadingExpenses()) {
-            @if (filteredExpenses().length) {
-            <div class="recent-table-wrap">
-              <table class="recent-ledger-table">
-                <thead>
-                  <tr>
-                    <th>Item</th>
-                    <th>Room</th>
-                    <th>Date</th>
-                    <th class="text-right">Amount</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  @for (expense of filteredExpenses(); track expense.name + expense.date + $index) {
-                  <tr>
-                    <td>
-                      <div class="table-item-cell">
-                        <span class="table-cat-dot"><i [class]="expense.iconName" [style.color]="getIconColor(expense.iconName)"></i></span>
-                        <span class="table-item-title">{{ expense.name }}</span>
+            @if (dateGroupedExpenses().length > 0) {
+              <div class="hist-timeline-wrap">
+                @for (group of dateGroupedExpenses(); track group.label) {
+                <div class="hist-date-section">
+                  <div class="hist-date-header">
+                    <span class="hist-date-label">{{ group.label }}</span>
+                    <span class="hist-date-total">₹{{ group.totalAmount | number:'1.0-0' }} &bull; {{ group.items.length }}</span>
+                  </div>
+
+                  <div class="rev-unified-card hist-group-card">
+                    @for (expense of group.items; track expense.name + expense.date + $index; let last = $last) {
+                    <div class="hist-tx-row">
+                      <div class="hist-tx-icon">
+                        <i [class]="expense.iconName" [style.color]="getIconColor(expense.iconName)"></i>
                       </div>
-                    </td>
-                    <td><span class="room-badge">{{ expense.room }}</span></td>
-                    <td class="date-cell">{{ expense.date | date:'dd MMM yyyy' }}</td>
-                    <td class="text-right">
-                      <span class="amount-val" [ngClass]="expense.type">
-                        {{ expense.type === 'credit' ? '+' : '-' }} ₹{{ expense.total | number:'1.0-0' }}
+                      <div class="hist-tx-body">
+                        <span class="hist-tx-title">{{ expense.name }}</span>
+                        <span class="hist-tx-room">{{ expense.room }}</span>
+                      </div>
+                      <span class="hist-tx-amount" [ngClass]="expense.type">
+                        {{ expense.type === 'credit' ? '+' : '-' }}₹{{ expense.total | number:'1.0-0' }}
                       </span>
-                    </td>
-                  </tr>
-                  }
-                </tbody>
-              </table>
-            </div>
+                    </div>
+                    @if (!last) {
+                    <div class="rev-card-divider"></div>
+                    }
+                    }
+                  </div>
+                </div>
+                }
+              </div>
             } @else {
-            <app-empty-state iconName="file-tray-outline" title="No matching data" message="No transactions match your filters in {{ selectedMonth() }}"></app-empty-state>
+              <app-empty-state iconName="file-tray-outline" title="No matching entries" message="No transactions match your filters in {{ selectedMonth() }}"></app-empty-state>
             }
           } @else {
             <app-skeleton-list [count]="4"></app-skeleton-list>
@@ -184,78 +194,105 @@
 
       } @else {
       <!-- MOBILE & SMALL TABLET VIEW (< 768px) -->
-      <div class="summary-toolbar-inner" style="margin-bottom: 16px; padding: 0 16px;">
-        <div class="summary-row">
-          <div class="summary-left">
+      <div class="hist-mobile-shell">
+
+        <!-- HERO SUMMARY CARD -->
+        <div class="hist-hero-card">
+          <div class="hist-hero-top">
             <span class="balance-label">{{ filterType() === 'all' ? 'Total activity' : filterType() === 'credit' ? 'Total received' : 'Total spent' }}</span>
-            <h1 class="balance-amount">₹{{ total() | number:'1.2-2' }}</h1>
+            <div class="month-nav-pill">
+              <button type="button" class="nav-btn" (click)="previousMonth()" [disabled]="currentMonthIndex() === 0" aria-label="Previous month">
+                <ion-icon name="chevron-back-outline"></ion-icon>
+              </button>
+              <span class="month-label">{{ selectedMonth() }}</span>
+              <button type="button" class="nav-btn" (click)="nextMonth()" [disabled]="currentMonthIndex() === months().length - 1" aria-label="Next month">
+                <ion-icon name="chevron-forward-outline"></ion-icon>
+              </button>
+            </div>
           </div>
 
-          <div class="month-nav-pill">
-            <button class="nav-btn" (click)="previousMonth()" [disabled]="currentMonthIndex() === 0" aria-label="Previous month">
-              <ion-icon name="chevron-back-outline"></ion-icon>
+          <div class="hist-hero-val-row">
+            <h1 class="hist-hero-amount">₹{{ total() | number:'1.2-2' }}</h1>
+            <div class="hist-hero-meta-pills">
+              <span class="hist-meta-pill">{{ filteredExpenses().length }} txns</span>
+              <span class="hist-meta-pill">{{ roomBreakdown().length }} groups</span>
+            </div>
+          </div>
+
+          <div class="filter-track" role="tablist" style="margin-top: 12px;">
+            <button type="button" class="filter-chip" role="tab" [class.active]="filterType() === 'all'" (click)="filterExpenses('all')">All</button>
+            <button type="button" class="filter-chip credit" role="tab" [class.active]="filterType() === 'credit'" (click)="filterExpenses('credit')">
+              <ion-icon name="arrow-down-outline"></ion-icon> Received
             </button>
-            <span class="month-label">{{ selectedMonth() }}</span>
-            <button class="nav-btn" (click)="nextMonth()" [disabled]="currentMonthIndex() === months().length - 1" aria-label="Next month">
-              <ion-icon name="chevron-forward-outline"></ion-icon>
+            <button type="button" class="filter-chip debit" role="tab" [class.active]="filterType() === 'debit'" (click)="filterExpenses('debit')">
+              <ion-icon name="arrow-up-outline"></ion-icon> Spent
             </button>
           </div>
         </div>
 
-        <div class="filter-track" role="tablist">
-          <button class="filter-chip" role="tab" [class.active]="filterType() === 'all'" (click)="filterExpenses('all')">All</button>
-          <button class="filter-chip credit" role="tab" [class.active]="filterType() === 'credit'" (click)="filterExpenses('credit')">
-            <ion-icon name="arrow-down-outline"></ion-icon> Received
-          </button>
-          <button class="filter-chip debit" role="tab" [class.active]="filterType() === 'debit'" (click)="filterExpenses('debit')">
-            <ion-icon name="arrow-up-outline"></ion-icon> Spent
-          </button>
-        </div>
-
-        <div class="tl-search-box" style="margin-top: 12px;">
+        <!-- SEARCH + HORIZONTAL GROUP FILTER CHIPS -->
+        <div class="tl-search-box" style="margin: 12px 0 8px;">
           <i class="fa-solid fa-magnifying-glass search-icon"></i>
           <input type="text" [value]="searchQuery()" (input)="onSearchInput($event)"
-            placeholder="Search item or room..." class="tl-search-input" autocomplete="off" />
+            placeholder="Search item or group..." class="tl-search-input" autocomplete="off" />
           @if (searchQuery()) {
           <button type="button" class="tl-clear-btn" (click)="clearSearch()" aria-label="Clear search">
             <i class="fa-solid fa-xmark"></i>
           </button>
           }
         </div>
-      </div>
 
-      <div class="section-header" style="margin-bottom: 14px; padding: 0 16px;">
-        <span class="section-title">Recent activity</span>
-        @if (!isLoadingExpenses()) {
-          <span class="section-count">{{ filteredExpenses().length }}</span>
+        @if (roomBreakdown().length > 1) {
+        <div class="hist-chip-rail">
+          <button type="button" class="hist-room-chip" [class.active]="selectedRoomFilter() === 'all'"
+            (click)="selectRoomFilter('all')">
+            All Groups
+          </button>
+          @for (rb of roomBreakdown(); track rb.room) {
+          <button type="button" class="hist-room-chip" [class.active]="selectedRoomFilter() === rb.room"
+            (click)="selectRoomFilter(rb.room)">
+            <span>{{ rb.room }}</span>
+            <span class="hist-chip-amt">₹{{ rb.total | number:'1.0-0' }}</span>
+          </button>
+          }
+        </div>
         }
-        <div class="h-line"></div>
-      </div>
 
-      <div class="list-wrapper">
+        <!-- DATE-GROUPED TIMELINE LIST -->
         @if (!isLoadingExpenses()) {
-          @if (filteredExpenses().length) {
-            <div class="ledger-list history-mobile-grid">
-              @for (expense of filteredExpenses(); track expense.name + expense.date + $index) {
-                <div class="ledger-row">
-                  <div class="icon-box">
+          @if (dateGroupedExpenses().length > 0) {
+          <div class="hist-timeline-wrap" style="margin-top: 10px;">
+            @for (group of dateGroupedExpenses(); track group.label) {
+            <div class="hist-date-section">
+              <div class="hist-date-header">
+                <span class="hist-date-label">{{ group.label }}</span>
+                <span class="hist-date-total">₹{{ group.totalAmount | number:'1.0-0' }}</span>
+              </div>
+
+              <div class="rev-unified-card hist-group-card">
+                @for (expense of group.items; track expense.name + expense.date + $index; let last = $last) {
+                <div class="hist-tx-row">
+                  <div class="hist-tx-icon">
                     <i [class]="expense.iconName" [style.color]="getIconColor(expense.iconName)"></i>
                   </div>
-                  <div class="text-group">
-                    <span class="item-name">{{ expense.name }}</span>
-                    <span class="room-badge">{{ expense.room }}</span>
+                  <div class="hist-tx-body">
+                    <span class="hist-tx-title">{{ expense.name }}</span>
+                    <span class="hist-tx-room">{{ expense.room }}</span>
                   </div>
-                  <div class="card-amount">
-                    <span class="amount-val" [ngClass]="expense.type">
-                      {{ expense.type === 'credit' ? '+' : '-' }} ₹{{ expense.total | number:'1.0-0' }}
-                    </span>
-                    <span class="date-val">{{ expense.date | date:'MMM dd' }}</span>
-                  </div>
+                  <span class="hist-tx-amount" [ngClass]="expense.type">
+                    {{ expense.type === 'credit' ? '+' : '-' }}₹{{ expense.total | number:'1.0-0' }}
+                  </span>
                 </div>
-              }
+                @if (!last) {
+                <div class="rev-card-divider"></div>
+                }
+                }
+              </div>
             </div>
+            }
+          </div>
           } @else {
-            <app-empty-state iconName="file-tray-outline" title="No data" message="No transactions in {{ selectedMonth() }}"></app-empty-state>
+          <app-empty-state iconName="file-tray-outline" title="No data" message="No transactions in {{ selectedMonth() }}"></app-empty-state>
           }
         } @else {
           <app-skeleton-list [count]="4"></app-skeleton-list>
