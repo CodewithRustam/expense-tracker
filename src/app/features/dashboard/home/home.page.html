@@ -210,6 +210,19 @@
                 <ion-icon name="bar-chart-outline"></ion-icon>
               </button>
             </div>
+
+            <!-- Small-Device Side AI Insights Trigger Button -->
+            @if (!screen.isTabletOrUp() && hasChartData()) {
+            <button type="button" class="chart-insight-side-btn"
+              [class.is-positive]="aiInsight()?.sentiment === 'positive'"
+              [class.is-warning]="aiInsight()?.sentiment === 'warning'"
+              (click)="openInsightModal()" title="Spending insights" aria-label="Open spending insights">
+              <ion-icon name="sparkles"></ion-icon>
+              @if (aiInsight()) {
+              <span class="insight-side-dot"></span>
+              }
+            </button>
+            }
           </div>
         </div>
 
@@ -313,65 +326,34 @@
     </div>
     }
 
-    <!-- ================= AI DASHBOARD INSIGHTS CARD ================= -->
-    @if (!isPageLoaded() || groupService.groups().length > 0) {
-    <div class="ai-insights-bento-card" [class.positive]="aiInsight()?.sentiment === 'positive'"
-         [class.warning]="aiInsight()?.sentiment === 'warning'">
-      <div class="ai-insights-header">
-        <div class="ai-insights-title-group">
-          <div class="ai-insights-orb">
-            <ion-icon name="sparkles"></ion-icon>
-          </div>
-          <div>
-            <div class="ai-insights-eyebrow-row">
-              <span class="ai-insights-eyebrow">SplitX Insights</span>
-              @if (aiInsight()) {
-              <span class="ai-source-pill" [class.gemini]="aiInsight()!.source === 'ai'">
-                {{ aiInsight()!.source === 'ai' ? 'AI' : 'Smart Summary' }}
-              </span>
-              }
-            </div>
-            @if (aiInsight() && !isAiInsightLoading()) {
-            <h3 class="ai-insights-headline">{{ aiInsight()!.headline }}</h3>
-            } @else {
-            <h3 class="ai-insights-headline">Analyzing {{ selectedGroup()?.name || 'group' }} spend...</h3>
-            }
-          </div>
+    <!-- ================= DESKTOP / TABLET SLIM INTELLIGENCE STRIP (>= 768px) ================= -->
+    @if (screen.isTabletOrUp() && groupService.groups().length > 0 && isPageLoaded() && (analytics()?.expenseCount ?? 0) > 0 && aiInsight()) {
+    <div class="insight-bar-strip"
+         [class.is-positive]="aiInsight()!.sentiment === 'positive'"
+         [class.is-warning]="aiInsight()!.sentiment === 'warning'">
+      <div class="insight-bar-left" (click)="openInsightModal()">
+        <div class="kpi-icon insight-bar-icon"
+             [class.kpi-emerald]="aiInsight()!.sentiment === 'positive'"
+             [class.kpi-amber]="aiInsight()!.sentiment === 'warning'"
+             [class.kpi-indigo]="aiInsight()!.sentiment === 'neutral'">
+          <ion-icon [name]="aiInsight()!.sentiment === 'positive' ? 'trending-down-outline' : (aiInsight()!.sentiment === 'warning' ? 'alert-circle-outline' : 'sparkles-outline')"></ion-icon>
         </div>
+        <div class="insight-bar-copy">
+          <span class="insight-bar-headline">{{ aiInsight()!.headline }}</span>
+          <span class="insight-bar-sep">&bull;</span>
+          <span class="insight-bar-tip">{{ aiInsight()!.actionTip || aiInsight()!.summary }}</span>
+        </div>
+      </div>
 
-        <button type="button" class="ai-refresh-btn" [disabled]="isAiInsightLoading()"
-                (click)="refreshAiInsights()" title="Refresh AI insights" aria-label="Refresh AI insights">
+      <div class="insight-bar-actions">
+        <button type="button" class="insight-bar-btn" (click)="openInsightModal()">
+          <span>Breakdown</span>
+        </button>
+        <button type="button" class="insight-icon-btn" [disabled]="isAiInsightLoading()"
+                (click)="refreshAiInsights()" title="Refresh insights" aria-label="Refresh insights">
           <ion-icon name="refresh-outline" [class.spinning]="isAiInsightLoading()"></ion-icon>
         </button>
       </div>
-
-      @if (isAiInsightLoading() && !aiInsight()) {
-      <div class="ai-insights-skeleton">
-        <ion-skeleton-text animated style="width: 88%; height: 14px; border-radius: 6px; margin-bottom: 10px;"></ion-skeleton-text>
-        <ion-skeleton-text animated style="width: 72%; height: 12px; border-radius: 6px; margin-bottom: 6px;"></ion-skeleton-text>
-        <ion-skeleton-text animated style="width: 64%; height: 12px; border-radius: 6px;"></ion-skeleton-text>
-      </div>
-      } @else if (aiInsight()) {
-      <p class="ai-insights-summary">{{ aiInsight()!.summary }}</p>
-
-      @if (aiInsight()!.highlights.length > 0) {
-      <div class="ai-insights-highlights">
-        @for (point of aiInsight()!.highlights; track point) {
-        <div class="ai-highlight-row">
-          <span class="ai-highlight-dot"></span>
-          <span>{{ point }}</span>
-        </div>
-        }
-      </div>
-      }
-
-      @if (aiInsight()!.actionTip) {
-      <div class="ai-tip-banner">
-        <ion-icon name="bulb-outline"></ion-icon>
-        <span>{{ aiInsight()!.actionTip }}</span>
-      </div>
-      }
-      }
     </div>
     }
 
@@ -613,3 +595,99 @@
   }
 
 </ion-content>
+
+<!-- ================= SPENDING INSIGHTS POPUP MODAL ================= -->
+<ion-modal [isOpen]="isInsightModalOpen()" (didDismiss)="closeInsightModal()" cssClass="dynamic-height-modal">
+  <ng-template>
+    <div class="rev-modal-sheet">
+      <div class="rev-sheet-handle"></div>
+
+      <div class="rev-sheet-header">
+        <div class="insight-popup-title-wrap">
+          <span class="rev-sheet-title">Spending Insights</span>
+          @if (aiInsight()?.source === 'ai') {
+          <span class="insight-ai-badge">AI</span>
+          }
+        </div>
+        <div class="insight-popup-head-btns">
+          <button type="button" class="insight-icon-btn" [disabled]="isAiInsightLoading()"
+                  (click)="refreshAiInsights()" title="Refresh insights" aria-label="Refresh insights">
+            <ion-icon name="refresh-outline" [class.spinning]="isAiInsightLoading()"></ion-icon>
+          </button>
+          <button type="button" class="rev-sheet-close" (click)="closeInsightModal()" aria-label="Close insights">
+            <ion-icon name="close"></ion-icon>
+          </button>
+        </div>
+      </div>
+
+      <div class="rev-sheet-scroll">
+        @if (isAiInsightLoading() && !aiInsight()) {
+        <div style="padding: 16px 4px;">
+          <ion-skeleton-text animated style="width: 70%; height: 18px; border-radius: 6px; margin-bottom: 10px;"></ion-skeleton-text>
+          <ion-skeleton-text animated style="width: 95%; height: 14px; border-radius: 6px; margin-bottom: 16px;"></ion-skeleton-text>
+          <ion-skeleton-text animated style="width: 100%; height: 120px; border-radius: 16px;"></ion-skeleton-text>
+        </div>
+        } @else if (analytics() && aiInsight()) {
+        <div class="insight-popup-hero"
+             [class.is-positive]="aiInsight()!.sentiment === 'positive'"
+             [class.is-warning]="aiInsight()!.sentiment === 'warning'">
+          <div class="insight-popup-meta">
+            <span>{{ selectedGroup()?.name }}</span>
+            <span>&bull;</span>
+            <span>{{ analytics()!.periodLabel }}</span>
+          </div>
+          <h4 class="insight-popup-headline">{{ aiInsight()!.headline }}</h4>
+          <p class="insight-popup-summary">{{ aiInsight()!.summary }}</p>
+        </div>
+
+        <div class="rev-unified-card" style="margin-bottom: 12px;">
+          @if (topCategory(); as topCat) {
+          <div class="insight-popup-metric-row">
+            <span class="insight-metric-k">Top Category</span>
+            <span class="insight-metric-v">{{ topCat.categoryName }} &bull; ₹{{ topCat.totalAmount | number:'1.0-0' }} ({{ topCat.percentage | number:'1.0-0' }}%)</span>
+          </div>
+          <div class="rev-card-divider"></div>
+          }
+
+          <div class="insight-popup-metric-row">
+            <span class="insight-metric-k">Peak Month</span>
+            <span class="insight-metric-v">{{ analytics()!.peakPeriodLabel || '—' }} &bull; ₹{{ analytics()!.peakPeriodAmount | number:'1.0-0' }}</span>
+          </div>
+          <div class="rev-card-divider"></div>
+
+          <div class="insight-popup-metric-row">
+            <span class="insight-metric-k">Your Balance</span>
+            <span class="insight-metric-v"
+                  [class.text-credit]="analytics()!.yourPeriodNet > 5"
+                  [class.text-debit]="analytics()!.yourPeriodNet < -5">
+              {{ analytics()!.yourPeriodNet > 0 ? '+' : (analytics()!.yourPeriodNet < 0 ? '-' : '') }}₹{{ (analytics()!.yourPeriodNet < 0 ? -analytics()!.yourPeriodNet : analytics()!.yourPeriodNet) | number:'1.0-0' }}
+              ({{ analytics()!.yourPeriodNet > 5 ? 'Owed to you' : (analytics()!.yourPeriodNet < -5 ? 'To settle' : 'Settled') }})
+            </span>
+          </div>
+        </div>
+
+        @if (aiInsight()!.highlights.length > 0 || aiInsight()!.actionTip) {
+        <div class="insight-popup-notes">
+          @for (point of aiInsight()!.highlights; track point) {
+          <div class="insight-detail-item">
+            <ion-icon name="checkmark-circle-outline"></ion-icon>
+            <span>{{ point }}</span>
+          </div>
+          }
+          @if (aiInsight()!.actionTip) {
+          <div class="insight-popup-tip">
+            <ion-icon name="bulb-outline"></ion-icon>
+            <span>{{ aiInsight()!.actionTip }}</span>
+          </div>
+          }
+        </div>
+        }
+
+        <button type="button" class="rev-primary-btn" style="margin-top: 16px;" (click)="openRoomLedgerFromInsight()">
+          <span>{{ analytics()!.yourPeriodNet < -100 ? 'Settle Up in Ledger' : 'Open Group Ledger' }}</span>
+        </button>
+        }
+      </div>
+    </div>
+  </ng-template>
+</ion-modal>

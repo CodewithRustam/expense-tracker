@@ -90,6 +90,7 @@ export class HomePage implements OnInit, OnDestroy {
   public isAnalyticsLoading = signal<boolean>(false);
   public aiInsight = signal<AiInsight | null>(null);
   public isAiInsightLoading = signal<boolean>(false);
+  public isInsightModalOpen = signal<boolean>(false);
   public hasInitiallyLoaded = signal<boolean>(false);
   public renderChart = signal<boolean>(false);
 
@@ -186,6 +187,11 @@ export class HomePage implements OnInit, OnDestroy {
   public absPercentageChange = computed(() => {
     const pct = this.analytics()?.percentageChange;
     return pct === null || pct === undefined ? null : Math.abs(pct);
+  });
+
+  public topCategory = computed(() => {
+    const cats = this.analytics()?.categories;
+    return cats && cats.length > 0 ? cats[0] : null;
   });
 
   private destroy$ = new Subject<void>();
@@ -368,6 +374,26 @@ export class HomePage implements OnInit, OnDestroy {
       await Haptics.impact({ style: ImpactStyle.Light });
     } catch {}
     this.insightTrigger$.next({ roomId, range: this.selectedRange(), refresh: true });
+  }
+
+  public async openInsightModal() {
+    try {
+      await Haptics.impact({ style: ImpactStyle.Light });
+    } catch {}
+    this.isInsightModalOpen.set(true);
+    const roomId = this.selectedGroup()?.roomId;
+    if (roomId && !this.aiInsight() && !this.isAiInsightLoading()) {
+      this.insightTrigger$.next({ roomId, range: this.selectedRange(), refresh: false });
+    }
+  }
+
+  public closeInsightModal() {
+    this.isInsightModalOpen.set(false);
+  }
+
+  public openRoomLedgerFromInsight() {
+    this.isInsightModalOpen.set(false);
+    setTimeout(() => this.goToSelectedRoomExpenses(), 120);
   }
 
   private triggerAnalyticsFetch(roomId: number, range: DashboardRange) {
