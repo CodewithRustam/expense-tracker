@@ -4,14 +4,7 @@
     <ion-buttons slot="start">
       <ion-back-button defaultHref="tabs/home" icon="arrow-back-outline"></ion-back-button>
     </ion-buttons>
-    <ion-title>Analytics Studio</ion-title>
-    @if (selectedRoomId()) {
-    <ion-buttons slot="end">
-      <button class="studio-hdr-icon-btn" (click)="openRoomLedger()" aria-label="Open group ledger">
-        <ion-icon name="receipt-outline"></ion-icon>
-      </button>
-    </ion-buttons>
-    }
+    <ion-title>Analytics</ion-title>
   </ion-toolbar>
 </ion-header>
 
@@ -21,35 +14,36 @@
   </ion-refresher>
 
   @if (isLoading()) {
-  <div class="page-container analytics-page-container studio-shell">
-    <div class="studio-hero-card skeleton-card">
-      <div class="studio-hero-controls">
-        <ion-skeleton-text animated style="width:130px; height:36px; border-radius:999px; margin:0;"></ion-skeleton-text>
-        <ion-skeleton-text animated style="width:148px; height:36px; border-radius:999px; margin:0;"></ion-skeleton-text>
-      </div>
-      <div style="margin-top: 18px;">
-        <ion-skeleton-text animated style="width:95px; height:11px; margin-bottom:8px; border-radius:4px;"></ion-skeleton-text>
-        <ion-skeleton-text animated style="width:160px; height:34px; border-radius:8px; margin:0;"></ion-skeleton-text>
-      </div>
-      <div class="studio-kpi-grid" style="margin-top: 18px;">
-        @for (k of [1,2,3,4]; track k) {
-        <div class="studio-kpi-tile">
-          <ion-skeleton-text animated style="width:65%; height:10px; margin-bottom:8px; border-radius:4px;"></ion-skeleton-text>
-          <ion-skeleton-text animated style="width:80%; height:18px; border-radius:4px; margin:0;"></ion-skeleton-text>
+  <div class="page-container analytics-page-container" style="padding-top: 14px;">
+    <div class="chart-card skeleton-card" style="display:block;">
+      <div class="hero-header-row" style="margin-bottom: 24px;">
+        <div class="internal-group-selector" style="border:none; background:transparent; padding:0;">
+          <ion-skeleton-text animated style="width:110px; height:34px; border-radius:999px; margin:0;"></ion-skeleton-text>
         </div>
-        }
+        <div class="month-nav-pill" style="border:none; background:transparent; padding:0;">
+          <ion-skeleton-text animated style="width:140px; height:34px; border-radius:999px; margin:0;"></ion-skeleton-text>
+        </div>
+      </div>
+      <div style="height: 260px; margin: 0 -10px; display: flex; justify-content: center; align-items: center;">
+        <ion-skeleton-text animated style="width: 220px; height: 220px; border-radius: 50%; margin: 0;"></ion-skeleton-text>
       </div>
     </div>
 
-    <div class="studio-chart-card skeleton-card" style="margin-top: 14px;">
-      <div style="height: 230px; display:flex; align-items:center; justify-content:center;">
-        <ion-skeleton-text animated style="width:185px; height:185px; border-radius:50%; margin:0;"></ion-skeleton-text>
+    <div class="list-wrapper" style="margin-top: 16px;">
+      @for (i of [1,2,3]; track i) {
+      <div class="row-item skeleton-card">
+        <ion-skeleton-text animated class="skeleton-icon"></ion-skeleton-text>
+        <div style="flex:1">
+          <ion-skeleton-text animated style="width: 55%; height: 15px; margin-bottom: 6px;"></ion-skeleton-text>
+          <ion-skeleton-text animated style="width: 35%; height: 10px;"></ion-skeleton-text>
+        </div>
       </div>
+      }
     </div>
   </div>
   } @else if (groups().length === 0) {
-  <div class="page-container analytics-page-container studio-empty-center">
-    <div class="onboarding-card modern-empty-card" style="margin-top: 0; width: 100%; max-width: 390px;">
+  <div class="page-container analytics-page-container" style="padding-top: 14px; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 65vh;">
+    <div class="onboarding-card modern-empty-card" style="margin-top: 0; width: 100%; max-width: 380px;">
       <div class="empty-visual-glow">
         <div class="empty-glow-backdrop"></div>
         <div class="empty-icon-orb">
@@ -61,10 +55,10 @@
       </div>
       <div class="empty-badge-pill">
         <ion-icon name="sparkles-outline"></ion-icon>
-        <span>Analytics Studio</span>
+        <span>Get Started</span>
       </div>
       <h2 class="empty-banner-title">No analytics yet</h2>
-      <p class="empty-banner-desc">Create your first group and log expenses to unlock member splits, category rankings, and spending breakdowns.</p>
+      <p class="empty-banner-desc">Create your first group and start adding expenses to unlock charts, spending trends, and insights.</p>
       <button class="empty-cta-btn primary" (click)="goToHome()">
         <ion-icon name="arrow-back-outline"></ion-icon>
         Go to Dashboard
@@ -72,14 +66,14 @@
     </div>
   </div>
   } @else {
-  <div class="page-container analytics-page-container studio-shell">
+  <div class="page-container analytics-page-container">
 
     <!-- ================= DESKTOP / TABLET TOP BAR (>= 768px) ================= -->
     @if (screen.isTabletOrUp()) {
-    <div class="dashboard-desktop-topbar studio-topbar">
+    <div class="dashboard-desktop-topbar">
       <div class="topbar-greeting">
-        <span class="topbar-eyebrow">{{ selectedGroup()?.name || 'Group' }} &bull; {{ currentMonthFullLabel() }}</span>
-        <h1 class="topbar-title">Analytics Studio</h1>
+        <span class="topbar-eyebrow">{{ selectedGroup()?.name || 'Group' }} &bull; {{ currentMonthLabel() }}</span>
+        <h1 class="topbar-title">Monthly Analytics Studio</h1>
       </div>
 
       <div class="topbar-actions">
@@ -92,7 +86,7 @@
           </ion-select>
         </div>
 
-        <div class="month-nav-pill studio-month-pill">
+        <div class="month-nav-pill">
           <button class="nav-btn" (click)="previousMonth()" [disabled]="isLoading()" aria-label="Previous month">
             <ion-icon name="chevron-back-outline"></ion-icon>
           </button>
@@ -102,13 +96,6 @@
           </button>
         </div>
 
-        @if (selectedRoomId()) {
-        <button class="dash-btn-secondary" (click)="openRoomLedger()">
-          <ion-icon name="receipt-outline"></ion-icon>
-          <span>Ledger</span>
-        </button>
-        }
-
         <button class="dash-btn-primary" (click)="openAddExpense()">
           <ion-icon name="add-outline"></ion-icon>
           <span>Add Expense</span>
@@ -117,228 +104,158 @@
     </div>
     }
 
-    <!-- ================= TABLET & PC BENTO VIEW (>= 768px) ================= -->
+    <!-- ================= MOBILE SEGMENT BAR (< 768px) ================= -->
+    @if (!screen.isTabletOrUp() && hasData()) {
+    <div
+      style="position: sticky; top: -1px; z-index: 100; background: var(--surface-sunken); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); padding: 12px 16px 14px; margin-bottom: 12px;">
+      <div class="neon-segment">
+        <button class="seg-btn" [class.active]="activeTab() === 'categories'" (click)="switchTab('categories')">
+          Categories
+        </button>
+        <button class="seg-btn" [class.active]="activeTab() === 'topSpends'" (click)="switchTab('topSpends')">
+          Top Spends
+        </button>
+      </div>
+    </div>
+    }
+
+    <!-- ================= TABLET & PC VIEW (>= 768px): MULTI-CHART BENTO STUDIO ================= -->
     @if (screen.isTabletOrUp()) {
       @if (hasData()) {
-      <!-- 4-CARD KPI BENTO -->
-      <div class="kpi-bento-grid studio-desktop-kpis">
-        <div class="kpi-card studio-kpi-card">
+      <!-- KPI STRIP -->
+      <div class="kpi-bento-grid" style="margin-bottom: 18px;">
+        <div class="kpi-card">
           <div class="kpi-top">
             <span class="kpi-label">Monthly Spend</span>
             <div class="kpi-icon kpi-indigo"><ion-icon name="wallet-outline"></ion-icon></div>
           </div>
-          <span class="kpi-value studio-num">₹{{ monthlyTotal() | number:'1.0-0' }}</span>
-          <span class="kpi-sub">{{ currentMonthFullLabel() }}</span>
+          <span class="kpi-value">₹{{ monthlyTotal() | number:'1.0-0' }}</span>
+          <span class="kpi-sub">{{ currentMonthLabel() }}</span>
         </div>
 
-        <div class="kpi-card studio-kpi-card">
+        <div class="kpi-card">
           <div class="kpi-top">
-            <span class="kpi-label">Per Member Avg</span>
-            <div class="kpi-icon kpi-cyan"><ion-icon name="people-outline"></ion-icon></div>
-          </div>
-          <span class="kpi-value studio-num">₹{{ perMemberAvg() | number:'1.0-0' }}</span>
-          <span class="kpi-sub">Across {{ enrichedMembers().length }} active {{ enrichedMembers().length === 1 ? 'member' : 'members' }}</span>
-        </div>
-
-        <div class="kpi-card studio-kpi-card">
-          <div class="kpi-top">
-            <span class="kpi-label">Top Contributor</span>
-            <div class="kpi-icon kpi-emerald"><ion-icon name="trophy-outline"></ion-icon></div>
+            <span class="kpi-label">Top Spender</span>
+            <div class="kpi-icon kpi-emerald"><ion-icon name="person-outline"></ion-icon></div>
           </div>
           <span class="kpi-value">{{ topSpender()?.name || '-' }}</span>
-          <span class="kpi-sub">Paid ₹{{ (topSpender()?.amount || 0) | number:'1.0-0' }} ({{ topSpender()?.sharePct || 0 }}%)</span>
+          <span class="kpi-sub">Paid ₹{{ (topSpender()?.monthlyExpenses?.[0] || 0) | number:'1.0-0' }}</span>
         </div>
 
-        <div class="kpi-card studio-kpi-card">
+        <div class="kpi-card">
           <div class="kpi-top">
-            <span class="kpi-label">Leading Category</span>
+            <span class="kpi-label">Top Category</span>
             <div class="kpi-icon kpi-amber"><ion-icon name="pricetag-outline"></ion-icon></div>
           </div>
           <span class="kpi-value">{{ topCategory()?.categoryName || '-' }}</span>
-          <span class="kpi-sub">{{ topCategory()?.sharePct || 0 }}% of spend &bull; ₹{{ (topCategory()?.amount || 0) | number:'1.0-0' }}</span>
+          <span class="kpi-sub">{{ getCategoryPercentage(topCategory()?.monthlyTotals?.[0] || 0) }}% of spend (₹{{ (topCategory()?.monthlyTotals?.[0] || 0) | number:'1.0-0' }})</span>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-top">
+            <span class="kpi-label">Active Categories</span>
+            <div class="kpi-icon kpi-rose"><ion-icon name="layers-outline"></ion-icon></div>
+          </div>
+          <span class="kpi-value">{{ trendData().categoryExpenses.length }}</span>
+          <span class="kpi-sub">{{ trendData().members.length }} active members</span>
         </div>
       </div>
 
-      <!-- DUAL INTERACTIVE CHARTS ROW -->
+      <!-- CHARTS ROW: MEMBER DONUT + CATEGORY BAR -->
       <div class="analytics-bento-row">
-        <div class="chart-card studio-chart-card analytics-bento-donut">
+        <div class="chart-card analytics-bento-donut">
           <div class="bento-card-header">
             <div>
               <span class="balance-label">Member Share</span>
               <h3 class="bento-card-title">Contribution Split</h3>
             </div>
-            <div class="studio-mode-switch" role="group" aria-label="Member chart type">
-              <button type="button" class="mode-btn" [class.active]="memberChartMode() === 'donut'" (click)="setMemberChartMode('donut')" title="Donut view">
-                <ion-icon name="pie-chart-outline"></ion-icon>
-              </button>
-              <button type="button" class="mode-btn" [class.active]="memberChartMode() === 'bar'" (click)="setMemberChartMode('bar')" title="Bar view">
-                <ion-icon name="bar-chart-outline"></ion-icon>
-              </button>
-            </div>
+            <span class="period-badge">{{ trendData().members.length }} members</span>
           </div>
-
-          <div class="chart-wrapper studio-chart-stage">
+          <div class="chart-wrapper">
             @if (renderChart()) {
-              @if (memberChartMode() === 'donut') {
-              <apx-chart width="100%" [series]="memberDonutOptions().series" [chart]="memberDonutOptions().chart"
-                [labels]="memberDonutOptions().labels" [colors]="memberDonutOptions().colors" [dataLabels]="memberDonutOptions().dataLabels"
-                [plotOptions]="memberDonutOptions().plotOptions" [legend]="memberDonutOptions().legend"
-                [responsive]="memberDonutOptions().responsive" [tooltip]="memberDonutOptions().tooltip!" [stroke]="memberDonutOptions().stroke!">
-              </apx-chart>
-              } @else {
-              <apx-chart width="100%" [series]="memberBarOptions().series" [chart]="memberBarOptions().chart"
-                [xaxis]="memberBarOptions().xaxis" [yaxis]="memberBarOptions().yaxis"
-                [dataLabels]="memberBarOptions().dataLabels" [plotOptions]="memberBarOptions().plotOptions"
-                [colors]="memberBarOptions().colors" [grid]="memberBarOptions().grid"
-                [legend]="memberBarOptions().legend" [tooltip]="memberBarOptions().tooltip"
-                [fill]="memberBarOptions().fill">
-              </apx-chart>
-              }
+            <apx-chart width="100%" [series]="chartOptions().series" [chart]="chartOptions().chart"
+              [labels]="chartOptions().labels" [colors]="chartOptions().colors" [dataLabels]="chartOptions().dataLabels"
+              [plotOptions]="chartOptions().plotOptions" [legend]="chartOptions().legend"
+              [responsive]="chartOptions().responsive" [tooltip]="chartOptions().tooltip!" [stroke]="chartOptions().stroke!">
+            </apx-chart>
             }
           </div>
         </div>
 
-        <div class="chart-card studio-chart-card analytics-bento-bar">
+        <div class="chart-card analytics-bento-bar">
           <div class="bento-card-header">
             <div>
               <span class="balance-label">Category Ranking</span>
               <h3 class="bento-card-title">Spending by Category</h3>
             </div>
-            <div class="studio-mode-switch" role="group" aria-label="Category chart type">
-              <button type="button" class="mode-btn" [class.active]="categoryChartMode() === 'bar'" (click)="setCategoryChartMode('bar')" title="Bar view">
-                <ion-icon name="bar-chart-outline"></ion-icon>
-              </button>
-              <button type="button" class="mode-btn" [class.active]="categoryChartMode() === 'donut'" (click)="setCategoryChartMode('donut')" title="Donut view">
-                <ion-icon name="pie-chart-outline"></ion-icon>
-              </button>
-            </div>
+            <span class="period-badge">{{ currentMonthLabel() }}</span>
           </div>
-
-          <div class="member-bar-wrapper studio-chart-stage">
+          <div class="member-bar-wrapper">
             @if (renderChart()) {
-              @if (categoryChartMode() === 'bar') {
-              <apx-chart width="100%" [series]="categoryBarOptions().series" [chart]="categoryBarOptions().chart"
-                [xaxis]="categoryBarOptions().xaxis" [yaxis]="categoryBarOptions().yaxis"
-                [dataLabels]="categoryBarOptions().dataLabels" [plotOptions]="categoryBarOptions().plotOptions"
-                [colors]="categoryBarOptions().colors" [grid]="categoryBarOptions().grid"
-                [legend]="categoryBarOptions().legend" [tooltip]="categoryBarOptions().tooltip"
-                [fill]="categoryBarOptions().fill">
-              </apx-chart>
-              } @else {
-              <apx-chart width="100%" [series]="categoryDonutOptions().series" [chart]="categoryDonutOptions().chart"
-                [labels]="categoryDonutOptions().labels" [colors]="categoryDonutOptions().colors" [dataLabels]="categoryDonutOptions().dataLabels"
-                [plotOptions]="categoryDonutOptions().plotOptions" [legend]="categoryDonutOptions().legend"
-                [responsive]="categoryDonutOptions().responsive" [tooltip]="categoryDonutOptions().tooltip!" [stroke]="categoryDonutOptions().stroke!">
-              </apx-chart>
-              }
+            <apx-chart width="100%" [series]="categoryBarOptions().series" [chart]="categoryBarOptions().chart"
+              [xaxis]="categoryBarOptions().xaxis" [yaxis]="categoryBarOptions().yaxis"
+              [dataLabels]="categoryBarOptions().dataLabels" [plotOptions]="categoryBarOptions().plotOptions"
+              [colors]="categoryBarOptions().colors" [grid]="categoryBarOptions().grid"
+              [legend]="categoryBarOptions().legend" [tooltip]="categoryBarOptions().tooltip"
+              [fill]="categoryBarOptions().fill">
+            </apx-chart>
             }
           </div>
         </div>
       </div>
 
-      <!-- 3-PANEL ANALYTICAL BREAKDOWN -->
-      <div class="studio-triple-grid">
-        <!-- Panel 1: Category Breakdown -->
-        <div class="bento-panel-card studio-panel-card">
+      <!-- DETAILS ROW: CATEGORIES LIST + TOP SPENDS SIDE BY SIDE -->
+      <div class="analytics-details-grid">
+        <div class="bento-panel-card">
           <div class="bento-card-header">
             <div>
-              <span class="balance-label">Allocation</span>
-              <h3 class="bento-card-title">Category Breakdown</h3>
+              <span class="balance-label">Breakdown</span>
+              <h3 class="bento-card-title">All Categories</h3>
             </div>
-            <span class="section-count">{{ enrichedCategories().length }}</span>
+            <span class="section-count">{{ trendData().categoryExpenses.length }}</span>
           </div>
-          <div class="studio-breakdown-list">
-            @for (c of enrichedCategories(); track c.categoryName) {
-            <div class="studio-breakdown-row">
-              <div class="studio-row-top">
-                <div class="studio-row-identity">
-                  <div class="studio-cat-icon" [style.--cat-tint]="c.color">
-                    <i [class]="c.iconName" [style.color]="c.color"></i>
-                  </div>
-                  <div class="studio-row-text">
-                    <span class="studio-row-title">{{ c.categoryName }}</span>
-                    <span class="studio-row-sub">{{ c.sharePct }}% of monthly spend</span>
-                  </div>
-                </div>
-                <span class="studio-row-amount">₹{{ c.amount | number:'1.0-0' }}</span>
+          <div class="row-list">
+            @for (c of trendData().categoryExpenses; track c.categoryName) {
+            <div class="row-item">
+              <div class="icon-box">
+                <i [class]="c.iconName" [style.color]="getIconColor(c.iconName)"></i>
               </div>
-              <div class="studio-progress-track">
-                <div class="studio-progress-fill" [style.width.%]="c.relativePct" [style.background]="c.color"></div>
+              <div class="text-group">
+                <span class="item-name">{{ c.categoryName || 'Unknown' }}</span>
+                <span class="item-meta">{{ getCategoryPercentage(getCategoryTotal(c)) }}% of monthly total</span>
               </div>
+              <div class="card-amount">₹{{ getCategoryTotal(c) | number:'1.0-0' }}</div>
             </div>
             }
           </div>
         </div>
 
-        <!-- Panel 2: Member Contributions -->
-        <div class="bento-panel-card studio-panel-card">
+        <div class="bento-panel-card">
           <div class="bento-card-header">
             <div>
-              <span class="balance-label">Fair Share</span>
-              <h3 class="bento-card-title">Member Contributions</h3>
-            </div>
-            <span class="section-count">{{ enrichedMembers().length }}</span>
-          </div>
-          <div class="studio-breakdown-list">
-            @for (m of enrichedMembers(); track m.name) {
-            <div class="studio-breakdown-row">
-              <div class="studio-row-top">
-                <div class="studio-row-identity">
-                  <div class="studio-avatar-badge" [style.background]="m.color">{{ m.initials }}</div>
-                  <div class="studio-row-text">
-                    <span class="studio-row-title">{{ m.name }}</span>
-                    <span class="studio-row-sub">
-                      {{ m.sharePct }}% share &bull;
-                      <span [class.delta-pos]="m.vsFairShare > 0" [class.delta-neg]="m.vsFairShare < 0">
-                        {{ m.vsFairShare >= 0 ? '+₹' + (m.vsFairShare | number:'1.0-0') : '-₹' + ((-m.vsFairShare) | number:'1.0-0') }} vs avg
-                      </span>
-                    </span>
-                  </div>
-                </div>
-                <span class="studio-row-amount">₹{{ m.amount | number:'1.0-0' }}</span>
-              </div>
-              <div class="studio-progress-track">
-                <div class="studio-progress-fill" [style.width.%]="m.relativePct" [style.background]="m.color"></div>
-              </div>
-            </div>
-            }
-          </div>
-        </div>
-
-        <!-- Panel 3: Top Spends Podium -->
-        <div class="bento-panel-card studio-panel-card">
-          <div class="bento-card-header">
-            <div>
-              <span class="balance-label">Leaderboard</span>
+              <span class="balance-label">Highlights</span>
               <h3 class="bento-card-title">Top Spends</h3>
             </div>
-            <span class="section-count">{{ enrichedTopSpends().length }}</span>
+            <span class="section-count">{{ trendData().topSpends.length }}</span>
           </div>
-          <div class="studio-breakdown-list">
-            @for (t of enrichedTopSpends(); track t.categoryName) {
-            <div class="studio-breakdown-row">
-              <div class="studio-row-top">
-                <div class="studio-row-identity">
-                  <span class="studio-rank-pill" [class.rank-1]="t.rank === 1" [class.rank-2]="t.rank === 2" [class.rank-3]="t.rank === 3">
-                    #{{ t.rank }}
-                  </span>
-                  <div class="studio-row-text">
-                    <span class="studio-row-title">{{ t.categoryName }}</span>
-                    <span class="studio-row-sub">{{ t.sharePct }}% of total</span>
-                  </div>
-                </div>
-                <span class="studio-row-amount">₹{{ t.amount | number:'1.0-0' }}</span>
+          <div class="row-list">
+            @for (t of trendData().topSpends; track t.categoryName) {
+            <div class="row-item">
+              <div class="icon-box">
+                <i [class]="t.iconName" [style.color]="getIconColor(t.iconName)"></i>
               </div>
-              <div class="studio-progress-track">
-                <div class="studio-progress-fill" [style.width.%]="t.relativePct" [style.background]="t.color"></div>
+              <div class="text-group">
+                <span class="item-name">{{ t.categoryName }}</span>
+                <span class="item-meta">{{ getLatestDate(t.monthlyTotals) | date:'MMM yyyy' }}</span>
               </div>
+              <div class="card-amount">₹{{ getTopSpendTotal(t) | number:'1.0-0' }}</div>
             </div>
             }
           </div>
         </div>
       </div>
       } @else {
-      <div class="chart-card studio-empty-card">
+      <div class="chart-card">
         <div class="analytics-empty-banner">
           <div class="empty-visual-glow">
             <div class="empty-glow-backdrop"></div>
@@ -349,19 +266,14 @@
           </div>
           <div class="empty-badge-pill">
             <ion-icon [name]="hasEverHadExpenses() ? 'calendar-outline' : 'sparkles-outline'"></ion-icon>
-            <span>{{ hasEverHadExpenses() ? currentMonthFullLabel() : 'New Group' }}</span>
+            <span>{{ hasEverHadExpenses() ? currentMonthLabel() : 'New Group' }}</span>
           </div>
           <h3 class="empty-banner-title">{{ hasEverHadExpenses() ? 'No expenses in ' + currentMonthLabel() : 'No expenses recorded yet' }}</h3>
           <p class="empty-banner-desc">
             {{ hasEverHadExpenses() ? 'Browse previous months or log a new expense in ' + (selectedGroup()?.name || '') + '.' : 'Add your first expense to start tracking group balances and spending trends.' }}
           </p>
           <div class="empty-banner-actions">
-            @if (canJumpToLatestActiveMonth()) {
-            <button class="empty-cta-btn secondary" (click)="jumpToLatestActiveMonth()" [disabled]="isLoading()">
-              <ion-icon name="flash-outline"></ion-icon>
-              Jump to {{ latestActiveMonthLabel() }}
-            </button>
-            } @else if (hasEverHadExpenses()) {
+            @if (hasEverHadExpenses()) {
             <button class="empty-cta-btn secondary" (click)="previousMonth()" [disabled]="isLoading()">
               <ion-icon name="chevron-back-outline"></ion-icon>
               Previous Month
@@ -376,11 +288,10 @@
       </div>
       }
     } @else {
-
     <!-- ================= MOBILE & SMALL TABLET VIEW (< 768px) ================= -->
-    <div class="studio-hero-card">
-      <div class="studio-hero-controls">
-        <div class="internal-group-selector studio-group-pill">
+    <div class="chart-card">
+      <div class="hero-header-row analytics-header-wrap">
+        <div class="internal-group-selector">
           <ion-select interface="popover" [value]="selectedRoomId()" (ionChange)="onGroupChange($event)"
             toggleIcon="chevron-down-outline" class="custom-select">
             @for (g of groups(); track g.roomId) {
@@ -389,7 +300,7 @@
           </ion-select>
         </div>
 
-        <div class="month-nav-pill studio-month-pill">
+        <div class="month-nav-pill">
           <button class="nav-btn" (click)="previousMonth()" [disabled]="isLoading()" aria-label="Previous month">
             <ion-icon name="chevron-back-outline"></ion-icon>
           </button>
@@ -401,44 +312,17 @@
       </div>
 
       @if (hasData()) {
-      <div class="studio-hero-spend-row">
-        <div>
-          <span class="studio-hero-eyebrow">{{ currentMonthFullLabel() }} Spend</span>
-          <div class="studio-hero-value studio-num">₹{{ monthlyTotal() | number:'1.0-0' }}</div>
-        </div>
-        <button class="studio-quick-log-btn" (click)="openAddExpense()">
-          <ion-icon name="add-outline"></ion-icon>
-          <span>Log</span>
-        </button>
-      </div>
-
-      <div class="studio-kpi-grid">
-        <div class="studio-kpi-tile">
-          <span class="studio-kpi-label">Per Member</span>
-          <span class="studio-kpi-val studio-num">₹{{ perMemberAvg() | number:'1.0-0' }}</span>
-          <span class="studio-kpi-sub">{{ enrichedMembers().length }} members</span>
-        </div>
-
-        <div class="studio-kpi-tile">
-          <span class="studio-kpi-label">Top Payer</span>
-          <span class="studio-kpi-val">{{ topSpender()?.name || '-' }}</span>
-          <span class="studio-kpi-sub">₹{{ (topSpender()?.amount || 0) | number:'1.0-0' }} ({{ topSpender()?.sharePct || 0 }}%)</span>
-        </div>
-
-        <div class="studio-kpi-tile">
-          <span class="studio-kpi-label">Top Category</span>
-          <span class="studio-kpi-val">{{ topCategory()?.categoryName || '-' }}</span>
-          <span class="studio-kpi-sub">{{ topCategory()?.sharePct || 0 }}% &bull; ₹{{ (topCategory()?.amount || 0) | number:'1.0-0' }}</span>
-        </div>
-
-        <div class="studio-kpi-tile">
-          <span class="studio-kpi-label">Categories</span>
-          <span class="studio-kpi-val studio-num">{{ enrichedCategories().length }}</span>
-          <span class="studio-kpi-sub">Active this month</span>
-        </div>
+      <div class="chart-wrapper">
+        @if (renderChart()) {
+        <apx-chart width="100%" [series]="chartOptions().series" [chart]="chartOptions().chart"
+          [labels]="chartOptions().labels" [colors]="chartOptions().colors" [dataLabels]="chartOptions().dataLabels"
+          [plotOptions]="chartOptions().plotOptions" [legend]="chartOptions().legend"
+          [responsive]="chartOptions().responsive">
+        </apx-chart>
+        }
       </div>
       } @else {
-      <div class="analytics-empty-banner" style="padding: 24px 8px 12px;">
+      <div class="analytics-empty-banner">
         <div class="empty-visual-glow">
           <div class="empty-glow-backdrop"></div>
           <div class="empty-icon-orb">
@@ -447,8 +331,13 @@
           <div class="empty-sparkle-badge"><ion-icon name="sparkles"></ion-icon></div>
         </div>
         <div class="empty-badge-pill">
-          <ion-icon [name]="hasEverHadExpenses() ? 'calendar-outline' : 'sparkles-outline'"></ion-icon>
-          <span>{{ hasEverHadExpenses() ? currentMonthLabel() : 'New Group' }}</span>
+          @if (hasEverHadExpenses()) {
+            <ion-icon name="calendar-outline"></ion-icon>
+            <span>{{ currentMonthLabel() }}</span>
+          } @else {
+            <ion-icon name="sparkles-outline"></ion-icon>
+            <span>New Group</span>
+          }
         </div>
         <h3 class="empty-banner-title">
           {{ hasEverHadExpenses() ? 'No expenses in ' + currentMonthLabel() : 'No expenses recorded yet' }}
@@ -457,16 +346,11 @@
           @if (hasEverHadExpenses()) {
             No spending recorded for this month in <strong>{{ selectedGroup()?.name }}</strong>. Browse previous months or log a new expense.
           } @else {
-            Add your first expense to <strong>{{ selectedGroup()?.name }}</strong> to start tracking spending analytics.
+            Add your first expense to <strong>{{ selectedGroup()?.name }}</strong> to start tracking group balances and spending trends.
           }
         </p>
         <div class="empty-banner-actions">
-          @if (canJumpToLatestActiveMonth()) {
-            <button class="empty-cta-btn secondary" (click)="jumpToLatestActiveMonth()" [disabled]="isLoading()">
-              <ion-icon name="flash-outline"></ion-icon>
-              Jump to {{ latestActiveMonthLabel() }}
-            </button>
-          } @else if (hasEverHadExpenses()) {
+          @if (hasEverHadExpenses()) {
             <button class="empty-cta-btn secondary" (click)="previousMonth()" [disabled]="isLoading()">
               <ion-icon name="chevron-back-outline"></ion-icon>
               Previous Month
@@ -482,164 +366,36 @@
     </div>
 
     @if (hasData()) {
-    <!-- INTERACTIVE CHART STUDIO CARD -->
-    <div class="studio-chart-card">
-      <div class="studio-chart-toolbar">
-        <div class="studio-pill-tabs">
-          <button type="button" class="studio-pill-tab" [class.active]="mobileChartMetric() === 'members'" (click)="setMobileChartMetric('members')">
-            Members
-          </button>
-          <button type="button" class="studio-pill-tab" [class.active]="mobileChartMetric() === 'categories'" (click)="setMobileChartMetric('categories')">
-            Categories
-          </button>
-        </div>
-
-        @if (mobileChartMetric() === 'members') {
-        <div class="studio-mode-switch">
-          <button type="button" class="mode-btn" [class.active]="memberChartMode() === 'donut'" (click)="setMemberChartMode('donut')" aria-label="Donut chart">
-            <ion-icon name="pie-chart-outline"></ion-icon>
-          </button>
-          <button type="button" class="mode-btn" [class.active]="memberChartMode() === 'bar'" (click)="setMemberChartMode('bar')" aria-label="Bar chart">
-            <ion-icon name="bar-chart-outline"></ion-icon>
-          </button>
-        </div>
-        } @else {
-        <div class="studio-mode-switch">
-          <button type="button" class="mode-btn" [class.active]="categoryChartMode() === 'bar'" (click)="setCategoryChartMode('bar')" aria-label="Bar chart">
-            <ion-icon name="bar-chart-outline"></ion-icon>
-          </button>
-          <button type="button" class="mode-btn" [class.active]="categoryChartMode() === 'donut'" (click)="setCategoryChartMode('donut')" aria-label="Donut chart">
-            <ion-icon name="pie-chart-outline"></ion-icon>
-          </button>
-        </div>
-        }
-      </div>
-
-      <div class="studio-chart-stage">
-        @if (renderChart()) {
-          @if (mobileChartMetric() === 'members') {
-            @if (memberChartMode() === 'donut') {
-            <apx-chart width="100%" [series]="memberDonutOptions().series" [chart]="memberDonutOptions().chart"
-              [labels]="memberDonutOptions().labels" [colors]="memberDonutOptions().colors" [dataLabels]="memberDonutOptions().dataLabels"
-              [plotOptions]="memberDonutOptions().plotOptions" [legend]="memberDonutOptions().legend"
-              [responsive]="memberDonutOptions().responsive" [tooltip]="memberDonutOptions().tooltip!" [stroke]="memberDonutOptions().stroke!">
-            </apx-chart>
-            } @else {
-            <apx-chart width="100%" [series]="memberBarOptions().series" [chart]="memberBarOptions().chart"
-              [xaxis]="memberBarOptions().xaxis" [yaxis]="memberBarOptions().yaxis"
-              [dataLabels]="memberBarOptions().dataLabels" [plotOptions]="memberBarOptions().plotOptions"
-              [colors]="memberBarOptions().colors" [grid]="memberBarOptions().grid"
-              [legend]="memberBarOptions().legend" [tooltip]="memberBarOptions().tooltip"
-              [fill]="memberBarOptions().fill">
-            </apx-chart>
-            }
-          } @else {
-            @if (categoryChartMode() === 'bar') {
-            <apx-chart width="100%" [series]="categoryBarOptions().series" [chart]="categoryBarOptions().chart"
-              [xaxis]="categoryBarOptions().xaxis" [yaxis]="categoryBarOptions().yaxis"
-              [dataLabels]="categoryBarOptions().dataLabels" [plotOptions]="categoryBarOptions().plotOptions"
-              [colors]="categoryBarOptions().colors" [grid]="categoryBarOptions().grid"
-              [legend]="categoryBarOptions().legend" [tooltip]="categoryBarOptions().tooltip"
-              [fill]="categoryBarOptions().fill">
-            </apx-chart>
-            } @else {
-            <apx-chart width="100%" [series]="categoryDonutOptions().series" [chart]="categoryDonutOptions().chart"
-              [labels]="categoryDonutOptions().labels" [colors]="categoryDonutOptions().colors" [dataLabels]="categoryDonutOptions().dataLabels"
-              [plotOptions]="categoryDonutOptions().plotOptions" [legend]="categoryDonutOptions().legend"
-              [responsive]="categoryDonutOptions().responsive" [tooltip]="categoryDonutOptions().tooltip!" [stroke]="categoryDonutOptions().stroke!">
-            </apx-chart>
-            }
-          }
-        }
-      </div>
-    </div>
-
-    <!-- 3-TAB BREAKDOWN STUDIO -->
-    <div class="studio-segment-bar">
-      <div class="neon-segment studio-3seg">
-        <button type="button" class="seg-btn" [class.active]="activeTab() === 'categories'" (click)="switchTab('categories')">
-          Categories
-        </button>
-        <button type="button" class="seg-btn" [class.active]="activeTab() === 'members'" (click)="switchTab('members')">
-          Members
-        </button>
-        <button type="button" class="seg-btn" [class.active]="activeTab() === 'topSpends'" (click)="switchTab('topSpends')">
-          Top Spends
-        </button>
-      </div>
-    </div>
-
-    <div class="studio-mobile-list-card">
+    <div class="list-wrapper">
       @if (activeTab() === 'categories') {
-      <div class="studio-breakdown-list analytics-mobile-grid">
-        @for (c of enrichedCategories(); track c.categoryName) {
-        <div class="studio-breakdown-row">
-          <div class="studio-row-top">
-            <div class="studio-row-identity">
-              <div class="studio-cat-icon" [style.--cat-tint]="c.color">
-                <i [class]="c.iconName" [style.color]="c.color"></i>
-              </div>
-              <div class="studio-row-text">
-                <span class="studio-row-title">{{ c.categoryName }}</span>
-                <span class="studio-row-sub">{{ c.sharePct }}% of monthly spend</span>
-              </div>
-            </div>
-            <span class="studio-row-amount">₹{{ c.amount | number:'1.0-0' }}</span>
+      <div class="row-list analytics-mobile-grid">
+        @for (c of trendData().categoryExpenses; track c.categoryName) {
+        <div class="row-item">
+          <div class="icon-box">
+            <i [class]="c.iconName" [style.color]="getIconColor(c.iconName)"></i>
           </div>
-          <div class="studio-progress-track">
-            <div class="studio-progress-fill" [style.width.%]="c.relativePct" [style.background]="c.color"></div>
+          <div class="text-group">
+            <span class="item-name">{{ c.categoryName || 'Unknown' }}</span>
+            <span class="item-meta">{{ getLatestDate(c.monthlyTotals) | date:'MMM yyyy' }}</span>
           </div>
-        </div>
-        }
-      </div>
-      }
-
-      @if (activeTab() === 'members') {
-      <div class="studio-breakdown-list analytics-mobile-grid">
-        @for (m of enrichedMembers(); track m.name) {
-        <div class="studio-breakdown-row">
-          <div class="studio-row-top">
-            <div class="studio-row-identity">
-              <div class="studio-avatar-badge" [style.background]="m.color">{{ m.initials }}</div>
-              <div class="studio-row-text">
-                <span class="studio-row-title">{{ m.name }}</span>
-                <span class="studio-row-sub">
-                  {{ m.sharePct }}% share &bull;
-                  <span [class.delta-pos]="m.vsFairShare > 0" [class.delta-neg]="m.vsFairShare < 0">
-                    {{ m.vsFairShare >= 0 ? '+₹' + (m.vsFairShare | number:'1.0-0') : '-₹' + ((-m.vsFairShare) | number:'1.0-0') }} vs avg
-                  </span>
-                </span>
-              </div>
-            </div>
-            <span class="studio-row-amount">₹{{ m.amount | number:'1.0-0' }}</span>
-          </div>
-          <div class="studio-progress-track">
-            <div class="studio-progress-fill" [style.width.%]="m.relativePct" [style.background]="m.color"></div>
-          </div>
+          <div class="card-amount">₹{{ getCategoryTotal(c) | number:'1.0-0' }}</div>
         </div>
         }
       </div>
       }
 
       @if (activeTab() === 'topSpends') {
-      <div class="studio-breakdown-list analytics-mobile-grid">
-        @for (t of enrichedTopSpends(); track t.categoryName) {
-        <div class="studio-breakdown-row">
-          <div class="studio-row-top">
-            <div class="studio-row-identity">
-              <span class="studio-rank-pill" [class.rank-1]="t.rank === 1" [class.rank-2]="t.rank === 2" [class.rank-3]="t.rank === 3">
-                #{{ t.rank }}
-              </span>
-              <div class="studio-row-text">
-                <span class="studio-row-title">{{ t.categoryName }}</span>
-                <span class="studio-row-sub">{{ t.sharePct }}% of total spend</span>
-              </div>
-            </div>
-            <span class="studio-row-amount">₹{{ t.amount | number:'1.0-0' }}</span>
+      <div class="row-list analytics-mobile-grid">
+        @for (t of trendData().topSpends; track t.categoryName) {
+        <div class="row-item">
+          <div class="icon-box">
+            <i [class]="t.iconName" [style.color]="getIconColor(t.iconName)"></i>
           </div>
-          <div class="studio-progress-track">
-            <div class="studio-progress-fill" [style.width.%]="t.relativePct" [style.background]="t.color"></div>
+          <div class="text-group">
+            <span class="item-name">{{ t.categoryName }}</span>
+            <span class="item-meta">{{ getLatestDate(t.monthlyTotals) | date:'MMM dd' }}</span>
           </div>
+          <div class="card-amount">₹{{ getTopSpendTotal(t) | number:'1.0-0' }}</div>
         </div>
         }
       </div>
