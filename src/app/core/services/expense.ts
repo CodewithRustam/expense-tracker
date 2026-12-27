@@ -158,6 +158,22 @@ export class ExpenseService {
     return this.apiService.getBlob(`rooms/${roomId}/export?${params.toString()}`);
   }
 
+  createExportDownloadLink(
+    roomId: number,
+    month: string | undefined,
+    format: 'pdf' | 'csv'
+  ): Observable<{ success: boolean; downloadUrl?: string; data?: { token: string; path: string; fileName: string }; message?: string }> {
+    const params = new URLSearchParams({ format });
+    if (month) params.set('month', month);
+    return this.apiService.post<any>(`rooms/${roomId}/export-link?${params.toString()}`, {}).pipe(
+      map((res) => ({
+        ...res,
+        downloadUrl: res?.data?.path ? this.apiService.getFullUrl(res.data.path) : undefined
+      })),
+      catchError(this.handleError(`Failed to prepare ${format.toUpperCase()} download.`))
+    );
+  }
+
   getDashboardAnalytics(
     roomId: number,
     range: DashboardRange = '6m',

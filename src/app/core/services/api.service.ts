@@ -60,6 +60,12 @@ export class ApiService {
     );
   }
 
+  getFullUrl(endpoint: string): string {
+    const base = (this.apiUrl || '').replace(/\/+$/, '');
+    const clean = (endpoint || '').replace(/^\/+/, '');
+    return `${base}/${clean}`;
+  }
+
   /**
    * Centralized error handling
    * This formats the error so consumers receive a consistent { success: false, message: string } structure

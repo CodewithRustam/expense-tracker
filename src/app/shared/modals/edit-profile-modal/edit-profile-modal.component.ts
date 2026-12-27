@@ -31,8 +31,21 @@ export class EditProfileModalComponent implements OnInit {
         this.userName || '',
         [Validators.required, Validators.minLength(2), Validators.maxLength(50)]
       ],
-      phoneNumber: [this.phoneNumber || '']
+      phoneNumber: [
+        (this.phoneNumber || '').replace(/\D/g, '').slice(0, 10),
+        [Validators.pattern(/^\d{10}$/)]
+      ]
     });
+  }
+
+  onPhoneInput(event: Event) {
+    const inputEl = event.target as HTMLInputElement;
+    const digitsOnly = (inputEl?.value || '').replace(/\D/g, '').slice(0, 10);
+    if (inputEl && inputEl.value !== digitsOnly) {
+      inputEl.value = digitsOnly;
+    }
+    this.profileForm.get('phoneNumber')?.setValue(digitsOnly, { emitEvent: true });
+    this.profileForm.get('phoneNumber')?.markAsTouched();
   }
 
   get f() {

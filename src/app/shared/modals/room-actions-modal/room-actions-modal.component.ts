@@ -1,4 +1,5 @@
 import { Component, Input, OnInit } from '@angular/core';
+import { Capacitor } from '@capacitor/core';
 import { ModalController } from '@ionic/angular';
 import { finalize } from 'rxjs/operators';
 import { ExpenseService } from '../../../core/services/expense';
@@ -192,6 +193,33 @@ export class RoomActionsModalComponent implements OnInit {
 
   exportReport(format: 'pdf' | 'csv') {
     this.exportingFormat = format;
+    const isMobileOrNative = Capacitor.isNativePlatform() || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+
+    if (isMobileOrNative) {
+      this.expenseService.createExportDownloadLink(this.roomId, this.formattedMonth, format)
+        .pipe(finalize(() => (this.exportingFormat = null)))
+        .subscribe({
+          next: (res: any) => {
+            const downloadUrl = res?.downloadUrl;
+            if (res?.success && downloadUrl) {
+              if (Capacitor.isNativePlatform()) {
+                window.open(downloadUrl, '_system');
+              } else {
+                window.location.assign(downloadUrl);
+              }
+              this.toast.success(`Opening ${format.toUpperCase()} download... Check your Downloads folder.`);
+              this.dismiss();
+            } else {
+              this.toast.error(res?.message || `Failed to export ${format.toUpperCase()} report.`);
+            }
+          },
+          error: (err) => {
+            this.toast.error(err?.message || `Failed to export ${format.toUpperCase()} report.`);
+          }
+        });
+      return;
+    }
+
     this.expenseService.exportRoomReport(this.roomId, this.formattedMonth, format)
       .pipe(finalize(() => (this.exportingFormat = null)))
       .subscribe({
@@ -203,8 +231,10 @@ export class RoomActionsModalComponent implements OnInit {
           a.download = `${safeRoom}_${this.formattedMonth || 'latest'}.${format}`;
           document.body.appendChild(a);
           a.click();
-          document.body.removeChild(a);
-          window.URL.revokeObjectURL(url);
+          setTimeout(() => {
+            document.body.removeChild(a);
+            window.URL.revokeObjectURL(url);
+          }, 1500);
           this.toast.success(`${format.toUpperCase()} report downloaded.`);
           this.dismiss();
         },

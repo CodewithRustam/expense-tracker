@@ -38,10 +38,16 @@
           <ion-icon name="call-outline" class="rev-row-icon"></ion-icon>
           <input
             type="tel"
-            placeholder="Phone Number (Optional)"
+            inputmode="numeric"
+            maxlength="10"
+            placeholder="10-digit Mobile Number (Optional)"
             formControlName="phoneNumber"
+            (input)="onPhoneInput($event)"
             class="rev-row-input"
-            autocomplete="tel" />
+            autocomplete="tel-national" />
+        </div>
+        <div class="rev-input-error" *ngIf="f['phoneNumber'].invalid && (f['phoneNumber'].touched || f['phoneNumber'].dirty)" style="padding: 0 16px 8px; text-align: left;">
+          Mobile number must be exactly 10 digits.
         </div>
       </div>
 

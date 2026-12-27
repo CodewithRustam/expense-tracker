@@ -3,6 +3,7 @@ export interface Group {
   name: string;
   type: string;
   totalAmount: number;
+  userExpenseCount?: number;
   createdDate: string;
   memberNames: string;
   iconName: string;

@@ -133,15 +133,20 @@ export class AddExpenseModalComponent implements OnInit {
   }
 
   private initializeRooms() {
-    const activeRooms = this.groups.filter(g => !this.isRoomDisabled(g.roomId));
+    const activeRooms = this.groups
+      .filter(g => !this.isRoomDisabled(g.roomId))
+      .sort((a, b) => (b.userExpenseCount ?? 0) - (a.userExpenseCount ?? 0));
+
     this.filteredGroups = [...activeRooms];
     if (activeRooms.length > 0) {
-      const defaultRoom = activeRooms.find(
-        g => g.name.toLowerCase() === this.DEFAULT_ROOM_NAME.toLowerCase()
-      );
-      const targetRoomId = defaultRoom ? defaultRoom.roomId : activeRooms[0].roomId;
-      this.newExpense.roomId = targetRoomId;
-      this.loadRoomMembers(targetRoomId);
+      const topRoom = activeRooms[0];
+      const hasUsageHistory = (topRoom.userExpenseCount ?? 0) > 0;
+      const defaultRoom = hasUsageHistory
+        ? topRoom
+        : (activeRooms.find(g => g.name.toLowerCase() === this.DEFAULT_ROOM_NAME.toLowerCase()) ?? topRoom);
+
+      this.newExpense.roomId = defaultRoom.roomId;
+      this.loadRoomMembers(defaultRoom.roomId);
     } else {
       this.newExpense.roomId = 0;
     }
