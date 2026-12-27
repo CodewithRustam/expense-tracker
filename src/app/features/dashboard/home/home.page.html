@@ -313,6 +313,68 @@
     </div>
     }
 
+    <!-- ================= AI DASHBOARD INSIGHTS CARD ================= -->
+    @if (!isPageLoaded() || groupService.groups().length > 0) {
+    <div class="ai-insights-bento-card" [class.positive]="aiInsight()?.sentiment === 'positive'"
+         [class.warning]="aiInsight()?.sentiment === 'warning'">
+      <div class="ai-insights-header">
+        <div class="ai-insights-title-group">
+          <div class="ai-insights-orb">
+            <ion-icon name="sparkles"></ion-icon>
+          </div>
+          <div>
+            <div class="ai-insights-eyebrow-row">
+              <span class="ai-insights-eyebrow">SplitX Insights</span>
+              @if (aiInsight()) {
+              <span class="ai-source-pill" [class.gemini]="aiInsight()!.source === 'ai'">
+                {{ aiInsight()!.source === 'ai' ? 'AI' : 'Smart Summary' }}
+              </span>
+              }
+            </div>
+            @if (aiInsight() && !isAiInsightLoading()) {
+            <h3 class="ai-insights-headline">{{ aiInsight()!.headline }}</h3>
+            } @else {
+            <h3 class="ai-insights-headline">Analyzing {{ selectedGroup()?.name || 'group' }} spend...</h3>
+            }
+          </div>
+        </div>
+
+        <button type="button" class="ai-refresh-btn" [disabled]="isAiInsightLoading()"
+                (click)="refreshAiInsights()" title="Refresh AI insights" aria-label="Refresh AI insights">
+          <ion-icon name="refresh-outline" [class.spinning]="isAiInsightLoading()"></ion-icon>
+        </button>
+      </div>
+
+      @if (isAiInsightLoading() && !aiInsight()) {
+      <div class="ai-insights-skeleton">
+        <ion-skeleton-text animated style="width: 88%; height: 14px; border-radius: 6px; margin-bottom: 10px;"></ion-skeleton-text>
+        <ion-skeleton-text animated style="width: 72%; height: 12px; border-radius: 6px; margin-bottom: 6px;"></ion-skeleton-text>
+        <ion-skeleton-text animated style="width: 64%; height: 12px; border-radius: 6px;"></ion-skeleton-text>
+      </div>
+      } @else if (aiInsight()) {
+      <p class="ai-insights-summary">{{ aiInsight()!.summary }}</p>
+
+      @if (aiInsight()!.highlights.length > 0) {
+      <div class="ai-insights-highlights">
+        @for (point of aiInsight()!.highlights; track point) {
+        <div class="ai-highlight-row">
+          <span class="ai-highlight-dot"></span>
+          <span>{{ point }}</span>
+        </div>
+        }
+      </div>
+      }
+
+      @if (aiInsight()!.actionTip) {
+      <div class="ai-tip-banner">
+        <ion-icon name="bulb-outline"></ion-icon>
+        <span>{{ aiInsight()!.actionTip }}</span>
+      </div>
+      }
+      }
+    </div>
+    }
+
     <!-- ================= TABLET & PC ROW 2: MEMBER FAIR SHARE + RECENT LEDGER ================= -->
     @if (screen.isTabletOrUp() && isPageLoaded() && groupService.groups().length > 0) {
     <div class="dashboard-secondary-grid">

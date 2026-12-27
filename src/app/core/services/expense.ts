@@ -11,6 +11,7 @@ import { UserExpenseResponse } from '../models/Expense/UserExpenseResponse';
 import { Settlement } from '../models/Settlement/Settlement';
 import { SettlementDetail } from '../models/Settlement/SettlementDetail';
 import { DashboardAnalytics, DashboardRange } from '../models/Expense/DashboardAnalytics';
+import { AiInsight, ParseExpenseAiRequest, ParsedExpenseAiResponse } from '../models/Expense/AiModels';
 
 @Injectable({
   providedIn: 'root'
@@ -164,6 +165,29 @@ export class ExpenseService {
   ): Observable<{ success: boolean; data?: DashboardAnalytics; message?: string }> {
     return this.apiService.get<{ success: boolean; data?: DashboardAnalytics; message?: string }>(
       `analytics/dashboard?roomId=${roomId}&range=${range}&summaryOnly=${summaryOnly}`
+    );
+  }
+
+  parseExpenseWithAi(
+    payload: ParseExpenseAiRequest
+  ): Observable<{ success: boolean; data?: ParsedExpenseAiResponse; message?: string }> {
+    return this.apiService.post<{ success: boolean; data?: ParsedExpenseAiResponse; message?: string }>(
+      `ai/parse-expense`,
+      payload
+    ).pipe(
+      catchError(this.handleError('Could not parse expense text.'))
+    );
+  }
+
+  getAiInsights(
+    roomId: number,
+    range: DashboardRange = '6m',
+    refresh: boolean = false
+  ): Observable<{ success: boolean; data?: AiInsight; message?: string }> {
+    return this.apiService.get<{ success: boolean; data?: AiInsight; message?: string }>(
+      `ai/insights?roomId=${roomId}&range=${range}&refresh=${refresh}`
+    ).pipe(
+      catchError(this.handleError('Could not load AI insights.'))
     );
   }
 }

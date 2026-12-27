@@ -24,6 +24,7 @@ import { ExpenseService } from '../../../core/services/expense';
 import { ScreenService } from '../../../core/services/screen.service';
 import { Toastservice } from '../../../core/services/toastservice';
 import { DashboardAnalytics, DashboardRange } from '../../../core/models/Expense/DashboardAnalytics';
+import { AiInsight } from '../../../core/models/Expense/AiModels';
 import { Subject, Subscription, forkJoin, merge, of } from 'rxjs';
 import { catchError, finalize, switchMap, takeUntil } from 'rxjs/operators';
 import {
@@ -87,6 +88,8 @@ export class HomePage implements OnInit, OnDestroy {
   // Dashboard Analytics State
   public analytics = signal<DashboardAnalytics | null>(null);
   public isAnalyticsLoading = signal<boolean>(false);
+  public aiInsight = signal<AiInsight | null>(null);
+  public isAiInsightLoading = signal<boolean>(false);
   public hasInitiallyLoaded = signal<boolean>(false);
   public renderChart = signal<boolean>(false);
 
@@ -187,6 +190,7 @@ export class HomePage implements OnInit, OnDestroy {
 
   private destroy$ = new Subject<void>();
   private analyticsTrigger$ = new Subject<{ roomId: number; range: DashboardRange }>();
+  private insightTrigger$ = new Subject<{ roomId: number; range: DashboardRange; refresh: boolean }>();
   private refreshSubscription: Subscription | undefined;
   private isInitialized = false;
 
@@ -215,6 +219,7 @@ export class HomePage implements OnInit, OnDestroy {
     this.updateGreeting();
     this.setUserNameFromToken();
     this.setupAnalyticsStream();
+    this.setupInsightsStream();
     this.isInitialized = true;
 
     if (this.platform.is('capacitor')) {
@@ -265,6 +270,9 @@ export class HomePage implements OnInit, OnDestroy {
       calls['analytics'] = this.expenseService.getDashboardAnalytics(roomId, this.selectedRange()).pipe(
         catchError(() => of(null))
       );
+      calls['insights'] = this.expenseService.getAiInsights(roomId, this.selectedRange(), false).pipe(
+        catchError(() => of(null))
+      );
     }
 
     forkJoin(calls)
@@ -282,6 +290,9 @@ export class HomePage implements OnInit, OnDestroy {
         if (res?.analytics?.success && res.analytics.data) {
           this.analytics.set(res.analytics.data);
           this.finishChartRefresh();
+        }
+        if (res?.insights?.success && res.insights.data) {
+          this.aiInsight.set(res.insights.data);
         }
       });
   }
@@ -329,8 +340,39 @@ export class HomePage implements OnInit, OnDestroy {
       });
   }
 
+  private setupInsightsStream() {
+    this.insightTrigger$
+      .pipe(
+        switchMap(({ roomId, range, refresh }) => {
+          this.isAiInsightLoading.set(true);
+          this.cdr.markForCheck();
+          return this.expenseService.getAiInsights(roomId, range, refresh).pipe(
+            catchError(() => of(null))
+          );
+        }),
+        takeUntil(this.destroy$)
+      )
+      .subscribe((res) => {
+        if (res && res.success && res.data) {
+          this.aiInsight.set(res.data);
+        }
+        this.isAiInsightLoading.set(false);
+        this.cdr.markForCheck();
+      });
+  }
+
+  public async refreshAiInsights() {
+    const roomId = this.selectedGroup()?.roomId;
+    if (!roomId || this.isAiInsightLoading()) return;
+    try {
+      await Haptics.impact({ style: ImpactStyle.Light });
+    } catch {}
+    this.insightTrigger$.next({ roomId, range: this.selectedRange(), refresh: true });
+  }
+
   private triggerAnalyticsFetch(roomId: number, range: DashboardRange) {
     this.analyticsTrigger$.next({ roomId, range });
+    this.insightTrigger$.next({ roomId, range, refresh: false });
   }
 
   private finishChartRefresh() {

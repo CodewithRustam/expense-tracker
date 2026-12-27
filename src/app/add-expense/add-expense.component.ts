@@ -1,8 +1,10 @@
 import { Component, Input, OnInit, ViewChild } from '@angular/core';
 import { IonInput, ModalController } from '@ionic/angular';
 import { ExpenseService } from '../core/services/expense';
+import { AuthService } from '../core/services/auth-service';
 import { Group } from '../core/models/group.model';
 import { ApiExpense, SplitType, ExpenseSplit } from '../core/models/Expense/ApiExpense';
+import { ParsedExpenseAiResponse } from '../core/models/Expense/AiModels';
 import { Toastservice } from '../core/services/toastservice';
 import { finalize, take } from 'rxjs/operators';
 import { Haptics, ImpactStyle } from '@capacitor/haptics';
@@ -61,6 +63,18 @@ export class AddExpenseModalComponent implements OnInit {
   isSplitValid = true;
   showUnequalModal = false;
 
+  // AI Quick-Fill State
+  aiPrompt = '';
+  isParsingAi = false;
+  aiParseNote = '';
+  aiParsedCategory = '';
+  aiSourceBadge: 'ai' | 'local' | null = null;
+  readonly aiExamplePrompts = [
+    'Milk & eggs 180 today',
+    'Wifi bill 999 yesterday',
+    'Dinner 600 split equally'
+  ];
+
   private async hapticFeedback(style: ImpactStyle = ImpactStyle.Light) {
     try {
       await Haptics.impact({ style });
@@ -103,6 +117,7 @@ export class AddExpenseModalComponent implements OnInit {
   constructor(
     private modalCtrl: ModalController,
     private expenseService: ExpenseService,
+    private authService: AuthService,
     private toast: Toastservice
   ) { }
 
@@ -139,10 +154,11 @@ export class AddExpenseModalComponent implements OnInit {
     this.validateForm();
   }
 
-  loadRoomMembers(roomId: number) {
+  loadRoomMembers(roomId: number, onLoaded?: () => void) {
     if (!roomId) {
       this.roomMembers = [];
       this.recalculateSplits();
+      onLoaded?.();
       return;
     }
 
@@ -165,13 +181,140 @@ export class AddExpenseModalComponent implements OnInit {
           this.roomMembers = [];
           this.recalculateSplits();
         }
+        onLoaded?.();
       },
       error: () => {
         this.loadingMembers = false;
         this.roomMembers = [];
         this.recalculateSplits();
+        onLoaded?.();
       }
     });
+  }
+
+  useAiExample(example: string) {
+    if (this.isParsingAi) return;
+    this.aiPrompt = example;
+    this.parseNaturalExpense();
+  }
+
+  parseNaturalExpense() {
+    const prompt = (this.aiPrompt || '').trim();
+    if (prompt.length < 3 || this.isParsingAi) {
+      if (prompt.length < 3) {
+        this.toast.error('Type something like "Milk 180 today" to auto-fill.');
+      }
+      return;
+    }
+
+    this.hapticFeedback(ImpactStyle.Light);
+    this.isParsingAi = true;
+
+    const token = this.authService.getToken();
+    const currentUserName = token ? (this.authService.decodeToken(token)?.unique_name || '').toLowerCase() : '';
+
+    const payload = {
+      text: prompt,
+      roomId: this.newExpense.roomId || undefined,
+      rooms: this.groups
+        .filter(g => !this.isRoomDisabled(g.roomId))
+        .map(g => ({ roomId: g.roomId, name: g.name })),
+      members: this.roomMembers.map(m => ({
+        memberId: m.memberId,
+        name: m.name,
+        isCurrentUser: !!currentUserName && m.name.toLowerCase() === currentUserName
+      }))
+    };
+
+    this.expenseService.parseExpenseWithAi(payload)
+      .pipe(
+        take(1),
+        finalize(() => { this.isParsingAi = false; })
+      )
+      .subscribe({
+        next: (res) => {
+          if (!res?.success || !res?.data) {
+            this.toast.error(res?.message || 'Could not parse expense text.');
+            return;
+          }
+          this.applyParsedExpense(res.data);
+          this.hapticFeedback(ImpactStyle.Medium);
+        },
+        error: (err) => {
+          this.toast.error(err?.message || 'AI quick-fill unavailable right now.');
+        }
+      });
+  }
+
+  private applyParsedExpense(parsed: ParsedExpenseAiResponse) {
+    const rawItem = (parsed.item || '').trim().slice(0, this.MAX_ITEM_LENGTH).trim();
+    if (rawItem) {
+      this.newExpense.item = rawItem;
+      this.onItemInput({ target: { value: rawItem } });
+    }
+
+    if (parsed.amount !== null && parsed.amount !== undefined && parsed.amount >= this.MIN_AMOUNT) {
+      const formatted = new Intl.NumberFormat('en-IN', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      }).format(parsed.amount);
+      this.newExpense.amount = formatted;
+      this.amountError = '';
+      this.amountValid = true;
+    }
+
+    if (parsed.date && /^\d{4}-\d{2}-\d{2}$/.test(parsed.date)) {
+      const safeDate = parsed.date > this.today ? this.today : parsed.date;
+      this.newExpense.date = `${safeDate}T12:00:00`;
+    }
+
+    this.aiParsedCategory = parsed.category || '';
+    this.aiParseNote = parsed.note || '';
+    this.aiSourceBadge = parsed.source || 'local';
+
+    if (parsed.roomId && parsed.roomId !== this.newExpense.roomId && !this.isRoomDisabled(parsed.roomId)) {
+      this.newExpense.roomId = parsed.roomId;
+      this.loadRoomMembers(parsed.roomId, () => this.applyParsedSplits(parsed));
+    } else {
+      this.applyParsedSplits(parsed);
+    }
+  }
+
+  private applyParsedSplits(parsed: ParsedExpenseAiResponse) {
+    if (this.roomMembers.length > 0) {
+      const hasExactSplits = parsed.splitType === SplitType.Exact && parsed.splits && parsed.splits.length > 0;
+      const participantSet = new Set(parsed.participantMemberIds || []);
+
+      if (hasExactSplits) {
+        this.selectedSplitType = SplitType.Exact;
+        const valueByMember = new Map<number, number>(
+          parsed.splits.map(s => [s.memberId, Number(s.value || 0)])
+        );
+        this.roomMembers.forEach(m => {
+          const eligible = this.isMemberEligible(m);
+          if (eligible && valueByMember.has(m.memberId)) {
+            m.isSelected = true;
+            m.value = valueByMember.get(m.memberId) || 0;
+          } else {
+            m.isSelected = false;
+            m.value = 0;
+            m.computedAmount = 0;
+          }
+        });
+      } else {
+        this.selectedSplitType = SplitType.Equal;
+        this.roomMembers.forEach(m => {
+          const eligible = this.isMemberEligible(m);
+          m.isSelected = eligible && (participantSet.size === 0 || participantSet.has(m.memberId));
+          m.value = 0;
+          m.computedAmount = 0;
+        });
+        this.setDefaultSplitValues();
+      }
+    }
+
+    this.syncMembersWithExpenseDate();
+    this.validateForm();
   }
 
   isMemberEligible(member: RoomMemberSplit): boolean {

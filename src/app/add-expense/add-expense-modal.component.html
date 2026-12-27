@@ -13,6 +13,37 @@
   <!-- Scrollable Sheet Content -->
   <div class="rev-sheet-scroll">
 
+    <!-- 0. AI Quick-Fill Bar -->
+    <div class="rev-ai-quickfill rev-stagger-1">
+      <div class="rev-ai-input-row">
+        <span class="rev-ai-spark-icon">
+          <ion-icon name="sparkles"></ion-icon>
+        </span>
+        <input type="text" [(ngModel)]="aiPrompt" (keyup.enter)="parseNaturalExpense()"
+               placeholder="Try: Paid 420 for milk yesterday" class="rev-ai-input"
+               maxlength="160" />
+        <button type="button" class="rev-ai-go-btn" [disabled]="isParsingAi || !aiPrompt.trim()"
+                (click)="parseNaturalExpense()">
+          <span *ngIf="!isParsingAi">Auto-fill</span>
+          <ion-spinner name="dots" *ngIf="isParsingAi"></ion-spinner>
+        </button>
+      </div>
+
+      <div class="rev-ai-examples" *ngIf="!aiParseNote">
+        <button type="button" *ngFor="let ex of aiExamplePrompts" class="rev-ai-example-chip"
+                (click)="useAiExample(ex)">
+          {{ ex }}
+        </button>
+      </div>
+
+      <div class="rev-ai-result-pill" *ngIf="aiParseNote">
+        <ion-icon name="checkmark-circle"></ion-icon>
+        <span class="rev-ai-note-text">{{ aiParseNote }}</span>
+        <span class="rev-ai-cat-tag" *ngIf="aiParsedCategory">{{ aiParsedCategory }}</span>
+        <span class="rev-ai-source-tag" *ngIf="aiSourceBadge === 'ai'">AI</span>
+      </div>
+    </div>
+
     <!-- 1. Clean Hero Amount -->
     <div class="rev-hero-amount-clean rev-stagger-2">
       <div class="rev-currency-amount-wrap">
