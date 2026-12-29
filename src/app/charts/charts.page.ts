@@ -58,7 +58,23 @@ export class ChartsPage implements OnInit, OnDestroy {
     this.trendData().members?.some(m => (m.monthlyExpenses[0] || 0) > 0) ||
     this.trendData().categoryExpenses?.some(c => (c.monthlyTotals[0] || 0) > 0)
   );
-  hasEverHadExpenses = computed(() => (this.selectedGroup()?.totalAmount || 0) > 0);
+  hasEverHadExpenses = computed(() =>
+    !!this.latestActiveMonthCode() || (this.selectedGroup()?.totalAmount || 0) > 0
+  );
+  isSelectedGroupRemoved = computed(() =>
+    (this.selectedGroup()?.status || '').toLowerCase() === 'removed'
+  );
+  latestActiveMonthCode = computed<string | null>(() =>
+    this.resolveGroupMonthCode(this.selectedGroup()?.month)
+  );
+  canJumpToLatestActiveMonth = computed(() => {
+    const code = this.latestActiveMonthCode();
+    return !!code && code !== this.currentMonth();
+  });
+  latestActiveMonthLabel = computed(() => {
+    const code = this.latestActiveMonthCode();
+    return code ? this.formatMonthLabel(code) : '';
+  });
 
   monthlyTotal = computed(() =>
     this.trendData().members.reduce((total, member) => total + (member.monthlyExpenses[0] || 0), 0)
@@ -107,6 +123,7 @@ export class ChartsPage implements OnInit, OnDestroy {
 
   private destroy$ = new Subject<void>();
   private refreshSub: Subscription | undefined;
+  private hasUserSelectedMonth = false;
 
   ngOnInit() {
     this.refreshSub = merge(
@@ -160,7 +177,17 @@ export class ChartsPage implements OnInit, OnDestroy {
           const currentId = this.selectedRoomId();
           const exists = currentId !== null && sorted.some((g: any) => g.roomId === currentId);
           const preferred = this.groupService.getPreferredGroup(sorted);
-          this.selectedRoomId.set(exists ? currentId : (preferred?.roomId ?? sorted[0].roomId));
+          const nextRoomId = exists ? currentId! : (preferred?.roomId ?? sorted[0].roomId);
+          this.selectedRoomId.set(nextRoomId);
+
+          if (!this.hasUserSelectedMonth) {
+            const targetGroup = sorted.find((g: any) => g.roomId === nextRoomId);
+            const activeMonth = this.resolveGroupMonthCode(targetGroup?.month);
+            if (activeMonth) {
+              this.currentMonth.set(activeMonth);
+            }
+          }
+
           this.loadExpenseTrend(isBackground, onComplete);
         } else {
           this.isLoading.set(false);
@@ -182,6 +209,10 @@ export class ChartsPage implements OnInit, OnDestroy {
     if (!roomId || Number.isNaN(roomId)) return;
     if (this.selectedRoomId() === roomId) return;
     this.selectedRoomId.set(roomId);
+    this.hasUserSelectedMonth = false;
+    const nextGroup = this.groups().find((g: any) => g.roomId === roomId);
+    const activeMonth = this.resolveGroupMonthCode(nextGroup?.month);
+    this.currentMonth.set(activeMonth || this.getCurrentMonth());
     this.loadExpenseTrend();
   }
 
@@ -232,12 +263,33 @@ export class ChartsPage implements OnInit, OnDestroy {
     return `${now.getFullYear()}-${(now.getMonth() + 1).toString().padStart(2, '0')}`;
   }
 
+  private resolveGroupMonthCode(rawMonth?: string | null): string | null {
+    if (!rawMonth) return null;
+    const trimmed = rawMonth.trim();
+    const match = trimmed.match(/^(\d{4})-([A-Za-z]{3}|\d{2})$/);
+    if (!match) return null;
+
+    const year = match[1];
+    const part = match[2];
+    if (/^\d{2}$/.test(part)) {
+      return `${year}-${part}`;
+    }
+
+    const monthsMap: Record<string, string> = {
+      jan: '01', feb: '02', mar: '03', apr: '04', may: '05', jun: '06',
+      jul: '07', aug: '08', sep: '09', oct: '10', nov: '11', dec: '12'
+    };
+    const monthNum = monthsMap[part.toLowerCase()];
+    return monthNum ? `${year}-${monthNum}` : null;
+  }
+
   private formatMonthLabel(month: string): string {
     const [year, monthNum] = month.split('-').map(Number);
     return new Date(year, monthNum - 1).toLocaleString('default', { month: 'short', year: 'numeric' });
   }
 
   previousMonth() {
+    this.hasUserSelectedMonth = true;
     const [year, monthNum] = this.currentMonth().split('-').map(Number);
     const date = new Date(year, monthNum - 1);
     date.setMonth(date.getMonth() - 1);
@@ -247,10 +299,19 @@ export class ChartsPage implements OnInit, OnDestroy {
 
   nextMonth() {
     if (!this.canNavigateNext()) return;
+    this.hasUserSelectedMonth = true;
     const [year, monthNum] = this.currentMonth().split('-').map(Number);
     const date = new Date(year, monthNum - 1);
     date.setMonth(date.getMonth() + 1);
     this.currentMonth.set(`${date.getFullYear()}-${(date.getMonth() + 1).toString().padStart(2, '0')}`);
+    this.loadExpenseTrend();
+  }
+
+  jumpToLatestActiveMonth() {
+    const code = this.latestActiveMonthCode();
+    if (!code) return;
+    this.hasUserSelectedMonth = false;
+    this.currentMonth.set(code);
     this.loadExpenseTrend();
   }
 

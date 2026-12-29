@@ -96,10 +96,12 @@
           </button>
         </div>
 
+        @if (!isSelectedGroupRemoved()) {
         <button class="dash-btn-primary" (click)="openAddExpense()">
           <ion-icon name="add-outline"></ion-icon>
           <span>Add Expense</span>
         </button>
+        }
       </div>
     </div>
     }
@@ -273,16 +275,23 @@
             {{ hasEverHadExpenses() ? 'Browse previous months or log a new expense in ' + (selectedGroup()?.name || '') + '.' : 'Add your first expense to start tracking group balances and spending trends.' }}
           </p>
           <div class="empty-banner-actions">
-            @if (hasEverHadExpenses()) {
+            @if (canJumpToLatestActiveMonth()) {
+            <button class="empty-cta-btn secondary" (click)="jumpToLatestActiveMonth()" [disabled]="isLoading()">
+              <ion-icon name="flash-outline"></ion-icon>
+              Jump to {{ latestActiveMonthLabel() }}
+            </button>
+            } @else if (hasEverHadExpenses()) {
             <button class="empty-cta-btn secondary" (click)="previousMonth()" [disabled]="isLoading()">
               <ion-icon name="chevron-back-outline"></ion-icon>
               Previous Month
             </button>
             }
+            @if (!isSelectedGroupRemoved()) {
             <button class="empty-cta-btn primary" (click)="openAddExpense()">
               <ion-icon name="add-circle-outline"></ion-icon>
               Add Expense
             </button>
+            }
           </div>
         </div>
       </div>
@@ -350,16 +359,23 @@
           }
         </p>
         <div class="empty-banner-actions">
-          @if (hasEverHadExpenses()) {
+          @if (canJumpToLatestActiveMonth()) {
+            <button class="empty-cta-btn secondary" (click)="jumpToLatestActiveMonth()" [disabled]="isLoading()">
+              <ion-icon name="flash-outline"></ion-icon>
+              Jump to {{ latestActiveMonthLabel() }}
+            </button>
+          } @else if (hasEverHadExpenses()) {
             <button class="empty-cta-btn secondary" (click)="previousMonth()" [disabled]="isLoading()">
               <ion-icon name="chevron-back-outline"></ion-icon>
               Previous Month
             </button>
           }
-          <button class="empty-cta-btn primary" (click)="openAddExpense()">
-            <ion-icon name="add-circle-outline"></ion-icon>
-            Add Expense
-          </button>
+          @if (!isSelectedGroupRemoved()) {
+            <button class="empty-cta-btn primary" (click)="openAddExpense()">
+              <ion-icon name="add-circle-outline"></ion-icon>
+              Add Expense
+            </button>
+          }
         </div>
       </div>
       }
