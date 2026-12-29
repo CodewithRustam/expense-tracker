@@ -20,13 +20,13 @@ export class TabsPage implements OnInit {
   public notificationService = inject(NotificationService);
   private modalCtrl = inject(ModalController);
 
-  public userName = signal<string>('User');
+  public userName = this.authService.displayName;
   public greetingText = signal<string>('Hello,');
   public isHomeTab = signal<boolean>(true);
 
   ngOnInit() {
     this.updateGreeting();
-    this.setUserNameFromToken();
+    this.authService.ensureProfileLoaded();
 
     this.checkIfHomeTab(this.router.url);
     this.router.events
@@ -46,14 +46,6 @@ export class TabsPage implements OnInit {
     else if (hour >= 12 && hour < 17) this.greetingText.set('Good Afternoon,');
     else if (hour >= 17 && hour < 21) this.greetingText.set('Good Evening,');
     else this.greetingText.set('Good Night,');
-  }
-
-  private setUserNameFromToken() {
-    const token = this.authService.getToken();
-    if (token) {
-      const decoded = this.authService.decodeToken(token);
-      if (decoded?.unique_name) this.userName.set(decoded.unique_name);
-    }
   }
 
   async openAddGroupModal() {

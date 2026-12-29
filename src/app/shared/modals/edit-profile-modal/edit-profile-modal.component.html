@@ -10,26 +10,41 @@
 
   <div class="rev-sheet-scroll">
     <div class="rev-modal-subtitle rev-stagger-2">
-      Update your display name and phone number across your shared groups.
+      Update your display name and mobile number across your shared groups.
+      <span *ngIf="userName" style="display: block; margin-top: 4px; opacity: 0.8;">Login ID: <strong>@{{ userName }}</strong></span>
     </div>
 
     <form [formGroup]="profileForm" (ngSubmit)="onSave()">
-      <div class="rev-section-label rev-stagger-2">Account Details</div>
+      <div class="rev-section-label rev-stagger-2">Personal Details</div>
 
       <div class="rev-unified-card rev-stagger-3">
         <div class="rev-card-row">
           <ion-icon name="person-outline" class="rev-row-icon"></ion-icon>
           <input
             type="text"
-            placeholder="Username"
-            formControlName="userName"
+            placeholder="First Name"
+            formControlName="firstName"
             class="rev-row-input"
-            autocomplete="username" />
+            autocomplete="given-name" />
         </div>
-        <div class="rev-input-error" *ngIf="f['userName'].invalid && f['userName'].touched" style="padding: 0 16px 8px; text-align: left;">
-          <span *ngIf="f['userName'].errors?.['required']">Username is required.</span>
-          <span *ngIf="f['userName'].errors?.['minlength']">Username must be at least 2 characters.</span>
-          <span *ngIf="f['userName'].errors?.['maxlength']">Username cannot exceed 50 characters.</span>
+        <div class="rev-input-error" *ngIf="f['firstName'].invalid && f['firstName'].touched" style="padding: 0 16px 8px; text-align: left;">
+          <span *ngIf="f['firstName'].errors?.['required']">First name is required.</span>
+          <span *ngIf="f['firstName'].errors?.['maxlength']">First name cannot exceed 50 characters.</span>
+        </div>
+
+        <div class="rev-card-divider"></div>
+
+        <div class="rev-card-row">
+          <ion-icon name="person-add-outline" class="rev-row-icon"></ion-icon>
+          <input
+            type="text"
+            placeholder="Last Name (Optional)"
+            formControlName="lastName"
+            class="rev-row-input"
+            autocomplete="family-name" />
+        </div>
+        <div class="rev-input-error" *ngIf="f['lastName'].invalid && f['lastName'].touched" style="padding: 0 16px 8px; text-align: left;">
+          <span *ngIf="f['lastName'].errors?.['maxlength']">Last name cannot exceed 50 characters.</span>
         </div>
 
         <div class="rev-card-divider"></div>

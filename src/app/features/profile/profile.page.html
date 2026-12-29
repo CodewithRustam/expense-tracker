@@ -53,10 +53,16 @@
             </div>
 
             <div class="prof-identity-meta">
-              <h2 class="prof-user-name">{{ user?.name || 'User Name' }}</h2>
+              <h2 class="prof-user-name">{{ displayName() }}</h2>
               <p class="prof-user-email">{{ user?.email || 'user@example.com' }}</p>
 
               <div class="prof-meta-pills">
+                @if (loginUserName()) {
+                <span class="prof-meta-chip" title="Login username">
+                  <ion-icon name="at-outline"></ion-icon>
+                  {{ loginUserName() }}
+                </span>
+                }
                 @if (user?.phoneNumber) {
                 <span class="prof-meta-chip">
                   <ion-icon name="call-outline"></ion-icon>

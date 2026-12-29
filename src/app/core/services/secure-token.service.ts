@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { Injectable, signal } from '@angular/core';
 import { CryptoService } from './crypto.service';
 import { DeviceFingerprintService } from './device-fingerprint.service';
 
@@ -19,6 +19,7 @@ export class SecureTokenService {
   // In-memory storage — primary token location
   private inMemoryToken: string | null = null;
   private inMemoryRefreshToken: string | null = null;
+  public readonly tokenVersion = signal<number>(0);
 
   // Storage keys
   private readonly STORAGE_KEY = 'et_secure_token';
@@ -70,6 +71,7 @@ export class SecureTokenService {
     if (refreshToken !== undefined) {
       this.inMemoryRefreshToken = refreshToken;
     }
+    this.tokenVersion.update(v => v + 1);
 
     // 2. Encrypt and persist to storage (fallback)
     const fingerprint = await this.fingerprintService.getFingerprint();
@@ -140,6 +142,7 @@ export class SecureTokenService {
   clearToken(): void {
     this.inMemoryToken = null;
     this.inMemoryRefreshToken = null;
+    this.tokenVersion.update(v => v + 1);
     localStorage.removeItem(this.STORAGE_KEY);
     sessionStorage.removeItem(this.STORAGE_KEY);
     localStorage.removeItem(this.REFRESH_STORAGE_KEY);
@@ -174,6 +177,7 @@ export class SecureTokenService {
     try {
       const decryptedToken = await this.cryptoService.decrypt(encryptedToken, fingerprint);
       this.inMemoryToken = decryptedToken;
+      this.tokenVersion.update(v => v + 1);
 
       const encryptedRefresh =
         localStorage.getItem(this.REFRESH_STORAGE_KEY) ||

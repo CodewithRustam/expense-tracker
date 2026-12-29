@@ -25,12 +25,8 @@ export class PrivacyModalComponent implements OnInit {
   ) { }
 
   ngOnInit() {
-    const token = this.authService.getToken();
-    if (token) {
-      const decoded = this.authService.decodeToken(token);
-      this.userName = decoded?.unique_name || 'Valued User';
-      this.userEmail = decoded?.email || 'User Account';
-    }
+    this.userName = this.authService.displayName() || 'Valued User';
+    this.userEmail = this.authService.getUserEmail() || 'User Account';
   }
 
   close() {

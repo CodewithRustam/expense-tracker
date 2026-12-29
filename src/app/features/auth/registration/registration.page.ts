@@ -109,6 +109,20 @@ export class RegistrationPage implements OnInit {
 
   private initForm() {
     this.registerForm = this.fb.group({
+      firstName: [
+        '',
+        [
+          Validators.required,
+          Validators.minLength(1),
+          Validators.maxLength(50)
+        ]
+      ],
+      lastName: [
+        '',
+        [
+          Validators.maxLength(50)
+        ]
+      ],
       username: [
         '',
         [
@@ -252,6 +266,15 @@ export class RegistrationPage implements OnInit {
       return null;
     }
 
+    if (fieldName === 'firstName') {
+      if (control.hasError('required')) return 'First name is required';
+      if (control.hasError('maxlength')) return 'First name cannot exceed 50 characters';
+    }
+
+    if (fieldName === 'lastName') {
+      if (control.hasError('maxlength')) return 'Last name cannot exceed 50 characters';
+    }
+
     if (fieldName === 'username') {
       if (control.hasError('required')) return 'Username is required';
       if (control.hasError('minlength')) return 'Username must be at least 3 characters';
@@ -333,7 +356,7 @@ export class RegistrationPage implements OnInit {
       return;
     }
 
-    const { username, email, password, confirmPassword } = this.registerForm.value;
+    const { firstName, lastName, username, email, password, confirmPassword } = this.registerForm.value;
 
     this.isLoading = true;
 
@@ -341,7 +364,9 @@ export class RegistrationPage implements OnInit {
       username.trim(),
       email.trim().toLowerCase(),
       password,
-      confirmPassword
+      confirmPassword,
+      firstName?.trim(),
+      lastName?.trim() || null
     ).subscribe({
       next: async (success) => {
         this.isLoading = false;

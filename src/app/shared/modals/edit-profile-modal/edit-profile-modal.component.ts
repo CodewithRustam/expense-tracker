@@ -11,6 +11,8 @@ import { Toastservice } from '../../../core/services/toastservice';
   standalone: false,
 })
 export class EditProfileModalComponent implements OnInit {
+  @Input() firstName: string = '';
+  @Input() lastName: string = '';
   @Input() userName: string = '';
   @Input() phoneNumber: string = '';
 
@@ -27,9 +29,13 @@ export class EditProfileModalComponent implements OnInit {
 
   ngOnInit() {
     this.profileForm = this.fb.group({
-      userName: [
-        this.userName || '',
-        [Validators.required, Validators.minLength(2), Validators.maxLength(50)]
+      firstName: [
+        this.firstName || '',
+        [Validators.required, Validators.minLength(1), Validators.maxLength(50)]
+      ],
+      lastName: [
+        this.lastName || '',
+        [Validators.maxLength(50)]
       ],
       phoneNumber: [
         (this.phoneNumber || '').replace(/\D/g, '').slice(0, 10),
@@ -54,17 +60,19 @@ export class EditProfileModalComponent implements OnInit {
 
   get hasChanges(): boolean {
     if (!this.profileForm) return false;
-    const currentName = (this.profileForm.get('userName')?.value || '').trim();
+    const currentFirst = (this.profileForm.get('firstName')?.value || '').trim();
+    const currentLast = (this.profileForm.get('lastName')?.value || '').trim();
     const currentPhone = (this.profileForm.get('phoneNumber')?.value || '').trim();
-    const initialName = (this.userName || '').trim();
+    const initialFirst = (this.firstName || '').trim();
+    const initialLast = (this.lastName || '').trim();
     const initialPhone = (this.phoneNumber || '').trim();
-    return currentName !== initialName || currentPhone !== initialPhone;
+    return currentFirst !== initialFirst || currentLast !== initialLast || currentPhone !== initialPhone;
   }
 
   get isSaveDisabled(): boolean {
     if (this.isSubmitting || !this.profileForm) return true;
-    const name = (this.profileForm.get('userName')?.value || '').trim();
-    return !name || this.profileForm.invalid || !this.hasChanges;
+    const first = (this.profileForm.get('firstName')?.value || '').trim();
+    return !first || this.profileForm.invalid || !this.hasChanges;
   }
 
   dismiss(data?: any) {
@@ -83,17 +91,26 @@ export class EditProfileModalComponent implements OnInit {
       return;
     }
 
-    const userName = (this.profileForm.value.userName || '').trim();
+    const firstName = (this.profileForm.value.firstName || '').trim();
+    const lastName = (this.profileForm.value.lastName || '').trim();
     const phoneNumber = (this.profileForm.value.phoneNumber || '').trim();
     this.isSubmitting = true;
 
-    this.authService.updateProfile(userName, phoneNumber || null)
+    this.authService.updateProfile(firstName, lastName || null, phoneNumber || null)
       .pipe(finalize(() => (this.isSubmitting = false)))
       .subscribe({
         next: (res) => {
           if (res?.success) {
             this.toastService.success(res.message || 'Profile updated successfully.');
-            this.dismiss({ updated: true, profile: res.data?.profile || { userName, phoneNumber } });
+            this.dismiss({
+              updated: true,
+              profile: res.data?.profile || {
+                firstName,
+                lastName: lastName || null,
+                fullName: `${firstName} ${lastName}`.trim(),
+                phoneNumber
+              }
+            });
           } else {
             this.serverErrorMsg = res?.message || 'Failed to update profile.';
           }

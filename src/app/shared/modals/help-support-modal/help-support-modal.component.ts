@@ -83,12 +83,8 @@ export class HelpSupportModalComponent implements OnInit {
   ) { }
 
   ngOnInit() {
-    const token = this.authService.getToken();
-    if (token) {
-      const decoded = this.authService.decodeToken(token);
-      this.userName = decoded?.unique_name || 'Guest User';
-      this.userEmail = decoded?.email || '';
-    }
+    this.userName = this.authService.displayName() || 'Guest User';
+    this.userEmail = this.authService.getUserEmail() || '';
   }
 
   filterFaq(category: 'all' | 'splits' | 'settlement' | 'security' | 'pwa') {

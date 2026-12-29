@@ -168,8 +168,52 @@
         </div>
 
         <form [formGroup]="newUserForm" (ngSubmit)="onCreateAndJoin()" novalidate>
+
+          <!-- 1A. First & Last Name -->
+          <div class="auth-field-group" [class.has-active-error]="isFieldInvalid('new', 'firstName')">
+            <ion-item
+              class="input-item"
+              lines="none"
+              [class.ion-focused]="focusedField === 'new_firstName'"
+              [class.has-error]="isFieldInvalid('new', 'firstName')"
+              [class.is-valid]="isFieldValid('new', 'firstName')">
+              <ion-icon name="id-card-outline" slot="start"></ion-icon>
+              <ion-input
+                type="text"
+                placeholder="First Name"
+                formControlName="firstName"
+                autocomplete="given-name"
+                (ionInput)="onInput('new', 'firstName')"
+                (ionFocus)="onFocus('new_firstName')"
+                (ionBlur)="onBlur('firstName')">
+              </ion-input>
+            </ion-item>
+            <div class="field-error-msg" *ngIf="isFieldInvalid('new', 'firstName')">
+              <ion-icon name="alert-circle"></ion-icon>
+              <span>First name is required</span>
+            </div>
+          </div>
+
+          <div class="auth-field-group">
+            <ion-item
+              class="input-item"
+              lines="none"
+              [class.ion-focused]="focusedField === 'new_lastName'"
+              [class.is-valid]="isFieldValid('new', 'lastName')">
+              <ion-icon name="person-add-outline" slot="start"></ion-icon>
+              <ion-input
+                type="text"
+                placeholder="Last Name (Optional)"
+                formControlName="lastName"
+                autocomplete="family-name"
+                (ionInput)="onInput('new', 'lastName')"
+                (ionFocus)="onFocus('new_lastName')"
+                (ionBlur)="onBlur('lastName')">
+              </ion-input>
+            </ion-item>
+          </div>
           
-          <!-- 1. Username Field -->
+          <!-- 1B. Username Field -->
           <div class="auth-field-group" [class.has-active-error]="isFieldInvalid('new', 'username')">
             <ion-item 
               class="input-item" 
@@ -180,7 +224,7 @@
               <ion-icon name="person-outline" slot="start"></ion-icon>
               <ion-input 
                 type="text" 
-                placeholder="Choose username" 
+                placeholder="Choose username (for login)" 
                 formControlName="username"
                 autocomplete="username"
                 (ionInput)="onInput('new', 'username')"

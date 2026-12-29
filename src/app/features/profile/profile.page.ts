@@ -25,6 +25,8 @@ import { DonutChartOptions, getDonutChartOptions } from '../../core/utils/chart.
 export class ProfilePage implements OnInit, OnDestroy {
   public screen = inject(ScreenService);
 
+  displayName = this.authService.displayName;
+  loginUserName = this.authService.loginUserName;
   user: any = null;
   totalGroups: number = 0;
   totalSpent: number = 0;
@@ -104,7 +106,10 @@ export class ProfilePage implements OnInit, OnDestroy {
         if (profile?.success && profile?.data) {
           this.user = {
             ...(this.user || {}),
-            name: profile.data.userName || this.user?.name || 'Guest',
+            name: profile.data.fullName || profile.data.userName || this.user?.name || 'Guest',
+            firstName: profile.data.firstName || '',
+            lastName: profile.data.lastName || '',
+            userName: profile.data.userName || this.user?.userName || '',
             email: profile.data.email || this.user?.email || 'No Email',
             phoneNumber: profile.data.phoneNumber || ''
           };
@@ -130,8 +135,13 @@ export class ProfilePage implements OnInit, OnDestroy {
     const token = this.authService.getToken();
     if (token) {
       const decoded = this.authService.decodeToken(token);
+      const given = decoded?.given_name || '';
+      const family = decoded?.family_name || '';
       this.user = {
-        name: decoded?.unique_name || this.authService.getUserName() || 'Guest',
+        name: this.authService.displayName() || 'Guest',
+        firstName: given,
+        lastName: family,
+        userName: this.authService.loginUserName() || decoded?.unique_name || '',
         email: decoded?.email || this.authService.getUserEmail() || 'No Email',
         phoneNumber: '',
         avatar: defaultAvatar
@@ -143,7 +153,10 @@ export class ProfilePage implements OnInit, OnDestroy {
         if (res?.success && res?.data) {
           this.user = {
             ...(this.user || {}),
-            name: res.data.userName || this.user?.name || 'Guest',
+            name: res.data.fullName || res.data.userName || this.user?.name || 'Guest',
+            firstName: res.data.firstName || '',
+            lastName: res.data.lastName || '',
+            userName: res.data.userName || this.user?.userName || '',
             email: res.data.email || this.user?.email || 'No Email',
             phoneNumber: res.data.phoneNumber || '',
             avatar: defaultAvatar
@@ -227,10 +240,13 @@ export class ProfilePage implements OnInit, OnDestroy {
   }
 
   async editProfile() {
+    const firstParts = (this.user?.firstName || this.displayName() || '').trim();
     const modal = await this.modalCtrl.create({
       component: EditProfileModalComponent,
       componentProps: {
-        userName: this.user?.name || '',
+        firstName: firstParts,
+        lastName: this.user?.lastName || '',
+        userName: this.loginUserName() || this.user?.userName || '',
         phoneNumber: this.user?.phoneNumber || ''
       },
       cssClass: 'dynamic-height-modal'
@@ -242,10 +258,12 @@ export class ProfilePage implements OnInit, OnDestroy {
     if (data?.updated) {
       this.user = {
         ...(this.user || {}),
-        name: data.profile?.userName || this.user?.name,
+        name: data.profile?.fullName || this.displayName(),
+        firstName: data.profile?.firstName ?? this.user?.firstName ?? '',
+        lastName: data.profile?.lastName ?? '',
         phoneNumber: data.profile?.phoneNumber || ''
       };
-      this.groupService.loadGroups();
+      this.groupService.triggerRefresh();
     }
   }
 

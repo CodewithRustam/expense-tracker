@@ -58,7 +58,7 @@ export class HomePage implements OnInit, OnDestroy {
 
   // Header & User State
   public greetingText = signal<string>('Hello,');
-  public userName = signal<string>('User');
+  public userName = this.authService.displayName;
   public pendingInvitations = signal<any[]>([]);
   public selectedRoomId = signal<number | null>(null);
   public activeGroups = computed(() =>
@@ -239,7 +239,7 @@ export class HomePage implements OnInit, OnDestroy {
 
   ngOnInit() {
     this.updateGreeting();
-    this.setUserNameFromToken();
+    this.authService.ensureProfileLoaded();
     this.setupAnalyticsStream();
     this.setupInsightsStream();
     this.isInitialized = true;
@@ -317,6 +317,7 @@ export class HomePage implements OnInit, OnDestroy {
     }
 
     const calls: Record<string, any> = {
+      profile: this.authService.getProfile().pipe(catchError(() => of(null))),
       groups: this.groupService.refreshGroups(false).pipe(catchError(() => of(null))),
       notifications: this.notificationService.getAll().pipe(catchError(() => of([]))),
       invites: this.groupService.getPendingInvitations().pipe(catchError(() => of(null)))
@@ -593,14 +594,6 @@ export class HomePage implements OnInit, OnDestroy {
 
   goToProfile() {
     this.router.navigate(['tabs/profile']);
-  }
-
-  setUserNameFromToken() {
-    const token = this.authService.getToken();
-    if (token) {
-      const decoded = this.authService.decodeToken(token);
-      if (decoded?.unique_name) this.userName.set(decoded.unique_name);
-    }
   }
 
   getGroupColorClass(type: string): string {

@@ -1,7 +1,7 @@
-import { Injectable } from '@angular/core';
+import { Injectable, computed, signal } from '@angular/core';
 import { HttpHeaders } from '@angular/common/http';
 import { ApiService } from './api.service';
-import { Observable, catchError, finalize, firstValueFrom, from, map, of, shareReplay, switchMap, Subject, timeout } from 'rxjs';
+import { Observable, catchError, finalize, firstValueFrom, from, map, of, shareReplay, switchMap, Subject, tap, timeout } from 'rxjs';
 import { NavController } from '@ionic/angular';
 import { Preferences } from '@capacitor/preferences';
 import { SecureTokenService } from './secure-token.service';
@@ -17,6 +17,9 @@ export interface ApiResponse {
 export interface UserProfile {
   id: string;
   userName: string;
+  firstName?: string;
+  lastName?: string | null;
+  fullName?: string;
   email: string;
   phoneNumber?: string | null;
   emailConfirmed: boolean;
@@ -31,6 +34,42 @@ export class AuthService {
   private logoutSubject = new Subject<void>();
   public logout$ = this.logoutSubject.asObservable();
   private refreshInFlight$: Observable<boolean> | null = null;
+  private profileSignal = signal<UserProfile | null>(null);
+  private hydratedForToken: string | null = null;
+
+  public readonly currentUserProfile = this.profileSignal.asReadonly();
+  public readonly loginUserName = computed<string>(() => {
+    this.secureTokenService.tokenVersion();
+    const profile = this.profileSignal();
+    if (profile?.userName) return profile.userName;
+    const token = this.getToken();
+    if (!token) return '';
+    const decoded = this.decodeToken(token);
+    return decoded?.unique_name || decoded?.['http://schemas.xmlsoap.org/ws/2005/05/identity/claims/name'] || decoded?.name || '';
+  });
+
+  public readonly displayName = computed<string>(() => {
+    this.secureTokenService.tokenVersion();
+    const profile = this.profileSignal();
+    if (profile) {
+      const fromParts = `${profile.firstName || ''} ${profile.lastName || ''}`.trim();
+      const fromProfile = profile.fullName?.trim() || fromParts || profile.userName;
+      if (fromProfile) return fromProfile;
+    }
+
+    const token = this.getToken();
+    if (!token) return 'User';
+    const decoded = this.decodeToken(token);
+    const fullClaim = decoded?.full_name?.trim();
+    if (fullClaim) return fullClaim;
+
+    const given = decoded?.given_name || decoded?.['http://schemas.xmlsoap.org/ws/2005/05/identity/claims/givenname'] || '';
+    const family = decoded?.family_name || decoded?.['http://schemas.xmlsoap.org/ws/2005/05/identity/claims/surname'] || '';
+    const fromClaims = `${given} ${family}`.trim();
+    if (fromClaims) return fromClaims;
+
+    return decoded?.unique_name || decoded?.['http://schemas.xmlsoap.org/ws/2005/05/identity/claims/name'] || decoded?.name || 'User';
+  });
 
   constructor(
     private apiService: ApiService,
@@ -111,8 +150,22 @@ export class AuthService {
   }
 
   // Registration API
-  register(userName: string, email: string, password: string, confirmPassword: string): Observable<boolean> {
-    const payload = { userName, email, password, confirmPassword };
+  register(
+    userName: string,
+    email: string,
+    password: string,
+    confirmPassword: string,
+    firstName?: string,
+    lastName?: string | null
+  ): Observable<boolean> {
+    const payload = {
+      userName,
+      firstName: firstName?.trim() || userName,
+      lastName: lastName?.trim() || null,
+      email,
+      password,
+      confirmPassword
+    };
 
     return this.apiService.post<{ success: boolean; message: string }>(
       'account/register',
@@ -149,13 +202,37 @@ export class AuthService {
     );
   }
 
-  getProfile(): Observable<ApiResponse> {
-    return this.apiService.get<ApiResponse>('account/me');
+  ensureProfileLoaded(forceRefresh = false): void {
+    const token = this.getToken();
+    if (!token || this.isTokenExpired()) return;
+    if (!forceRefresh && this.hydratedForToken === token && this.profileSignal()) return;
+
+    this.hydratedForToken = token;
+    this.getProfile().pipe(catchError(() => of(null))).subscribe();
   }
 
-  updateProfile(userName: string, phoneNumber?: string | null): Observable<ApiResponse> {
-    return this.apiService.put<ApiResponse>('account/profile', { userName, phoneNumber }).pipe(
+  getProfile(): Observable<ApiResponse> {
+    return this.apiService.get<ApiResponse>('account/me').pipe(
+      tap(res => {
+        if (res?.success && res?.data) {
+          this.setProfileState(res.data);
+        }
+      })
+    );
+  }
+
+  updateProfile(firstName: string, lastName?: string | null, phoneNumber?: string | null): Observable<ApiResponse> {
+    const payload = {
+      firstName: firstName.trim(),
+      lastName: lastName?.trim() || null,
+      phoneNumber: phoneNumber || null
+    };
+
+    return this.apiService.put<ApiResponse>('account/profile', payload).pipe(
       switchMap(res => {
+        if (res?.success && res?.data?.profile) {
+          this.setProfileState(res.data.profile);
+        }
         if (res?.success && res?.data?.token) {
           const rememberMe = this.secureTokenService.isRememberMeEnabled();
           return from(this.handleLoginToken(res.data.token, !!res.data.encrypted, rememberMe)).pipe(
@@ -165,6 +242,19 @@ export class AuthService {
         return of(res);
       })
     );
+  }
+
+  private setProfileState(profile: UserProfile): void {
+    const first = (profile.firstName || '').trim();
+    const last = (profile.lastName || '').trim();
+    const fullName = profile.fullName?.trim() || `${first} ${last}`.trim() || profile.userName;
+    this.profileSignal.set({
+      ...profile,
+      firstName: first || profile.userName,
+      lastName: last || null,
+      fullName
+    });
+    this.hydratedForToken = this.getToken();
   }
 
   changePassword(currentPassword: string, newPassword: string, confirmPassword: string): Observable<ApiResponse> {
@@ -209,6 +299,8 @@ export class AuthService {
     }
 
     this.secureTokenService.clearToken();
+    this.profileSignal.set(null);
+    this.hydratedForToken = null;
     localStorage.removeItem('rememberedUser');
     this.logoutSubject.next();
   }
@@ -232,11 +324,8 @@ export class AuthService {
   }
 
   getUserName(): string | null {
-    const token = this.getToken();
-    if (!token) return null;
-
-    const decoded = this.decodeToken(token);
-    return decoded?.unique_name || decoded?.['http://schemas.xmlsoap.org/ws/2005/05/identity/claims/name'] || decoded?.name || null;
+    if (!this.getToken()) return null;
+    return this.displayName();
   }
 
   getUserEmail(): string | null {
@@ -278,6 +367,8 @@ export class AuthService {
   // Clear token and redirect to login page
   clearTokenAndRedirect(): void {
     this.secureTokenService.clearToken();
+    this.profileSignal.set(null);
+    this.hydratedForToken = null;
     localStorage.removeItem('rememberedUser');
     this.logoutSubject.next();
 

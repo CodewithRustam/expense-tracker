@@ -92,6 +92,19 @@ export class JoinRoomPage implements OnInit {
     });
 
     this.newUserForm = this.fb.group({
+      firstName: [
+        '',
+        [
+          Validators.required,
+          Validators.maxLength(50)
+        ]
+      ],
+      lastName: [
+        '',
+        [
+          Validators.maxLength(50)
+        ]
+      ],
       username: [
         '',
         [
@@ -126,14 +139,23 @@ export class JoinRoomPage implements OnInit {
           this.isAlreadyAccepted = this.invitation.status === 'Accepted';
           this.isRegisteredUser = !!this.invitation.isRegisteredUser;
 
-          // Pre-fill default suggested username for new users based on invited name
-          if (this.invitation.invitedName && !this.newUserForm.get('username')?.value) {
-            const sanitized = this.invitation.invitedName
-              .trim()
-              .replace(/[^a-zA-Z0-9._-]/g, '_')
-              .toLowerCase();
-            const defaultUser = sanitized.length >= 3 ? sanitized : `user_${sanitized}`;
-            this.newUserForm.get('username')?.setValue(defaultUser);
+          // Pre-fill default first/last name & suggested login username based on invited name
+          if (this.invitation.invitedName) {
+            const parts = this.invitation.invitedName.trim().split(/\s+/);
+            if (!this.newUserForm.get('firstName')?.value && parts[0]) {
+              this.newUserForm.get('firstName')?.setValue(parts[0].slice(0, 50));
+            }
+            if (!this.newUserForm.get('lastName')?.value && parts.length > 1) {
+              this.newUserForm.get('lastName')?.setValue(parts.slice(1).join(' ').slice(0, 50));
+            }
+            if (!this.newUserForm.get('username')?.value) {
+              const sanitized = this.invitation.invitedName
+                .trim()
+                .replace(/[^a-zA-Z0-9._-]/g, '_')
+                .toLowerCase();
+              const defaultUser = sanitized.length >= 3 ? sanitized : `user_${sanitized}`;
+              this.newUserForm.get('username')?.setValue(defaultUser);
+            }
           }
 
           // If autoAccept is requested and user is authenticated and invite is active, accept immediately
@@ -298,6 +320,8 @@ export class JoinRoomPage implements OnInit {
       return;
     }
 
+    const firstName = this.newUserForm.get('firstName')?.value?.trim();
+    const lastName = this.newUserForm.get('lastName')?.value?.trim() || null;
     const username = this.newUserForm.get('username')?.value.trim();
     const email = (this.invitation?.invitedEmail || '').trim().toLowerCase();
     const password = this.newUserForm.get('password')?.value;
@@ -305,7 +329,7 @@ export class JoinRoomPage implements OnInit {
     this.isRegistering = true;
     this.registerError = '';
 
-    this.authService.register(username, email, password, password).subscribe({
+    this.authService.register(username, email, password, password, firstName, lastName).subscribe({
       next: (success) => {
         if (success) {
           this.authService.login(username, password, true).subscribe({

@@ -210,8 +210,7 @@ export class AddExpenseModalComponent implements OnInit {
     this.hapticFeedback(ImpactStyle.Light);
     this.isParsingAi = true;
 
-    const token = this.authService.getToken();
-    const currentUserName = token ? (this.authService.decodeToken(token)?.unique_name || '').toLowerCase() : '';
+    const currentUserName = (this.authService.getUserName() || '').trim().toLowerCase();
 
     const payload = {
       text: prompt,

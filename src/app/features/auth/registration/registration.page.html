@@ -35,7 +35,62 @@
 
           <form [formGroup]="registerForm" (ngSubmit)="onRegister()" novalidate>
 
-            <!-- 1. USERNAME FIELD -->
+            <!-- 1A. FIRST NAME & LAST NAME -->
+            <div class="auth-field-group" [class.has-active-error]="isFieldInvalid('firstName')">
+              <ion-item
+                class="input-item"
+                lines="none"
+                [class.ion-focused]="focusedField === 'firstName'"
+                [class.has-error]="isFieldInvalid('firstName')"
+                [class.is-valid]="isFieldValid('firstName')">
+                <ion-icon name="id-card-outline" slot="start"></ion-icon>
+                <ion-input
+                  type="text"
+                  placeholder="First Name"
+                  formControlName="firstName"
+                  autocomplete="given-name"
+                  (ionInput)="onInput('firstName')"
+                  (ionFocus)="onFocus('firstName')"
+                  (ionBlur)="onBlur('firstName')">
+                </ion-input>
+                <ion-icon
+                  *ngIf="isFieldValid('firstName')"
+                  name="checkmark-circle"
+                  slot="end"
+                  class="valid-check-icon">
+                </ion-icon>
+              </ion-item>
+              <div class="field-error-msg" *ngIf="isFieldInvalid('firstName')">
+                <ion-icon name="alert-circle"></ion-icon>
+                <span>{{ getFieldError('firstName') }}</span>
+              </div>
+            </div>
+
+            <div class="auth-field-group" [class.has-active-error]="isFieldInvalid('lastName')">
+              <ion-item
+                class="input-item"
+                lines="none"
+                [class.ion-focused]="focusedField === 'lastName'"
+                [class.has-error]="isFieldInvalid('lastName')"
+                [class.is-valid]="isFieldValid('lastName')">
+                <ion-icon name="person-add-outline" slot="start"></ion-icon>
+                <ion-input
+                  type="text"
+                  placeholder="Last Name (Optional)"
+                  formControlName="lastName"
+                  autocomplete="family-name"
+                  (ionInput)="onInput('lastName')"
+                  (ionFocus)="onFocus('lastName')"
+                  (ionBlur)="onBlur('lastName')">
+                </ion-input>
+              </ion-item>
+              <div class="field-error-msg" *ngIf="isFieldInvalid('lastName')">
+                <ion-icon name="alert-circle"></ion-icon>
+                <span>{{ getFieldError('lastName') }}</span>
+              </div>
+            </div>
+
+            <!-- 1B. USERNAME FIELD (FOR LOGIN) -->
             <div class="auth-field-group" [class.has-active-error]="isFieldInvalid('username')">
               <ion-item 
                 class="input-item" 
@@ -46,7 +101,7 @@
                 <ion-icon name="person-outline" slot="start"></ion-icon>
                 <ion-input 
                   type="text" 
-                  placeholder="Username" 
+                  placeholder="Username (for login)" 
                   formControlName="username"
                   autocomplete="username"
                   (ionInput)="onInput('username')"
