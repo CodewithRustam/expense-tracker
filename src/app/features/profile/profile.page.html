@@ -141,11 +141,11 @@
         <!-- SECTION 1: ACCOUNT & SECURITY -->
         <div class="prof-section-label">Account &amp; Security</div>
         <div class="rev-unified-card prof-settings-card">
-          <button type="button" class="rev-action-row" (click)="editProfile()">
+          <button type="button" class="rev-action-row" (click)="editProfile('view')">
             <div class="rev-action-icon"><ion-icon name="person-outline"></ion-icon></div>
             <div class="rev-action-text">
               <span class="rev-action-title">Personal Details</span>
-              <span class="rev-action-sub">{{ user?.name || 'Update display name & phone' }}</span>
+              <span class="rev-action-sub">{{ displayName() || 'View personal info & contact' }}</span>
             </div>
             <ion-icon name="chevron-forward" class="rev-action-chevron"></ion-icon>
           </button>

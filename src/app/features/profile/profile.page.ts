@@ -239,7 +239,7 @@ export class ProfilePage implements OnInit, OnDestroy {
     }
   }
 
-  async editProfile() {
+  async editProfile(mode: 'view' | 'edit' = 'edit') {
     const firstParts = (this.user?.firstName || this.displayName() || '').trim();
     const modal = await this.modalCtrl.create({
       component: EditProfileModalComponent,
@@ -247,7 +247,9 @@ export class ProfilePage implements OnInit, OnDestroy {
         firstName: firstParts,
         lastName: this.user?.lastName || '',
         userName: this.loginUserName() || this.user?.userName || '',
-        phoneNumber: this.user?.phoneNumber || ''
+        email: this.user?.email || '',
+        phoneNumber: this.user?.phoneNumber || '',
+        mode
       },
       cssClass: 'dynamic-height-modal'
     });

@@ -2,20 +2,95 @@
   <div class="rev-sheet-handle"></div>
 
   <div class="rev-sheet-header rev-stagger-1">
-    <span class="rev-sheet-title">Edit Profile</span>
+    <div style="display: flex; align-items: center; gap: 8px;">
+      <button
+        *ngIf="startedInView && mode === 'edit'"
+        type="button"
+        class="rev-sheet-close"
+        (click)="backToView()"
+        aria-label="Back to Personal Details">
+        <ion-icon name="arrow-back-outline"></ion-icon>
+      </button>
+      <span class="rev-sheet-title">{{ mode === 'view' ? 'Personal Details' : 'Edit Profile' }}</span>
+    </div>
     <button type="button" class="rev-sheet-close" (click)="dismiss()">
       <ion-icon name="close"></ion-icon>
     </button>
   </div>
 
   <div class="rev-sheet-scroll">
-    <div class="rev-modal-subtitle rev-stagger-2">
-      Update your display name and mobile number across your shared groups.
-      <span *ngIf="userName" style="display: block; margin-top: 4px; opacity: 0.8;">Login ID: <strong>@{{ userName }}</strong></span>
-    </div>
+    <!-- VIEW MODE -->
+    <ng-container *ngIf="mode === 'view'">
+      <div class="rev-modal-subtitle rev-stagger-2">
+        Your profile details visible across groups and notifications.
+      </div>
 
-    <form [formGroup]="profileForm" (ngSubmit)="onSave()">
-      <div class="rev-section-label rev-stagger-2">Personal Details</div>
+      <div class="rev-section-label rev-stagger-2">Account Overview</div>
+      <div class="rev-unified-card rev-stagger-3">
+        <div class="rev-list-row">
+          <div class="rev-action-text">
+            <span class="rev-action-sub">First Name</span>
+            <span class="rev-action-title">{{ firstName || 'Not set' }}</span>
+          </div>
+          <ion-icon name="person-outline" class="rev-row-icon"></ion-icon>
+        </div>
+
+        <div class="rev-card-divider"></div>
+
+        <div class="rev-list-row">
+          <div class="rev-action-text">
+            <span class="rev-action-sub">Last Name</span>
+            <span class="rev-action-title">{{ lastName || 'Not set' }}</span>
+          </div>
+          <ion-icon name="person-add-outline" class="rev-row-icon"></ion-icon>
+        </div>
+
+        <div class="rev-card-divider"></div>
+
+        <div class="rev-list-row">
+          <div class="rev-action-text">
+            <span class="rev-action-sub">Login Username</span>
+            <span class="rev-action-title">{{ userName ? '@' + userName : 'Not set' }}</span>
+          </div>
+          <ion-icon name="at-outline" class="rev-row-icon"></ion-icon>
+        </div>
+
+        <div class="rev-card-divider"></div>
+
+        <div class="rev-list-row">
+          <div class="rev-action-text">
+            <span class="rev-action-sub">Email Address</span>
+            <span class="rev-action-title">{{ email || 'Not set' }}</span>
+          </div>
+          <ion-icon name="mail-outline" class="rev-row-icon"></ion-icon>
+        </div>
+
+        <div class="rev-card-divider"></div>
+
+        <div class="rev-list-row">
+          <div class="rev-action-text">
+            <span class="rev-action-sub">Mobile Number</span>
+            <span class="rev-action-title">{{ phoneNumber || 'Not added' }}</span>
+          </div>
+          <ion-icon name="call-outline" class="rev-row-icon"></ion-icon>
+        </div>
+      </div>
+
+      <button type="button" class="rev-primary-btn rev-stagger-4" style="margin-top: 14px;" (click)="enterEditMode()">
+        <ion-icon name="create-outline" style="margin-right: 6px;"></ion-icon>
+        <span>Edit Details</span>
+      </button>
+    </ng-container>
+
+    <!-- EDIT MODE -->
+    <ng-container *ngIf="mode === 'edit'">
+      <div class="rev-modal-subtitle rev-stagger-2">
+        Update your display name and mobile number across your shared groups.
+        <span *ngIf="userName" style="display: block; margin-top: 4px; opacity: 0.8;">Login ID: <strong>@{{ userName }}</strong></span>
+      </div>
+
+      <form [formGroup]="profileForm" (ngSubmit)="onSave()">
+        <div class="rev-section-label rev-stagger-2">Personal Details</div>
 
       <div class="rev-unified-card rev-stagger-3">
         <div class="rev-card-row">
@@ -75,5 +150,6 @@
         <ion-spinner name="crescent" *ngIf="isSubmitting"></ion-spinner>
       </button>
     </form>
+    </ng-container>
   </div>
 </div>

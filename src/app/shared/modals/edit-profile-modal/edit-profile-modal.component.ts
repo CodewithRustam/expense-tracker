@@ -14,11 +14,14 @@ export class EditProfileModalComponent implements OnInit {
   @Input() firstName: string = '';
   @Input() lastName: string = '';
   @Input() userName: string = '';
+  @Input() email: string = '';
   @Input() phoneNumber: string = '';
+  @Input() mode: 'view' | 'edit' = 'edit';
 
   profileForm!: FormGroup;
   isSubmitting = false;
   serverErrorMsg = '';
+  startedInView = false;
 
   constructor(
     private modalCtrl: ModalController,
@@ -28,6 +31,7 @@ export class EditProfileModalComponent implements OnInit {
   ) {}
 
   ngOnInit() {
+    this.startedInView = this.mode === 'view';
     this.profileForm = this.fb.group({
       firstName: [
         this.firstName || '',
@@ -42,6 +46,21 @@ export class EditProfileModalComponent implements OnInit {
         [Validators.pattern(/^\d{10}$/)]
       ]
     });
+  }
+
+  enterEditMode() {
+    this.serverErrorMsg = '';
+    this.mode = 'edit';
+  }
+
+  backToView() {
+    this.serverErrorMsg = '';
+    this.profileForm.patchValue({
+      firstName: this.firstName || '',
+      lastName: this.lastName || '',
+      phoneNumber: (this.phoneNumber || '').replace(/\D/g, '').slice(0, 10)
+    });
+    this.mode = 'view';
   }
 
   onPhoneInput(event: Event) {
