@@ -270,9 +270,17 @@
             <ion-icon [name]="hasEverHadExpenses() ? 'calendar-outline' : 'sparkles-outline'"></ion-icon>
             <span>{{ hasEverHadExpenses() ? currentMonthLabel() : 'New Group' }}</span>
           </div>
-          <h3 class="empty-banner-title">{{ hasEverHadExpenses() ? 'No expenses in ' + currentMonthLabel() : 'No expenses recorded yet' }}</h3>
+          <h3 class="empty-banner-title">
+            {{ loadError() ? 'Analytics unavailable' : (hasEverHadExpenses() ? 'No expenses in ' + currentMonthLabel() : 'No expenses recorded yet') }}
+          </h3>
           <p class="empty-banner-desc">
-            {{ hasEverHadExpenses() ? 'Browse previous months or log a new expense in ' + (selectedGroup()?.name || '') + '.' : 'Add your first expense to start tracking group balances and spending trends.' }}
+            @if (loadError()) {
+              {{ loadError() }}
+            } @else if (isSelectedGroupRemoved()) {
+              Browse past months up to your removal date in {{ selectedGroup()?.name || 'this group' }}.
+            } @else {
+              {{ hasEverHadExpenses() ? 'Browse previous months or log a new expense in ' + (selectedGroup()?.name || '') + '.' : 'Add your first expense to start tracking group balances and spending trends.' }}
+            }
           </p>
           <div class="empty-banner-actions">
             @if (canJumpToLatestActiveMonth()) {
@@ -349,10 +357,14 @@
           }
         </div>
         <h3 class="empty-banner-title">
-          {{ hasEverHadExpenses() ? 'No expenses in ' + currentMonthLabel() : 'No expenses recorded yet' }}
+          {{ loadError() ? 'Analytics unavailable' : (hasEverHadExpenses() ? 'No expenses in ' + currentMonthLabel() : 'No expenses recorded yet') }}
         </h3>
         <p class="empty-banner-desc">
-          @if (hasEverHadExpenses()) {
+          @if (loadError()) {
+            {{ loadError() }}
+          } @else if (isSelectedGroupRemoved()) {
+            Browse past months up to your removal date in <strong>{{ selectedGroup()?.name }}</strong>.
+          } @else if (hasEverHadExpenses()) {
             No spending recorded for this month in <strong>{{ selectedGroup()?.name }}</strong>. Browse previous months or log a new expense.
           } @else {
             Add your first expense to <strong>{{ selectedGroup()?.name }}</strong> to start tracking group balances and spending trends.

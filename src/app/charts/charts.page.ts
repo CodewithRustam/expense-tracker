@@ -50,6 +50,7 @@ export class ChartsPage implements OnInit, OnDestroy {
   currentMonth = signal<string>(this.getCurrentMonth());
   activeTab = signal<'categories' | 'topSpends'>('categories');
   isLoading = signal<boolean>(true);
+  loadError = signal<string | null>(null);
   renderChart = signal<boolean>(false);
   playHeaderAnim = signal<boolean>(false);
 
@@ -231,6 +232,7 @@ export class ChartsPage implements OnInit, OnDestroy {
       )
       .subscribe({
         next: (data) => {
+          this.loadError.set(null);
           this.trendData.set(data || {
             months: [],
             members: [],
@@ -245,7 +247,8 @@ export class ChartsPage implements OnInit, OnDestroy {
             this.cdr.markForCheck();
           }, 15);
         },
-        error: () => {
+        error: (err) => {
+          this.loadError.set(err?.error?.message || err?.message || 'Unable to load monthly analytics.');
           this.trendData.set({
             months: [],
             members: [],
@@ -316,6 +319,12 @@ export class ChartsPage implements OnInit, OnDestroy {
   }
 
   canNavigateNext(): boolean {
+    if (this.isSelectedGroupRemoved()) {
+      const cap = this.latestActiveMonthCode();
+      if (cap && this.currentMonth() >= cap) {
+        return false;
+      }
+    }
     const [year, month] = this.currentMonth().split('-').map(Number);
     const now = new Date();
     return year < now.getFullYear() || (year === now.getFullYear() && month < now.getMonth() + 1);
