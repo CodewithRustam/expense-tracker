@@ -9,7 +9,7 @@ import { Toastservice } from '../core/services/toastservice';
 import { GlobalModalComponent } from '../shared/modals/global-modal/global-modal.component';
 import { Haptics, ImpactStyle } from '@capacitor/haptics';
 import { GroupService } from '../core/services/group';
-import { Subscription, distinctUntilChanged, map } from 'rxjs';
+import { Subscription, distinctUntilChanged, map, merge } from 'rxjs';
 import { finalize } from 'rxjs/operators';
 import { SettlementDetail } from '../core/models/Settlement/SettlementDetail';
 import { AddMemberModalComponent } from '../shared/modals/add-member-modal/add-member-modal.component';
@@ -188,7 +188,10 @@ export class ExpensesPage implements OnInit, OnDestroy {
         this.loadInitialData();
       });
 
-    this.refreshSub = this.expenseService.refresh$.subscribe(() => {
+    this.refreshSub = merge(
+      this.expenseService.refresh$,
+      this.groupService.refresh$
+    ).subscribe(() => {
       this.loadMonthlyExpenses();
     });
   }
@@ -275,7 +278,7 @@ export class ExpensesPage implements OnInit, OnDestroy {
       ? new Date(data.selectedMonth).toLocaleString('default', { month: 'long', year: 'numeric' })
       : this.months()[this.months().length - 1] || '');
 
-    if (!this.selectedUser()) {
+    if (!this.selectedUser() || !newUsers.some((u: any) => u.memberId === this.selectedUser())) {
       const currentUserInRoom = newUsers.find((u: any) => u.memberId === this.currentUserId());
       this.selectedUser.set(currentUserInRoom ? currentUserInRoom.memberId : newUsers[0]?.memberId);
     }
