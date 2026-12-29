@@ -100,6 +100,14 @@
                 <ion-icon name="alert-circle"></ion-icon>
                 <span>{{ getFieldError('email') }}</span>
               </div>
+              <button
+                *ngIf="emailTypoSuggestion as suggestion"
+                type="button"
+                class="rev-email-typo-hint auth-typo-hint"
+                (click)="applyEmailSuggestion(suggestion)">
+                <ion-icon name="sparkles-outline"></ion-icon>
+                <span>Did you mean <strong>{{ suggestion }}</strong>? Tap to fix</span>
+              </button>
             </div>
 
             <!-- 3. PASSWORD FIELD -->

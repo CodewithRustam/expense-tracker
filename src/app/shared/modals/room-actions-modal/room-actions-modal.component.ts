@@ -161,6 +161,9 @@ export class RoomActionsModalComponent implements OnInit {
         next: (res) => {
           if (res?.success) {
             inv.status = 'Pending';
+            if (res?.data?.token) {
+              inv.token = res.data.token;
+            }
             this.toast.success(res.message || 'Invitation resent.');
           } else {
             this.toast.error(res?.message || 'Failed to resend invitation.');
@@ -185,10 +188,29 @@ export class RoomActionsModalComponent implements OnInit {
             this.toast.error(res?.message || 'Failed to revoke invitation.');
           }
         },
-        error: (err) => {
-          this.toast.error(err?.error?.message || err?.message || 'Failed to revoke invitation.');
-        }
-      });
+      error: (err) => {
+        this.toast.error(err?.error?.message || err?.message || 'Failed to revoke invitation.');
+      }
+    });
+  }
+
+  async copyInvitationLink(inv: any) {
+    if (!inv?.token) {
+      this.toast.error('Invite link unavailable. Click Resend to generate a fresh link.');
+      return;
+    }
+
+    const baseUrl = Capacitor.isNativePlatform()
+      ? 'https://splitx-exp.netlify.app'
+      : window.location.origin;
+    const inviteUrl = `${baseUrl}/join-room?token=${inv.token}`;
+
+    try {
+      await navigator.clipboard.writeText(inviteUrl);
+      this.toast.success('Invitation link copied to clipboard.');
+    } catch {
+      this.toast.error('Could not copy link automatically.');
+    }
   }
 
   exportReport(format: 'pdf' | 'csv') {

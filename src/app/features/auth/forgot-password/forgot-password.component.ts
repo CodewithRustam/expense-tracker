@@ -5,25 +5,9 @@ import { LoadingController, NavController, Platform } from '@ionic/angular';
 import { AuthService } from '../../../core/services/auth-service';
 import { Toastservice } from '../../../core/services/toastservice';
 import { StatusBarService } from '../../../core/services/status-bar.service';
+import { strictEmailValidator, suggestEmailTypo } from '../../../core/utils/email-validator.util';
 
-/**
- * Strict RFC 5322-compliant email validator
- */
-export function emailFormatValidator(control: AbstractControl): ValidationErrors | null {
-  const value = control.value || '';
-  if (!value) return null;
-
-  if (/\s/.test(value)) {
-    return { hasWhitespace: true };
-  }
-
-  const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
-  if (!emailRegex.test(value)) {
-    return { invalidEmail: true };
-  }
-
-  return null;
-}
+export { strictEmailValidator as emailFormatValidator };
 
 @Component({
   selector: 'app-forgot-password',
@@ -58,13 +42,21 @@ export class ForgotPasswordComponent implements OnInit, OnDestroy {
         '',
         [
           Validators.required,
-          Validators.email,
-          emailFormatValidator
+          strictEmailValidator
         ]
       ]
     });
     await this.platform.ready();
     await this.statusBarService.applyStatusBar();
+  }
+
+  get emailTypoSuggestion(): string | null {
+    return suggestEmailTypo(this.forgotForm?.get('email')?.value);
+  }
+
+  applyEmailSuggestion(suggested: string) {
+    this.forgotForm.get('email')?.setValue(suggested);
+    this.forgotForm.get('email')?.markAsDirty();
   }
 
   ngOnDestroy() {

@@ -46,8 +46,17 @@
         </div>
         <div class="rev-input-error" *ngIf="f['email'].invalid && f['email'].touched" style="padding: 0 16px 8px; text-align: left;">
           <span *ngIf="f['email'].errors?.['required']">Email is required.</span>
-          <span *ngIf="f['email'].errors?.['email'] || f['email'].errors?.['pattern']">Please enter a valid email format.</span>
+          <span *ngIf="f['email'].errors?.['hasWhitespace']">Email cannot contain spaces.</span>
+          <span *ngIf="f['email'].errors?.['invalidEmail'] || f['email'].errors?.['email'] || f['email'].errors?.['pattern']">Please enter a valid email address (e.g. name@gmail.com).</span>
         </div>
+        <button
+          *ngIf="emailTypoSuggestion as suggestion"
+          type="button"
+          class="rev-email-typo-hint"
+          (click)="applyEmailSuggestion(suggestion)">
+          <ion-icon name="sparkles-outline"></ion-icon>
+          <span>Did you mean <strong>{{ suggestion }}</strong>? Tap to fix</span>
+        </button>
       </div>
 
       <!-- Server Error -->

@@ -209,6 +209,15 @@
 
             <div *ngIf="inv.status === 'Pending' || inv.status === 'Expired'" style="display: flex; align-items: center; gap: 6px; flex-shrink: 0;">
               <button
+                *ngIf="inv.status === 'Pending' && inv.token"
+                type="button"
+                class="rev-copy-link-btn"
+                [disabled]="busyItemId === inv.id"
+                (click)="copyInvitationLink(inv)"
+                title="Copy invite link">
+                <ion-icon name="link-outline"></ion-icon>
+              </button>
+              <button
                 type="button"
                 class="rev-add-member-pill"
                 style="padding: 5px 10px; font-size: 11px;"

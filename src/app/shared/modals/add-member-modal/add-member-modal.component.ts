@@ -3,6 +3,7 @@ import { ModalController } from '@ionic/angular';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { GroupService, AddMemberPayload } from '../../../core/services/group';
 import { Toastservice } from '../../../core/services/toastservice';
+import { strictEmailValidator, suggestEmailTypo } from '../../../core/utils/email-validator.util';
 
 @Component({
   selector: 'app-add-member-modal',
@@ -35,15 +36,22 @@ export class AddMemberModalComponent implements OnInit {
       ]],
       email: ['', [
         Validators.required,
-        Validators.email,
-        // Optional: Stricter Regex for enterprise email validation
-        Validators.pattern('^[a-z0-9._%+-]+@[a-z0-9.-]+\\.[a-z]{2,4}$')
+        strictEmailValidator
       ]]
     });
   }
 
   // Easy getter for accessing form controls in the HTML template
   get f() { return this.memberForm.controls; }
+
+  get emailTypoSuggestion(): string | null {
+    return suggestEmailTypo(this.memberForm?.get('email')?.value);
+  }
+
+  applyEmailSuggestion(suggested: string) {
+    this.memberForm.get('email')?.setValue(suggested);
+    this.memberForm.get('email')?.markAsDirty();
+  }
 
   get isAddDisabled(): boolean {
     if (this.isSubmitting) return true;
@@ -72,7 +80,7 @@ export class AddMemberModalComponent implements OnInit {
     const payload: AddMemberPayload = {
       roomId: this.roomId,
       name: formValues.name.trim(),
-      email: formValues.email.trim()
+      email: formValues.email.trim().toLowerCase()
     };
 
     this.groupService.addMember(payload).subscribe({

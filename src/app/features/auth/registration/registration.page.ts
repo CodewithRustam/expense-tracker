@@ -5,6 +5,7 @@ import { AbstractControl, FormBuilder, FormGroup, ValidationErrors, Validators }
 import { AuthService } from '../../../core/services/auth-service';
 import { StatusBarService } from '../../../core/services/status-bar.service';
 import { GlobalModalComponent } from '../../../shared/modals/global-modal/global-modal.component';
+import { strictEmailValidator, suggestEmailTypo } from '../../../core/utils/email-validator.util';
 
 /**
  * Custom Validator: Validates username characters and structure
@@ -123,7 +124,7 @@ export class RegistrationPage implements OnInit {
         [
           Validators.required,
           Validators.maxLength(100),
-          Validators.pattern(/^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/)
+          strictEmailValidator
         ]
       ],
       password: [
@@ -156,6 +157,15 @@ export class RegistrationPage implements OnInit {
   // --- Form Controls Getter ---
   get f() {
     return this.registerForm.controls;
+  }
+
+  get emailTypoSuggestion(): string | null {
+    return suggestEmailTypo(this.registerForm?.get('email')?.value);
+  }
+
+  applyEmailSuggestion(suggested: string) {
+    this.registerForm.get('email')?.setValue(suggested);
+    this.registerForm.get('email')?.markAsDirty();
   }
 
   get passwordValue(): string {
@@ -255,7 +265,10 @@ export class RegistrationPage implements OnInit {
 
     if (fieldName === 'email') {
       if (control.hasError('required')) return 'Email address is required';
-      if (control.hasError('pattern') || control.hasError('email')) return 'Please enter a valid email (e.g. name@example.com)';
+      if (control.hasError('hasWhitespace')) return 'Email cannot contain spaces';
+      if (control.hasError('invalidEmail') || control.hasError('pattern') || control.hasError('email')) {
+        return 'Please enter a valid email (e.g. name@example.com)';
+      }
       if (control.hasError('maxlength')) return 'Email cannot exceed 100 characters';
     }
 

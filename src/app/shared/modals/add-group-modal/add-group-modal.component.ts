@@ -3,6 +3,7 @@ import { FormBuilder, FormGroup, FormArray, Validators } from '@angular/forms';
 import { ModalController } from '@ionic/angular';
 import { GroupService } from '../../../core/services/group';
 import { Toastservice } from '../../../core/services/toastservice';
+import { strictEmailValidator, suggestEmailTypo } from '../../../core/utils/email-validator.util';
 
 @Component({
   selector: 'app-add-group-modal',
@@ -55,8 +56,21 @@ export class AddGroupModalComponent implements OnInit {
     if (this.isAddMemberDisabled) return;
     this.members.push(this.fb.group({
       name: ['', [Validators.required, Validators.minLength(2), Validators.maxLength(50), Validators.pattern(/^[a-zA-Z\s]*$/)]],
-      email: ['', [Validators.required, Validators.email]] 
+      email: ['', [Validators.required, strictEmailValidator]]
     }));
+  }
+
+  getMemberEmailSuggestion(index: number): string | null {
+    const email = this.members.at(index)?.get('email')?.value;
+    return suggestEmailTypo(email);
+  }
+
+  applyMemberEmailSuggestion(index: number, suggested: string) {
+    const ctrl = this.members.at(index)?.get('email');
+    if (ctrl) {
+      ctrl.setValue(suggested);
+      ctrl.markAsDirty();
+    }
   }
 
   removeMember(index: number) {
@@ -82,7 +96,7 @@ export class AddGroupModalComponent implements OnInit {
       name: formValues.name.trim(),
       members: formValues.members.map((m: any) => ({
         name: m.name.trim(),
-        email: m.email?.trim() || null
+        email: m.email?.trim().toLowerCase() || null
       }))
     };
 
