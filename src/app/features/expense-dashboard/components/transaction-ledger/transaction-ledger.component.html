@@ -131,7 +131,7 @@
                     <div class="tx-content-row" [class.no-border]="last && !isExpanded(exp)" (click)="toggleExpenseDetails(exp, slidingItem, $event)">
 
                       <!-- Duotone Glowing Category Icon Box -->
-                      <div class="tx-item-icon-box" [ngClass]="getCategoryGradientClass(exp.category)">
+                      <div class="tx-item-icon-box" [ngClass]="exp.gradientClass || getCategoryGradientClass(exp.category)">
                         <i [class]="getCategoryIcon(exp.category, exp.iconName)"></i>
                       </div>
 
@@ -139,7 +139,7 @@
                       <div class="tx-left">
                         <span class="tx-title" [title]="exp.item">{{ exp.item }}</span>
                         <div class="tx-badges">
-                          <span class="category-badge" [ngClass]="getCategoryBadgeClass(exp.category)">
+                          <span class="category-badge" [ngClass]="exp.badgeClass || getCategoryBadgeClass(exp.category)">
                             {{ exp.category }}
                           </span>
 

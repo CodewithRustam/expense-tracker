@@ -9,12 +9,15 @@ import { Toastservice } from '../core/services/toastservice';
 import { GroupService } from '../core/services/group';
 import { finalize, take } from 'rxjs/operators';
 import { Haptics, ImpactStyle } from '@capacitor/haptics';
+import { checkMemberEligibilityOnDate, getTodayIstDateString } from '../core/utils/date.util';
 
 export interface RoomMemberSplit {
   memberId: number;
   name: string;
   joinedDate?: string;
   leftDate?: string;
+  joinedDateIst?: string;
+  leftDateIst?: string | null;
   isSelected: boolean;
   value: number; // exact amount, percentage %, or share count
   computedAmount: number;
@@ -40,13 +43,13 @@ export class AddExpenseModalComponent implements OnInit {
   newExpense = {
     item: '',
     amount: '',
-    date: new Date().toISOString(),
+    date: getTodayIstDateString(),
     roomId: 0
   };
 
   filteredGroups: Group[] = [];
   showDatePicker = false;
-  today = new Date().toISOString().split('T')[0];
+  today = getTodayIstDateString();
   isSubmitting = false;
   itemError = '';
   amountError = '';
@@ -167,11 +170,16 @@ export class AddExpenseModalComponent implements OnInit {
       next: (res: any) => {
         this.loadingMembers = false;
         if (res?.success && res?.data?.membersSummary) {
+          if (res.data.serverTodayIst) {
+            this.today = res.data.serverTodayIst;
+          }
           this.roomMembers = res.data.membersSummary.map((m: any) => ({
             memberId: m.memberId,
             name: m.memberName,
             joinedDate: m.joinedDate,
             leftDate: m.leftDate,
+            joinedDateIst: m.joinedDateIst,
+            leftDateIst: m.leftDateIst,
             isSelected: true,
             value: 0,
             computedAmount: 0
@@ -210,19 +218,9 @@ export class AddExpenseModalComponent implements OnInit {
     this.hapticFeedback(ImpactStyle.Light);
     this.isParsingAi = true;
 
-    const currentUserName = (this.authService.getUserName() || '').trim().toLowerCase();
-
     const payload = {
       text: prompt,
-      roomId: this.newExpense.roomId || undefined,
-      rooms: this.groups
-        .filter(g => !this.isRoomDisabled(g.roomId))
-        .map(g => ({ roomId: g.roomId, name: g.name })),
-      members: this.roomMembers.map(m => ({
-        memberId: m.memberId,
-        name: m.name,
-        isCurrentUser: !!currentUserName && m.name.toLowerCase() === currentUserName
-      }))
+      roomId: this.newExpense.roomId || undefined
     };
 
     this.expenseService.parseExpenseWithAi(payload)
@@ -317,38 +315,11 @@ export class AddExpenseModalComponent implements OnInit {
   }
 
   isMemberEligible(member: RoomMemberSplit): boolean {
-    if (!this.newExpense.date) return true;
-    const expDate = new Date(this.newExpense.date);
-    expDate.setHours(23, 59, 59, 999);
-
-    if (member.joinedDate) {
-      const joinDate = new Date(member.joinedDate);
-      if (joinDate > expDate) return false;
-    }
-
-    if (member.leftDate) {
-      const leftDate = new Date(member.leftDate);
-      leftDate.setHours(0, 0, 0, 0);
-      const expDateStart = new Date(this.newExpense.date);
-      expDateStart.setHours(0, 0, 0, 0);
-      if (leftDate < expDateStart) return false;
-    }
-
-    return true;
+    return checkMemberEligibilityOnDate(member, this.newExpense.date).eligible;
   }
 
   getMemberStatusReason(member: RoomMemberSplit): string {
-    if (!this.isMemberEligible(member)) {
-      if (member.leftDate) {
-        const leftDate = new Date(member.leftDate);
-        const expDate = new Date(this.newExpense.date);
-        leftDate.setHours(0, 0, 0, 0);
-        expDate.setHours(0, 0, 0, 0);
-        if (leftDate < expDate) return 'Left Group';
-      }
-      return 'Joined Later';
-    }
-    return 'Excluded';
+    return checkMemberEligibilityOnDate(member, this.newExpense.date).reason || 'Excluded';
   }
 
   syncMembersWithExpenseDate() {

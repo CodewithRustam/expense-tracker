@@ -60,13 +60,23 @@ export class ExpensesPage implements OnInit, OnDestroy {
   public screen = inject(ScreenService);
 
   // Signal State
-  months = signal<string[]>([]);
+  monthOptions = signal<{ code: string; label: string }[]>([]);
+  months = computed(() => this.monthOptions().map(m => m.code));
   users = signal<any[]>([]);
-  selectedMonth = signal<string>('');
+  selectedMonthCode = signal<string>('');
+  selectedMonth = computed(() => {
+    const code = this.selectedMonthCode();
+    if (!code) return '';
+    return this.monthOptions().find(m => m.code === code)?.label || this.formatMonthCode(code);
+  });
   selectedUser = signal<number | undefined>(undefined);
   roomId = signal<number | undefined>(undefined);
   roomName = signal<string>('');
   createdById = signal<string>('');
+  serverIsRoomCreator = signal<boolean | null>(null);
+  serverIsCurrentUserRemoved = signal<boolean | null>(null);
+  serverCurrentMemberId = signal<number | null>(null);
+  serverTotalMonthlyExpense = signal<number | null>(null);
   isLoading = signal<boolean>(true);
   isLoadingExpenses = signal<boolean>(false);
   groups = signal<{ roomId: number | undefined; name: string }[]>([]);
@@ -79,16 +89,18 @@ export class ExpensesPage implements OnInit, OnDestroy {
 
   // Computed Values
   isNextMonthDisabled = computed(() => {
-    const currentIndex = this.months().indexOf(this.selectedMonth());
-    return currentIndex === 0 || this.months().length === 0;
+    const currentIndex = this.months().indexOf(this.selectedMonthCode());
+    return currentIndex <= 0 || this.months().length === 0;
   });
 
   isPrevMonthDisabled = computed(() => {
-    const currentIndex = this.months().indexOf(this.selectedMonth());
-    return currentIndex === this.months().length - 1 || this.months().length === 0;
+    const currentIndex = this.months().indexOf(this.selectedMonthCode());
+    return currentIndex === -1 || currentIndex === this.months().length - 1 || this.months().length === 0;
   });
 
   totalAllTime = computed(() => {
+    const serverTotal = this.serverTotalMonthlyExpense();
+    if (serverTotal !== null && serverTotal !== undefined) return serverTotal;
     return this.users().reduce((sum, user) => sum + (user.totalMemberExpense || 0), 0);
   });
 
@@ -114,13 +126,17 @@ export class ExpensesPage implements OnInit, OnDestroy {
   });
 
   isRoomCreator = computed(() => {
+    const serverCreator = this.serverIsRoomCreator();
+    if (serverCreator !== null) return serverCreator;
     return this.currentUserId() === this.createdById();
   });
 
   isCurrentUserRemoved = computed(() => {
+    const serverRemoved = this.serverIsCurrentUserRemoved();
+    if (serverRemoved !== null) return serverRemoved;
     const rid = this.roomId();
     const matching = this.groupService.groups().find(g => g.roomId === rid);
-    if (matching?.status?.toLowerCase() === 'removed') return true;
+    if (matching && this.groupService.isRoomDisabled(matching)) return true;
     return this.users().some(u => u.isSettleShow && !!u.leftDate);
   });
 
@@ -253,17 +269,33 @@ export class ExpensesPage implements OnInit, OnDestroy {
     });
   }
 
+  private formatMonthCode(code: string): string {
+    const match = code?.match(/^(\d{4})-(\d{2})$/);
+    if (!match) return code;
+    const year = Number(match[1]);
+    const monthNum = Number(match[2]);
+    return new Date(year, monthNum - 1, 1).toLocaleString('default', { month: 'long', year: 'numeric' });
+  }
+
   populateExpenses(data: any) {
     if (data.roomName) this.roomName.set(data.roomName);
     if (data.createdByUserId) {
       this.createdById.set(data.createdByUserId);
     }
+    this.serverIsRoomCreator.set(typeof data.isRoomCreator === 'boolean' ? data.isRoomCreator : null);
+    this.serverIsCurrentUserRemoved.set(typeof data.isCurrentUserRemoved === 'boolean' ? data.isCurrentUserRemoved : null);
+    this.serverCurrentMemberId.set(typeof data.currentMemberId === 'number' ? data.currentMemberId : null);
+    this.serverTotalMonthlyExpense.set(typeof data.totalMonthlyExpense === 'number' ? data.totalMonthlyExpense : null);
 
-    if (data.availableMonths?.length) {
-      this.months.set(data.availableMonths.map((month: string) => {
-        const [year, monthNum] = month.split('-');
-        return new Date(Number(year), Number(monthNum) - 1).toLocaleString('default', { month: 'long', year: 'numeric' });
-      }));
+    if (Array.isArray(data.availableMonthOptions) && data.availableMonthOptions.length > 0) {
+      this.monthOptions.set(data.availableMonthOptions);
+    } else if (data.availableMonths?.length) {
+      this.monthOptions.set(
+        data.availableMonths.map((code: string) => ({
+          code,
+          label: this.formatMonthCode(code)
+        }))
+      );
     }
 
     this.groups.set([{ roomId: this.roomId(), name: this.roomName() || 'Unnamed Group' }]);
@@ -274,12 +306,15 @@ export class ExpensesPage implements OnInit, OnDestroy {
     }));
     this.users.set(newUsers);
 
-    this.selectedMonth.set(data.selectedMonth
-      ? new Date(data.selectedMonth).toLocaleString('default', { month: 'long', year: 'numeric' })
-      : this.months()[this.months().length - 1] || '');
+    const options = this.monthOptions();
+    const resolvedCode = data.selectedMonth || options[options.length - 1]?.code || '';
+    this.selectedMonthCode.set(resolvedCode);
 
+    const activeMemberId = this.serverCurrentMemberId();
     if (!this.selectedUser() || !newUsers.some((u: any) => u.memberId === this.selectedUser())) {
-      const currentUserInRoom = newUsers.find((u: any) => u.memberId === this.currentUserId());
+      const currentUserInRoom = activeMemberId
+        ? newUsers.find((u: any) => u.memberId === activeMemberId)
+        : newUsers.find((u: any) => u.isSettleShow);
       this.selectedUser.set(currentUserInRoom ? currentUserInRoom.memberId : newUsers[0]?.memberId);
     }
 
@@ -295,14 +330,10 @@ export class ExpensesPage implements OnInit, OnDestroy {
 
   loadMonthlyExpenses() {
     const currentRoomId = this.roomId();
-    const currentSelectedMonth = this.selectedMonth();
-    if (!currentRoomId || !currentSelectedMonth) return;
+    const formattedMonth = this.selectedMonthCode();
+    if (!currentRoomId || !formattedMonth) return;
 
     this.isLoadingExpenses.set(true);
-
-    const [monthName, year] = currentSelectedMonth.split(' ');
-    const monthIndex = new Date(`${monthName} 1, ${year}`).getMonth() + 1;
-    const formattedMonth = `${year}-${monthIndex.toString().padStart(2, '0')}`;
 
     this.expenseService.getExpenses(currentRoomId, formattedMonth).subscribe({
       next: (response: any) => {
@@ -338,17 +369,19 @@ export class ExpensesPage implements OnInit, OnDestroy {
   }
 
   previousMonth() {
-    const currentIndex = this.months().indexOf(this.selectedMonth());
-    if (currentIndex < this.months().length - 1) {
-      this.selectedMonth.set(this.months()[currentIndex + 1]);
+    const options = this.monthOptions();
+    const currentIndex = options.findIndex(m => m.code === this.selectedMonthCode());
+    if (currentIndex >= 0 && currentIndex < options.length - 1) {
+      this.selectedMonthCode.set(options[currentIndex + 1].code);
       this.loadMonthlyExpenses();
     }
   }
 
   nextMonth() {
-    const currentIndex = this.months().indexOf(this.selectedMonth());
+    const options = this.monthOptions();
+    const currentIndex = options.findIndex(m => m.code === this.selectedMonthCode());
     if (currentIndex > 0) {
-      this.selectedMonth.set(this.months()[currentIndex - 1]);
+      this.selectedMonthCode.set(options[currentIndex - 1].code);
       this.loadMonthlyExpenses();
     }
   }
@@ -405,15 +438,7 @@ export class ExpensesPage implements OnInit, OnDestroy {
   }
 
   private getFormattedMonth(): string | undefined {
-    const currentMonth = this.selectedMonth();
-    if (!currentMonth) return undefined;
-
-    const [monthName, year] = currentMonth.split(' ');
-    const tempDate = new Date(`${monthName} 1, ${year}`);
-    if (isNaN(tempDate.getTime())) return undefined;
-
-    const monthIndex = tempDate.getMonth() + 1;
-    return `${year}-${monthIndex.toString().padStart(2, '0')}`;
+    return this.selectedMonthCode() || undefined;
   }
 
   async openSettleModal(user: any) {
@@ -514,13 +539,9 @@ export class ExpensesPage implements OnInit, OnDestroy {
   }
 
   loadSettlementsForUser(memberId: number) {
-    const currentSelectedMonth = this.selectedMonth();
+    const formattedMonth = this.selectedMonthCode();
     const currentRoomId = this.roomId();
-    if (!currentSelectedMonth || !currentRoomId) return;
-
-    const [monthName, year] = currentSelectedMonth.split(' ');
-    const monthIndex = new Date(`${monthName} 1, ${year}`).getMonth() + 1;
-    const formattedMonth = `${year}-${monthIndex.toString().padStart(2, '0')}`;
+    if (!formattedMonth || !currentRoomId) return;
 
     this.settlementLoadingByUser.update(state => ({ ...state, [memberId]: true }));
 
@@ -567,8 +588,10 @@ export class ExpensesPage implements OnInit, OnDestroy {
     const currentRoomId = this.roomId();
     if (!currentRoomId) return;
 
-    // Optional: filter out the current user if they shouldn't remove themselves
-    const otherUsers = this.users().filter(u => u.memberId !== this.currentUserId());
+    const activeMemberId = this.serverCurrentMemberId();
+    const otherUsers = this.users().filter(u =>
+      activeMemberId ? u.memberId !== activeMemberId : !u.isSettleShow
+    );
 
     const modal = await this.modalCtrl.create({
       component: RemoveMemberModalComponent,

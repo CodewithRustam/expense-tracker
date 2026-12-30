@@ -195,15 +195,13 @@ export class RoomActionsModalComponent implements OnInit {
   }
 
   async copyInvitationLink(inv: any) {
-    if (!inv?.token) {
+    const inviteUrl = inv?.inviteUrl
+      || (inv?.token ? `${window.location.origin}/join-room?token=${inv.token}` : null);
+
+    if (!inviteUrl) {
       this.toast.error('Invite link unavailable. Click Resend to generate a fresh link.');
       return;
     }
-
-    const baseUrl = Capacitor.isNativePlatform()
-      ? 'https://splitx-exp.netlify.app'
-      : window.location.origin;
-    const inviteUrl = `${baseUrl}/join-room?token=${inv.token}`;
 
     try {
       await navigator.clipboard.writeText(inviteUrl);

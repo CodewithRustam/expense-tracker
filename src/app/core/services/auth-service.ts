@@ -269,6 +269,14 @@ export class AuthService {
     const options = password ? { body: { password } } : undefined;
     return this.apiService.delete<ApiResponse>('account', options);
   }
+
+  submitSupportFeedback(category: string, message: string, appVersion?: string): Observable<ApiResponse> {
+    return this.apiService.post<ApiResponse>('account/support-feedback', {
+      category,
+      message,
+      appVersion
+    });
+  }
   // Logout
   async logout(skipRemoteUnregister: boolean = false): Promise<void> {
     const userId = this.getUserId();

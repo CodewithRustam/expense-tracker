@@ -5,12 +5,15 @@ import { Toastservice } from 'src/app/core/services/toastservice';
 import { finalize, take } from 'rxjs/operators';
 import { ApiExpense, SplitType, ExpenseSplit } from 'src/app/core/models/Expense/ApiExpense';
 import { Haptics, ImpactStyle } from '@capacitor/haptics';
+import { checkMemberEligibilityOnDate, getTodayIstDateString } from 'src/app/core/utils/date.util';
 
 export interface RoomMemberSplit {
   memberId: number;
   name: string;
   joinedDate?: string;
   leftDate?: string;
+  joinedDateIst?: string;
+  leftDateIst?: string | null;
   isSelected: boolean;
   value: number;
   computedAmount: number;
@@ -45,7 +48,7 @@ export class EditExpenseModal implements OnInit {
   SplitType = SplitType;
 
   showDatePicker: boolean = false;
-  today: string = new Date().toISOString().split('T')[0];
+  today: string = getTodayIstDateString();
   originalExpense!: Expense;
   hasChanges: boolean = false;
   isSubmitting: boolean = false;
@@ -139,11 +142,17 @@ export class EditExpenseModal implements OnInit {
               name: m.memberName,
               joinedDate: m.joinedDate,
               leftDate: m.leftDate,
+              joinedDateIst: m.joinedDateIst,
+              leftDateIst: m.leftDateIst,
               isSelected: existingSplits.length === 0 ? true : !!match,
               value: val,
               computedAmount: match ? match.owedAmount : 0
             };
           });
+
+          if (res.data.serverTodayIst) {
+            this.today = res.data.serverTodayIst;
+          }
 
           this.syncMembersWithExpenseDate();
           if (existingSplits.length === 0) {
@@ -161,39 +170,12 @@ export class EditExpenseModal implements OnInit {
 
   isMemberEligible(member: RoomMemberSplit): boolean {
     const expenseDateStr = this.expense?.originalDate || this.expense?.date;
-    if (!expenseDateStr) return true;
-    const expDate = new Date(expenseDateStr);
-    expDate.setHours(23, 59, 59, 999);
-
-    if (member.joinedDate) {
-      const joinDate = new Date(member.joinedDate);
-      if (joinDate > expDate) return false;
-    }
-
-    if (member.leftDate) {
-      const leftDate = new Date(member.leftDate);
-      leftDate.setHours(0, 0, 0, 0);
-      const expDateStart = new Date(expenseDateStr);
-      expDateStart.setHours(0, 0, 0, 0);
-      if (leftDate < expDateStart) return false;
-    }
-
-    return true;
+    return checkMemberEligibilityOnDate(member, expenseDateStr).eligible;
   }
 
   getMemberStatusReason(member: RoomMemberSplit): string {
-    if (!this.isMemberEligible(member)) {
-      const expenseDateStr = this.expense?.originalDate || this.expense?.date;
-      if (member.leftDate && expenseDateStr) {
-        const leftDate = new Date(member.leftDate);
-        const expDate = new Date(expenseDateStr);
-        leftDate.setHours(0, 0, 0, 0);
-        expDate.setHours(0, 0, 0, 0);
-        if (leftDate < expDate) return 'Left Group';
-      }
-      return 'Joined Later';
-    }
-    return 'Excluded';
+    const expenseDateStr = this.expense?.originalDate || this.expense?.date;
+    return checkMemberEligibilityOnDate(member, expenseDateStr).reason || 'Excluded';
   }
 
   syncMembersWithExpenseDate() {

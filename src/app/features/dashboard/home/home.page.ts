@@ -62,10 +62,7 @@ export class HomePage implements OnInit, OnDestroy {
   public pendingInvitations = signal<any[]>([]);
   public selectedRoomId = signal<number | null>(null);
   public activeGroups = computed(() =>
-    this.groupService.groups().filter(g => {
-      const s = (g.status || '').toLowerCase();
-      return s !== 'removed' && s !== 'deleted' && s !== 'disabled' && s !== 'left';
-    })
+    this.groupService.groups().filter(g => !this.groupService.isRoomDisabled(g))
   );
   public selectedGroup = computed<Group | null>(() => {
     const groups = this.groupService.groups();

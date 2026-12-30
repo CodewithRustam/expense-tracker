@@ -120,31 +120,22 @@ export class HelpSupportModalComponent implements OnInit {
 
     this.isSubmitting = true;
 
-    const payload = {
-      _replyto: this.userEmail || this.supportEmail,
-      _subject: `[SplitX App Feedback] ${this.feedbackCategory.toUpperCase()}`,
-      category: this.feedbackCategory,
-      message: this.feedbackText,
-      userName: this.userName,
-      userEmail: this.userEmail || 'Not Provided',
-      appVersion: 'v1.0.1',
-      timestamp: new Date().toLocaleString()
-    };
-
-    const headers = new HttpHeaders({
-      'Accept': 'application/json'
-    });
-
-    const formspreeUrl = `https://formspree.io/${this.supportEmail}`;
-
-    this.http.post(formspreeUrl, payload, { headers }).subscribe({
-      next: () => {
+    this.authService.submitSupportFeedback(
+      this.feedbackCategory,
+      this.feedbackText.trim(),
+      'v1.0.1'
+    ).subscribe({
+      next: (res) => {
         this.isSubmitting = false;
-        this.feedbackText = '';
-        this.toastService.success(`Thank you! Your feedback has been sent to ${this.supportEmail}.`);
+        if (res?.success) {
+          this.feedbackText = '';
+          this.toastService.success(res.message || 'Thank you! Your feedback has been sent to support.');
+        } else {
+          this.toastService.error(res?.message || 'Could not send feedback. Please try again.');
+        }
       },
       error: (err) => {
-        console.warn('Formspree direct post fallback, opening mail client:', err);
+        console.warn('Backend feedback post failed, opening mail client:', err);
         this.isSubmitting = false;
 
         const subject = encodeURIComponent(`[SplitX Feedback] ${this.feedbackCategory.toUpperCase()}`);

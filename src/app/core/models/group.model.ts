@@ -10,5 +10,9 @@ export interface Group {
   memberNames: string;
   iconName: string;
   status: string;
-  month : string;
+  month: string;
+  latestActiveMonthCode?: string | null;
+  isDisabled?: boolean;
+  canAddExpense?: boolean;
+  isPreferred?: boolean;
 }

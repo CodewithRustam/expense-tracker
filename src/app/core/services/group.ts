@@ -66,6 +66,8 @@ export class GroupService {
   }
 
   public isRoomDisabled(group: Group): boolean {
+    if (typeof group?.isDisabled === 'boolean') return group.isDisabled;
+    if (typeof group?.canAddExpense === 'boolean') return !group.canAddExpense;
     const status = (group?.status || '').toLowerCase();
     return status === 'disabled' || status === 'deleted' || status === 'removed' || status === 'left' || status === 'inactive';
   }
@@ -77,7 +79,13 @@ export class GroupService {
   }
 
   public sortGroupsByRecency(groups: Group[], activeOnly = false): Group[] {
+    if (!groups || groups.length === 0) return [];
+    const hasServerOrder = groups.some(g => typeof g.isPreferred === 'boolean' || typeof g.canAddExpense === 'boolean');
     const source = activeOnly ? groups.filter(g => !this.isRoomDisabled(g)) : [...groups];
+    if (hasServerOrder) {
+      return [...source];
+    }
+
     return [...source].sort((a, b) => {
       const aDisabled = this.isRoomDisabled(a) ? 1 : 0;
       const bDisabled = this.isRoomDisabled(b) ? 1 : 0;
@@ -94,6 +102,9 @@ export class GroupService {
 
   public getPreferredGroup(groups: Group[], fallbackName?: string): Group | null {
     if (!groups || groups.length === 0) return null;
+    const serverPreferred = groups.find(g => g.isPreferred && !this.isRoomDisabled(g));
+    if (serverPreferred) return serverPreferred;
+
     const active = this.sortGroupsByRecency(groups, true);
     const pool = active.length > 0 ? active : this.sortGroupsByRecency(groups, false);
     const top = pool[0];

@@ -16,6 +16,7 @@ import {
   getSingleSeriesBarOptions
 } from '../core/utils/chart.config';
 import { AddExpenseModalComponent } from '../add-expense/add-expense.component';
+import { getCurrentIstMonthCode } from '../core/utils/date.util';
 
 @Component({
   selector: 'app-charts',
@@ -56,16 +57,20 @@ export class ChartsPage implements OnInit, OnDestroy {
 
   currentMonthLabel = computed(() => this.formatMonthLabel(this.currentMonth()));
   hasData = computed(() =>
-    this.trendData().members?.some(m => (m.monthlyExpenses[0] || 0) > 0) ||
-    this.trendData().categoryExpenses?.some(c => (c.monthlyTotals[0] || 0) > 0)
+    this.trendData().hasData ??
+    (this.trendData().members?.some(m => (m.monthlyExpenses[0] || 0) > 0) ||
+      this.trendData().categoryExpenses?.some(c => (c.monthlyTotals[0] || 0) > 0))
   );
   hasEverHadExpenses = computed(() =>
     !!this.latestActiveMonthCode() || (this.selectedGroup()?.totalAmount || 0) > 0
   );
   isSelectedGroupRemoved = computed(() =>
-    (this.selectedGroup()?.status || '').toLowerCase() === 'removed'
+    this.trendData().isRemovedMember ??
+    ((this.selectedGroup()?.status || '').toLowerCase() === 'removed')
   );
   latestActiveMonthCode = computed<string | null>(() =>
+    this.trendData().latestActiveMonthCode ??
+    this.selectedGroup()?.latestActiveMonthCode ??
     this.resolveGroupMonthCode(this.selectedGroup()?.month)
   );
   canJumpToLatestActiveMonth = computed(() => {
@@ -73,23 +78,41 @@ export class ChartsPage implements OnInit, OnDestroy {
     return !!code && code !== this.currentMonth();
   });
   latestActiveMonthLabel = computed(() => {
+    const label = this.trendData().latestActiveMonthLabel;
+    if (label) return label;
     const code = this.latestActiveMonthCode();
     return code ? this.formatMonthLabel(code) : '';
   });
 
   monthlyTotal = computed(() =>
+    this.trendData().monthlyTotal ??
     this.trendData().members.reduce((total, member) => total + (member.monthlyExpenses[0] || 0), 0)
   );
 
   topCategory = computed(() => {
-    const cats = [...(this.trendData().categoryExpenses || [])];
+    const t = this.trendData();
+    if (t.topCategoryName) {
+      return {
+        categoryName: t.topCategoryName,
+        monthlyTotals: [t.topCategoryAmount || 0],
+        iconName: t.topCategoryIcon || ''
+      };
+    }
+    const cats = [...(t.categoryExpenses || [])];
     if (cats.length === 0) return null;
     cats.sort((a, b) => (b.monthlyTotals[0] || 0) - (a.monthlyTotals[0] || 0));
     return cats[0];
   });
 
   topSpender = computed(() => {
-    const members = [...(this.trendData().members || [])];
+    const t = this.trendData();
+    if (t.topSpenderName) {
+      return {
+        name: t.topSpenderName,
+        monthlyExpenses: [t.topSpenderAmount || 0]
+      };
+    }
+    const members = [...(t.members || [])];
     if (members.length === 0) return null;
     members.sort((a, b) => (b.monthlyExpenses[0] || 0) - (a.monthlyExpenses[0] || 0));
     return members[0];
@@ -183,7 +206,7 @@ export class ChartsPage implements OnInit, OnDestroy {
 
           if (!this.hasUserSelectedMonth) {
             const targetGroup = sorted.find((g: any) => g.roomId === nextRoomId);
-            const activeMonth = this.resolveGroupMonthCode(targetGroup?.month);
+            const activeMonth = targetGroup?.latestActiveMonthCode || this.resolveGroupMonthCode(targetGroup?.month);
             if (activeMonth) {
               this.currentMonth.set(activeMonth);
             }
@@ -212,7 +235,7 @@ export class ChartsPage implements OnInit, OnDestroy {
     this.selectedRoomId.set(roomId);
     this.hasUserSelectedMonth = false;
     const nextGroup = this.groups().find((g: any) => g.roomId === roomId);
-    const activeMonth = this.resolveGroupMonthCode(nextGroup?.month);
+    const activeMonth = nextGroup?.latestActiveMonthCode || this.resolveGroupMonthCode(nextGroup?.month);
     this.currentMonth.set(activeMonth || this.getCurrentMonth());
     this.loadExpenseTrend();
   }
@@ -262,8 +285,7 @@ export class ChartsPage implements OnInit, OnDestroy {
   }
 
   private getCurrentMonth(): string {
-    const now = new Date();
-    return `${now.getFullYear()}-${(now.getMonth() + 1).toString().padStart(2, '0')}`;
+    return getCurrentIstMonthCode();
   }
 
   private resolveGroupMonthCode(rawMonth?: string | null): string | null {
@@ -325,9 +347,7 @@ export class ChartsPage implements OnInit, OnDestroy {
         return false;
       }
     }
-    const [year, month] = this.currentMonth().split('-').map(Number);
-    const now = new Date();
-    return year < now.getFullYear() || (year === now.getFullYear() && month < now.getMonth() + 1);
+    return this.currentMonth() < getCurrentIstMonthCode();
   }
 
   switchTab(value: 'categories' | 'topSpends') {

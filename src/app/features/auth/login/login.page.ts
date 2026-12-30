@@ -145,10 +145,7 @@ export class LoginPage implements OnInit, OnDestroy {
       password: [
         '',
         [
-          Validators.required,
-          Validators.minLength(6),
-          Validators.maxLength(32),
-          passwordComplexityValidator
+          Validators.required
         ]
       ]
     });

@@ -12,15 +12,10 @@ import { Injectable } from '@angular/core';
   providedIn: 'root'
 })
 export class CryptoService {
-
-  // App-level secret used as part of key derivation.
-  // This is NOT a standalone secret — it's combined with the device fingerprint.
-  private readonly APP_SECRET = '534547b7246ab0a42795d368685309340cf785c4169520b95263d2059120fe60';
-
   /**
    * Encrypt a plaintext string using AES-GCM.
-   * @param plaintext - The data to encrypt (e.g., a JWT token)
-   * @param deviceFingerprint - The device fingerprint to bind the encryption to
+   * @param plaintext - The data to encrypt (e.g., a cached local token)
+   * @param deviceFingerprint - The device fingerprint used to derive the local AES-GCM key
    * @returns A base64-encoded string containing the IV + ciphertext
    */
   async encrypt(plaintext: string, deviceFingerprint: string): Promise<string> {
@@ -74,13 +69,12 @@ export class CryptoService {
   }
 
   /**
-   * Derive an AES-GCM key from the app secret + device fingerprint using PBKDF2.
-   * This ensures the key is unique per device.
+   * Derive an AES-GCM key from the device fingerprint using PBKDF2 (local storage encryption only).
    */
   private async deriveKey(deviceFingerprint: string): Promise<CryptoKey> {
     const keyMaterial = await crypto.subtle.importKey(
       'raw',
-      new TextEncoder().encode(this.APP_SECRET + deviceFingerprint),
+      new TextEncoder().encode(deviceFingerprint),
       'PBKDF2',
       false,
       ['deriveKey']
