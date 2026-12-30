@@ -8,7 +8,7 @@ import { ParsedExpenseAiResponse } from '../core/models/Expense/AiModels';
 import { Toastservice } from '../core/services/toastservice';
 import { GroupService } from '../core/services/group';
 import { finalize, take } from 'rxjs/operators';
-import { Haptics, ImpactStyle } from '@capacitor/haptics';
+import { HapticService } from '../core/services/haptic.service';
 import { checkMemberEligibilityOnDate, getTodayIstDateString } from '../core/utils/date.util';
 
 export interface RoomMemberSplit {
@@ -79,16 +79,8 @@ export class AddExpenseModalComponent implements OnInit {
     'Dinner 600 split equally'
   ];
 
-  private async hapticFeedback(style: ImpactStyle = ImpactStyle.Light) {
-    try {
-      await Haptics.impact({ style });
-    } catch {
-      // Gracefully ignore in browsers without haptics
-    }
-  }
-
   openUnequalModal() {
-    this.hapticFeedback(ImpactStyle.Light);
+    void this.haptics.selection();
     this.selectedSplitType = SplitType.Exact;
     const totalAmount = Number(this.newExpense.amount?.toString().replace(/,/g, '')) || 0;
     const selected = this.roomMembers.filter(m => m.isSelected);
@@ -101,7 +93,7 @@ export class AddExpenseModalComponent implements OnInit {
   }
 
   closeUnequalModal() {
-    this.hapticFeedback(ImpactStyle.Light);
+    void this.haptics.softTap();
     this.showUnequalModal = false;
   }
 
@@ -123,7 +115,8 @@ export class AddExpenseModalComponent implements OnInit {
     private expenseService: ExpenseService,
     private authService: AuthService,
     private toast: Toastservice,
-    private groupService: GroupService
+    private groupService: GroupService,
+    private haptics: HapticService
   ) { }
 
   ngOnInit() {
@@ -151,7 +144,7 @@ export class AddExpenseModalComponent implements OnInit {
 
   selectRoom(g: Group) {
     if (this.isRoomDisabled(g.roomId)) return;
-    this.hapticFeedback(ImpactStyle.Light);
+    void this.haptics.selection();
     this.newExpense.roomId = g.roomId;
     this.loadRoomMembers(g.roomId);
     this.validateForm();
@@ -215,7 +208,7 @@ export class AddExpenseModalComponent implements OnInit {
       return;
     }
 
-    this.hapticFeedback(ImpactStyle.Light);
+    void this.haptics.softTap();
     this.isParsingAi = true;
 
     const payload = {
@@ -235,7 +228,7 @@ export class AddExpenseModalComponent implements OnInit {
             return;
           }
           this.applyParsedExpense(res.data);
-          this.hapticFeedback(ImpactStyle.Medium);
+          void this.haptics.success();
         },
         error: (err) => {
           this.toast.error(err?.message || 'AI quick-fill unavailable right now.');
@@ -336,7 +329,7 @@ export class AddExpenseModalComponent implements OnInit {
   }
 
   setSplitType(type: SplitType) {
-    this.hapticFeedback(ImpactStyle.Light);
+    void this.haptics.selection();
     this.selectedSplitType = type;
     this.setDefaultSplitValues();
     this.recalculateSplits();
@@ -348,7 +341,7 @@ export class AddExpenseModalComponent implements OnInit {
       this.toast.error(`${member.name} was not in the group on this date (${reason})`);
       return;
     }
-    this.hapticFeedback(ImpactStyle.Light);
+    void this.haptics.selection();
     member.isSelected = !member.isSelected;
     if (!member.isSelected) {
       member.value = 0;
@@ -509,11 +502,14 @@ export class AddExpenseModalComponent implements OnInit {
 
 
   dismiss(data?: any) {
+    if (!data) {
+      void this.haptics.softTap();
+    }
     this.modalCtrl.dismiss(data);
   }
 
   async addExpense() {
-    this.hapticFeedback(ImpactStyle.Medium);
+    void this.haptics.medium();
 
     if (this.isSubmitting) return;
 

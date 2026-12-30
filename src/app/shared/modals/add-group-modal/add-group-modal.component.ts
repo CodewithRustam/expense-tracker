@@ -3,6 +3,7 @@ import { FormBuilder, FormGroup, FormArray, Validators } from '@angular/forms';
 import { ModalController } from '@ionic/angular';
 import { GroupService } from '../../../core/services/group';
 import { Toastservice } from '../../../core/services/toastservice';
+import { HapticService } from '../../../core/services/haptic.service';
 import { strictEmailValidator, suggestEmailTypo } from '../../../core/utils/email-validator.util';
 
 @Component({
@@ -19,7 +20,8 @@ export class AddGroupModalComponent implements OnInit {
     private modalCtrl: ModalController,
     private fb: FormBuilder,
     private groupService: GroupService,
-    private toastService: Toastservice
+    private toastService: Toastservice,
+    private haptics: HapticService
   ) { }
 
   ngOnInit() {
@@ -54,6 +56,7 @@ export class AddGroupModalComponent implements OnInit {
 
   addMember() {
     if (this.isAddMemberDisabled) return;
+    void this.haptics.softTap();
     this.members.push(this.fb.group({
       name: ['', [Validators.required, Validators.minLength(2), Validators.maxLength(50), Validators.pattern(/^[a-zA-Z\s]*$/)]],
       email: ['', [Validators.required, strictEmailValidator]]
@@ -66,6 +69,7 @@ export class AddGroupModalComponent implements OnInit {
   }
 
   applyMemberEmailSuggestion(index: number, suggested: string) {
+    void this.haptics.selection();
     const ctrl = this.members.at(index)?.get('email');
     if (ctrl) {
       ctrl.setValue(suggested);
@@ -74,10 +78,12 @@ export class AddGroupModalComponent implements OnInit {
   }
 
   removeMember(index: number) {
+    void this.haptics.softTap();
     this.members.removeAt(index);
   }
 
   dismiss() {
+    void this.haptics.softTap();
     this.modalCtrl.dismiss();
   }
 
@@ -89,6 +95,7 @@ export class AddGroupModalComponent implements OnInit {
       return;
     }
 
+    void this.haptics.medium();
     this.isSubmitting = true;
 
     const formValues = this.groupForm.value;
@@ -104,6 +111,7 @@ export class AddGroupModalComponent implements OnInit {
       next: async (res) => {
         this.isSubmitting = false;
         if (res.success || res.roomId) {
+          void this.haptics.success();
           this.toastService.success('Group created successfully!');
           this.modalCtrl.dismiss({ added: true });
         } else {

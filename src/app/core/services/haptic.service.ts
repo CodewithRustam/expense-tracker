@@ -1,6 +1,6 @@
 import { Injectable, signal } from '@angular/core';
 import { Capacitor } from '@capacitor/core';
-import { Haptics, ImpactStyle } from '@capacitor/haptics';
+import { Haptics, ImpactStyle, NotificationType } from '@capacitor/haptics';
 
 const HAPTICS_STORAGE_KEY = 'splitx_haptics_enabled';
 
@@ -46,5 +46,14 @@ export class HapticService {
     try {
       await Haptics.impact({ style: ImpactStyle.Medium });
     } catch {}
+  }
+
+  public async success(): Promise<void> {
+    if (!this.isNative || !this.enabled()) return;
+    try {
+      await Haptics.notification({ type: NotificationType.Success });
+    } catch {
+      await this.medium();
+    }
   }
 }

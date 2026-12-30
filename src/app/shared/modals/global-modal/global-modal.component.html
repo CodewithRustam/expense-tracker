@@ -1,20 +1,19 @@
 <div class="modal-glass-card" [class.is-danger]="danger">
-
   <div class="modal-icon-wrapper">
     <div class="modal-icon">
-      <i class="fa-solid" [class.fa-triangle-exclamation]="danger" [class.fa-circle-question]="!danger"></i>
+      <ion-icon [name]="icon || (danger ? 'warning-outline' : 'help-circle-outline')"></ion-icon>
     </div>
   </div>
 
+  <h3 class="sx-confirm-title" *ngIf="title">{{ title }}</h3>
   <p class="modal-message" [innerHTML]="message"></p>
 
   <div class="modal-buttons">
-    <button class="btn-cancel" (click)="dismiss(false)">
+    <button type="button" class="btn-cancel sx-pressable" (click)="dismiss(false)">
       {{ cancelText }}
     </button>
-    <button class="btn-confirm" (click)="dismiss(true)">
+    <button type="button" class="btn-confirm sx-pressable" (click)="dismiss(true)">
       {{ confirmText }}
     </button>
   </div>
-
 </div>

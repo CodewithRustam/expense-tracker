@@ -4,7 +4,7 @@ import { ExpenseService } from 'src/app/core/services/expense';
 import { Toastservice } from 'src/app/core/services/toastservice';
 import { finalize, take } from 'rxjs/operators';
 import { ApiExpense, SplitType, ExpenseSplit } from 'src/app/core/models/Expense/ApiExpense';
-import { Haptics, ImpactStyle } from '@capacitor/haptics';
+import { HapticService } from 'src/app/core/services/haptic.service';
 import { checkMemberEligibilityOnDate, getTodayIstDateString } from 'src/app/core/utils/date.util';
 
 export interface RoomMemberSplit {
@@ -64,16 +64,8 @@ export class EditExpenseModal implements OnInit {
   showUnequalModal: boolean = false;
   private originalSplitsHash: string = '';
 
-  private async hapticFeedback(style: ImpactStyle = ImpactStyle.Light) {
-    try {
-      await Haptics.impact({ style });
-    } catch {
-      // Gracefully ignore in browsers without haptics
-    }
-  }
-
   openUnequalModal() {
-    this.hapticFeedback(ImpactStyle.Light);
+    void this.haptics.selection();
     this.selectedSplitType = SplitType.Exact;
     const totalAmount = Number(this.expense?.amount?.toString().replace(/,/g, '')) || 0;
     const selected = this.roomMembers.filter(m => m.isSelected);
@@ -86,7 +78,7 @@ export class EditExpenseModal implements OnInit {
   }
 
   closeUnequalModal() {
-    this.hapticFeedback(ImpactStyle.Light);
+    void this.haptics.softTap();
     this.showUnequalModal = false;
   }
 
@@ -104,7 +96,8 @@ export class EditExpenseModal implements OnInit {
   constructor(
     private modalCtrl: ModalController,
     private toast: Toastservice,
-    private expenseService: ExpenseService
+    private expenseService: ExpenseService,
+    private haptics: HapticService
   ) { }
 
   ngOnInit() {
@@ -192,7 +185,7 @@ export class EditExpenseModal implements OnInit {
   }
 
   setSplitType(type: SplitType) {
-    this.hapticFeedback(ImpactStyle.Light);
+    void this.haptics.selection();
     this.selectedSplitType = type;
     this.setDefaultSplitValues();
     this.recalculateSplits();
@@ -204,7 +197,7 @@ export class EditExpenseModal implements OnInit {
       this.toast.error(`${member.name} was not in the group on this date (${reason})`);
       return;
     }
-    this.hapticFeedback(ImpactStyle.Light);
+    void this.haptics.selection();
     member.isSelected = !member.isSelected;
     if (!member.isSelected) {
       member.value = 0;
@@ -392,6 +385,9 @@ export class EditExpenseModal implements OnInit {
   }
 
   dismiss(data?: any) {
+    if (!data) {
+      void this.haptics.softTap();
+    }
     this.modalCtrl.dismiss(data);
   }
 
@@ -434,7 +430,7 @@ export class EditExpenseModal implements OnInit {
   // --- API Action ---
 
   async saveExpense() {
-    this.hapticFeedback(ImpactStyle.Medium);
+    void this.haptics.medium();
     if (!this.hasChanges || !this.isSplitValid) {
       if (!this.isSplitValid) {
         this.toast.error(this.splitStatusMessage || 'Please fix split inputs before saving');

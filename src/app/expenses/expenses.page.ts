@@ -598,10 +598,10 @@ export class ExpensesPage implements OnInit, OnDestroy {
       component: RemoveMemberModalComponent,
       componentProps: {
         roomId: currentRoomId,
+        roomName: this.roomName(),
         users: otherUsers
       },
-      breakpoints: [0, 0.5, 0.75, 1],
-      initialBreakpoint: 0.5,
+      cssClass: 'dynamic-height-modal'
     });
 
     await modal.present();

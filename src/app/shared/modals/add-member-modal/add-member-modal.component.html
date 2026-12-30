@@ -5,7 +5,7 @@
   <!-- Header -->
   <div class="rev-sheet-header rev-stagger-1">
     <span class="rev-sheet-title">Add Member</span>
-    <button type="button" class="rev-sheet-close" (click)="dismiss()">
+    <button type="button" class="rev-sheet-close sx-pressable" (click)="dismiss()" aria-label="Close">
       <ion-icon name="close"></ion-icon>
     </button>
   </div>
@@ -52,7 +52,7 @@
         <button
           *ngIf="emailTypoSuggestion as suggestion"
           type="button"
-          class="rev-email-typo-hint"
+          class="rev-email-typo-hint sx-pressable"
           (click)="applyEmailSuggestion(suggestion)">
           <ion-icon name="sparkles-outline"></ion-icon>
           <span>Did you mean <strong>{{ suggestion }}</strong>? Tap to fix</span>
@@ -63,7 +63,7 @@
       <div class="rev-input-error" *ngIf="serverErrorMsg" style="margin-bottom: 12px; font-size: 13px;">{{ serverErrorMsg }}</div>
 
       <!-- Primary Action Button -->
-      <button type="submit" class="rev-primary-btn rev-stagger-4" [disabled]="isAddDisabled">
+      <button type="submit" class="rev-primary-btn rev-stagger-4 sx-pressable" [disabled]="isAddDisabled">
         <span *ngIf="!isSubmitting">Send Invitation</span>
         <ion-spinner name="crescent" *ngIf="isSubmitting"></ion-spinner>
       </button>

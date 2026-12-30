@@ -4,6 +4,7 @@ import { ModalController } from '@ionic/angular';
 import { finalize } from 'rxjs/operators';
 import { AuthService } from '../../../core/services/auth-service';
 import { Toastservice } from '../../../core/services/toastservice';
+import { HapticService } from '../../../core/services/haptic.service';
 
 @Component({
   selector: 'app-change-password-modal',
@@ -22,7 +23,8 @@ export class ChangePasswordModalComponent implements OnInit {
     private modalCtrl: ModalController,
     private fb: FormBuilder,
     private authService: AuthService,
-    private toastService: Toastservice
+    private toastService: Toastservice,
+    private haptics: HapticService
   ) {}
 
   ngOnInit() {
@@ -56,7 +58,15 @@ export class ChangePasswordModalComponent implements OnInit {
   }
 
   dismiss() {
+    void this.haptics.softTap();
     this.modalCtrl.dismiss();
+  }
+
+  toggleEye(which: 'current' | 'new' | 'confirm') {
+    void this.haptics.selection();
+    if (which === 'current') this.showCurrent = !this.showCurrent;
+    else if (which === 'new') this.showNew = !this.showNew;
+    else this.showConfirm = !this.showConfirm;
   }
 
   onSubmit() {
@@ -66,6 +76,7 @@ export class ChangePasswordModalComponent implements OnInit {
       return;
     }
 
+    void this.haptics.medium();
     const { currentPassword, newPassword, confirmPassword } = this.passwordForm.value;
     this.isSubmitting = true;
 
@@ -74,8 +85,9 @@ export class ChangePasswordModalComponent implements OnInit {
       .subscribe({
         next: (res) => {
           if (res?.success) {
+            void this.haptics.success();
             this.toastService.success(res.message || 'Password updated successfully.');
-            this.dismiss();
+            this.modalCtrl.dismiss();
           } else {
             this.serverErrorMsg = res?.message || 'Password change failed.';
           }

@@ -1,76 +1,84 @@
 <div class="rev-modal-sheet">
-  <!-- Top Handle -->
   <div class="rev-sheet-handle"></div>
 
-  <!-- Header -->
-  <div class="rev-sheet-header">
+  <div class="rev-sheet-header rev-stagger-1">
     <span class="rev-sheet-title">Settle Balance</span>
-    <button type="button" class="rev-sheet-close" (click)="closeModal()">
+    <button type="button" class="rev-sheet-close sx-pressable" (click)="closeModal()" aria-label="Close">
       <ion-icon name="close"></ion-icon>
     </button>
   </div>
 
-  <!-- Content -->
   <div class="rev-sheet-scroll">
-
     <!-- Skeleton Loader -->
-    <div *ngIf="isLoading" style="padding: 16px 0;">
-      <ion-skeleton-text animated style="width: 100%; height: 44px; margin-bottom: 12px; border-radius: 14px;"></ion-skeleton-text>
-      <ion-skeleton-text animated style="width: 100%; height: 44px; margin-bottom: 12px; border-radius: 14px;"></ion-skeleton-text>
+    <div *ngIf="isLoading" style="padding: 12px 0;">
+      <ion-skeleton-text animated style="width: 100%; height: 68px; margin-bottom: 12px; border-radius: 16px;"></ion-skeleton-text>
+      <ion-skeleton-text animated style="width: 100%; height: 54px; margin-bottom: 12px; border-radius: 16px;"></ion-skeleton-text>
     </div>
 
-    <!-- Actual Content -->
-    <div *ngIf="!isLoading && user && settlementDetails.length > 0">
-
-      <!-- Payer & Total Balance Info Card -->
-      <div class="rev-unified-card" style="margin-bottom: 16px;">
-        <div class="rev-card-row">
-          <ion-icon name="person-outline" class="rev-row-icon"></ion-icon>
-          <div style="flex: 1;">
-            <div style="font-size: 11px; font-weight: 700; color: var(--ink-3); text-transform: uppercase;">Payer</div>
-            <div style="font-size: 15px; font-weight: 700; color: var(--ink-1);">{{ user.memberName }}</div>
-          </div>
-        </div>
-
-        <div class="rev-card-divider"></div>
-
-        <div class="rev-card-row">
-          <ion-icon name="wallet-outline" class="rev-row-icon"></ion-icon>
-          <div style="flex: 1;">
-            <div style="font-size: 11px; font-weight: 700; color: var(--ink-3); text-transform: uppercase;">Total Balance</div>
-            <div style="font-size: 15px; font-weight: 700;" [style.color]="user.netBalance < 0 ? 'var(--debit, #ef4444)' : 'var(--credit, #10b981)'">
-              {{ user.netBalance < 0 ? 'Pay ₹' + (-user.netBalance).toFixed(2) : 'No balance due' }}
-            </div>
-          </div>
-        </div>
+    <!-- Settlement Breakdown -->
+    <ng-container *ngIf="!isLoading && user && settlementDetails.length > 0">
+      <div class="rev-modal-subtitle rev-stagger-1">
+        Record an offline or UPI payment to clear your balance cleanly.
       </div>
 
-      <!-- Select Member to Settle -->
-      <div class="rev-section-label">Select Member to Settle</div>
-      <div class="rev-group-pills-row" style="padding-bottom: 20px;">
-        <button type="button" *ngFor="let detail of filteredMembers" class="rev-pill-chip"
-                [class.active]="selectedMember?.toMemberId === detail.toMemberId"
-                (click)="selectedMember = detail; onMemberChange()">
-          <span>{{ detail.toMemberName }}</span>
-          <span style="font-weight: 800; color: var(--debit, #ef4444); margin-left: 2px;">
-            ₹{{ detail.amount.toFixed(2) }}
+      <div class="rev-unified-card rev-stagger-2" style="margin-bottom: 16px;">
+        <div class="rev-card-row">
+          <div class="sx-avatar-monogram small">
+            {{ user.memberName ? user.memberName.charAt(0).toUpperCase() : '?' }}
+          </div>
+          <div class="rev-action-text">
+            <span class="rev-action-sub">Payer</span>
+            <span class="rev-action-title">{{ user.memberName }}</span>
+          </div>
+          <span class="rev-status-badge" [class.expired]="user.netBalance < 0" [class.accepted]="user.netBalance >= 0">
+            {{ user.netBalance < 0 ? 'Owes ₹' + (-user.netBalance | number:'1.2-2') : 'Settled' }}
           </span>
+        </div>
+
+        <ng-container *ngIf="selectedMember">
+          <div class="rev-card-divider"></div>
+          <div class="rev-card-row">
+            <div class="rev-action-icon success"><ion-icon name="swap-horizontal-outline"></ion-icon></div>
+            <div class="rev-action-text">
+              <span class="rev-action-sub">Paying to {{ selectedMember.toMemberName }}</span>
+              <span class="rev-action-title" style="color: var(--credit);">₹{{ selectedMember.amount | number:'1.2-2' }}</span>
+            </div>
+          </div>
+        </ng-container>
+      </div>
+
+      <div class="rev-section-label rev-stagger-3">Select Recipient</div>
+      <div class="rev-group-pills-row rev-stagger-3" style="padding-bottom: 18px;">
+        <button
+          type="button"
+          *ngFor="let detail of filteredMembers"
+          class="rev-pill-chip sx-pressable"
+          [class.active]="selectedMember?.toMemberId === detail.toMemberId"
+          (click)="selectRecipient(detail)">
+          <span>{{ detail.toMemberName }}</span>
+          <span class="sx-settle-chip-amt">₹{{ detail.amount.toFixed(2) }}</span>
           <ion-icon name="checkmark" *ngIf="selectedMember?.toMemberId === detail.toMemberId"></ion-icon>
         </button>
       </div>
 
-      <!-- Confirm Button -->
-      <button type="button" class="rev-primary-btn" [disabled]="!selectedMember" (click)="confirmSettlement()">
-        Confirm Settlement
+      <button
+        type="button"
+        class="rev-primary-btn rev-stagger-4 sx-pressable"
+        [disabled]="!selectedMember || isSubmitting"
+        (click)="confirmSettlement()">
+        <ion-spinner name="crescent" *ngIf="isSubmitting"></ion-spinner>
+        <ion-icon *ngIf="!isSubmitting" name="checkmark-done-outline"></ion-icon>
+        <span *ngIf="!isSubmitting">Confirm Settlement</span>
       </button>
-
-    </div>
+    </ng-container>
 
     <!-- Empty State -->
-    <div *ngIf="!isLoading && settlementDetails.length === 0" style="padding: 32px 16px; text-align: center;">
-      <ion-icon name="receipt-outline" style="font-size: 44px; color: var(--ink-3);"></ion-icon>
-      <p style="color: var(--ink-3); font-weight: 600; margin-top: 10px; font-size: 14px;">No settlements available.</p>
+    <div *ngIf="!isLoading && settlementDetails.length === 0" class="sx-empty-inline-card rev-stagger-2">
+      <div class="sx-empty-icon-orb">
+        <ion-icon name="receipt-outline"></ion-icon>
+      </div>
+      <h4>No pending settlements</h4>
+      <p>Everyone is already settled up for this group period.</p>
     </div>
-
   </div>
 </div>

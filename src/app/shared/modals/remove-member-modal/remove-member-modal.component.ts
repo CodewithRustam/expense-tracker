@@ -1,15 +1,17 @@
-import { Component, Input, OnInit } from '@angular/core';
+import { Component, Input } from '@angular/core';
 import { ModalController } from '@ionic/angular';
 import { GroupService } from '../../../core/services/group';
 import { Toastservice } from '../../../core/services/toastservice';
+import { HapticService } from '../../../core/services/haptic.service';
 
 @Component({
   selector: 'app-remove-member-modal',
   templateUrl: './remove-member-modal.component.html',
   standalone: false
 })
-export class RemoveMemberModalComponent implements OnInit {
+export class RemoveMemberModalComponent {
   @Input() roomId!: number;
+  @Input() roomName?: string;
   @Input() users!: any[];
 
   isSubmitting: boolean = false;
@@ -19,31 +21,39 @@ export class RemoveMemberModalComponent implements OnInit {
   constructor(
     private modalCtrl: ModalController,
     private toast: Toastservice,
-    private groupService: GroupService
+    private groupService: GroupService,
+    private haptics: HapticService
   ) { }
 
-  ngOnInit() {
+  get selectedUserName(): string {
+    const found = this.users?.find(u => u.memberId === this.removingUserId);
+    return found?.memberName || '';
   }
 
   dismiss() {
+    void this.haptics.softTap();
     this.modalCtrl.dismiss();
   }
 
   selectUser(memberId: number) {
-    this.removingUserId = memberId;
+    void this.haptics.selection();
+    this.serverErrorMsg = '';
+    this.removingUserId = this.removingUserId === memberId ? null : memberId;
   }
 
-  async confirmRemove() {
-    if (!this.removingUserId) return;
-    
+  confirmRemove() {
+    if (!this.removingUserId || this.isSubmitting) return;
+
+    void this.haptics.medium();
     this.serverErrorMsg = '';
     this.isSubmitting = true;
 
     this.groupService.removeMember(this.roomId, this.removingUserId).subscribe({
-      next: async (res) => {
+      next: (res) => {
         this.isSubmitting = false;
         this.removingUserId = null;
         if (res.success || res.isSuccess || res.Success) {
+          void this.haptics.success();
           this.toast.success('Member removed successfully');
           this.modalCtrl.dismiss({ removed: true });
         } else {

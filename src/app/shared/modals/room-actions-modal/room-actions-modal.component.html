@@ -3,12 +3,12 @@
 
   <div class="rev-sheet-header rev-stagger-1">
     <div class="rev-sheet-header-left">
-      <button type="button" class="rev-sheet-back" *ngIf="view !== 'menu'" (click)="backToMenu()" aria-label="Back">
+      <button type="button" class="rev-sheet-back sx-pressable" *ngIf="view !== 'menu'" (click)="backToMenu()" aria-label="Back">
         <ion-icon name="arrow-back"></ion-icon>
       </button>
       <span class="rev-sheet-title">{{ headerTitle }}</span>
     </div>
-    <button type="button" class="rev-sheet-close" (click)="dismiss()">
+    <button type="button" class="rev-sheet-close sx-pressable" (click)="dismiss()" aria-label="Close">
       <ion-icon name="close"></ion-icon>
     </button>
   </div>
@@ -21,7 +21,7 @@
       <div class="rev-section-label rev-stagger-2">Group & Reports</div>
       <div class="rev-unified-card rev-stagger-2">
         <ng-container *ngIf="!isRemoved">
-          <button type="button" class="rev-action-row" (click)="openRename()">
+          <button type="button" class="rev-action-row sx-pressable" (click)="openRename()">
             <div class="rev-action-icon"><ion-icon name="create-outline"></ion-icon></div>
             <div class="rev-action-text">
               <span class="rev-action-title">Rename Group</span>
@@ -33,7 +33,7 @@
           <div class="rev-card-divider"></div>
         </ng-container>
 
-        <button type="button" class="rev-action-row" (click)="openSettlements()">
+        <button type="button" class="rev-action-row sx-pressable" (click)="openSettlements()">
           <div class="rev-action-icon success"><ion-icon name="swap-horizontal-outline"></ion-icon></div>
           <div class="rev-action-text">
             <span class="rev-action-title">Settlement History</span>
@@ -45,7 +45,7 @@
         <ng-container *ngIf="!isRemoved">
           <div class="rev-card-divider"></div>
 
-          <button type="button" class="rev-action-row" (click)="openInvitations()">
+          <button type="button" class="rev-action-row sx-pressable" (click)="openInvitations()">
             <div class="rev-action-icon"><ion-icon name="mail-outline"></ion-icon></div>
             <div class="rev-action-text">
               <span class="rev-action-title">Pending Invitations</span>
@@ -57,7 +57,7 @@
 
         <div class="rev-card-divider"></div>
 
-        <button type="button" class="rev-action-row" [disabled]="exportingFormat === 'pdf'" (click)="exportReport('pdf')">
+        <button type="button" class="rev-action-row sx-pressable" [disabled]="exportingFormat === 'pdf'" (click)="exportReport('pdf')">
           <div class="rev-action-icon"><ion-icon name="document-text-outline"></ion-icon></div>
           <div class="rev-action-text">
             <span class="rev-action-title">Export PDF Report</span>
@@ -69,7 +69,7 @@
 
         <div class="rev-card-divider"></div>
 
-        <button type="button" class="rev-action-row" [disabled]="exportingFormat === 'csv'" (click)="exportReport('csv')">
+        <button type="button" class="rev-action-row sx-pressable" [disabled]="exportingFormat === 'csv'" (click)="exportReport('csv')">
           <div class="rev-action-icon"><ion-icon name="grid-outline"></ion-icon></div>
           <div class="rev-action-text">
             <span class="rev-action-title">Export CSV Spreadsheet</span>
@@ -83,7 +83,7 @@
       <ng-container *ngIf="!isRemoved && (isRoomCreator || canLeave)">
         <div class="rev-section-label rev-stagger-3" style="margin-top: 16px;">Membership & Danger Zone</div>
         <div class="rev-unified-card rev-stagger-3">
-          <button *ngIf="isRoomCreator" type="button" class="rev-action-row" (click)="triggerAction('remove-member')">
+          <button *ngIf="isRoomCreator" type="button" class="rev-action-row sx-pressable" (click)="triggerAction('remove-member')">
             <div class="rev-action-icon"><ion-icon name="person-remove-outline"></ion-icon></div>
             <div class="rev-action-text">
               <span class="rev-action-title">Remove Member</span>
@@ -94,7 +94,7 @@
 
           <div *ngIf="isRoomCreator && canLeave" class="rev-card-divider"></div>
 
-          <button *ngIf="canLeave" type="button" class="rev-action-row" (click)="triggerAction('leave-group')">
+          <button *ngIf="canLeave" type="button" class="rev-action-row sx-pressable" (click)="triggerAction('leave-group')">
             <div class="rev-action-icon danger"><ion-icon name="exit-outline"></ion-icon></div>
             <div class="rev-action-text">
               <span class="rev-action-title danger">Leave Group</span>
@@ -105,7 +105,7 @@
 
           <div *ngIf="isRoomCreator" class="rev-card-divider"></div>
 
-          <button *ngIf="isRoomCreator" type="button" class="rev-action-row" (click)="triggerAction('delete-group')">
+          <button *ngIf="isRoomCreator" type="button" class="rev-action-row sx-pressable" (click)="triggerAction('delete-group')">
             <div class="rev-action-icon danger"><ion-icon name="trash-outline"></ion-icon></div>
             <div class="rev-action-text">
               <span class="rev-action-title danger">Delete Group</span>
@@ -136,7 +136,7 @@
 
       <button
         type="button"
-        class="rev-primary-btn"
+        class="rev-primary-btn sx-pressable"
         [disabled]="isSubmitting || !renameInput.trim()"
         (click)="saveRename()">
         <span *ngIf="!isSubmitting">Save Group Name</span>
@@ -152,8 +152,10 @@
         <ion-spinner name="crescent"></ion-spinner>
       </div>
 
-      <div *ngIf="!isLoadingList && settlements.length === 0" class="rev-modal-subtitle" style="text-align: center; padding: 24px 0;">
-        No settlements recorded for this month yet.
+      <div *ngIf="!isLoadingList && settlements.length === 0" class="sx-empty-inline-card">
+        <div class="sx-empty-icon-orb"><ion-icon name="swap-horizontal-outline"></ion-icon></div>
+        <h4>No settlements yet</h4>
+        <p>No settlements recorded for this month yet.</p>
       </div>
 
       <div *ngIf="!isLoadingList && settlements.length > 0" class="rev-unified-card">
@@ -166,10 +168,11 @@
             <button
               *ngIf="s.canDelete"
               type="button"
-              class="rev-remove-btn"
+              class="rev-remove-btn sx-pressable"
               [disabled]="busyItemId === s.settlementId"
               (click)="deleteSettlement(s)"
-              title="Undo settlement">
+              title="Undo settlement"
+              aria-label="Undo settlement">
               <ion-spinner *ngIf="busyItemId === s.settlementId" name="crescent" style="width: 14px; height: 14px;"></ion-spinner>
               <ion-icon *ngIf="busyItemId !== s.settlementId" name="trash-outline"></ion-icon>
             </button>
@@ -187,8 +190,10 @@
         <ion-spinner name="crescent"></ion-spinner>
       </div>
 
-      <div *ngIf="!isLoadingList && invitations.length === 0" class="rev-modal-subtitle" style="text-align: center; padding: 24px 0;">
-        No invitations found for this group.
+      <div *ngIf="!isLoadingList && invitations.length === 0" class="sx-empty-inline-card">
+        <div class="sx-empty-icon-orb"><ion-icon name="mail-open-outline"></ion-icon></div>
+        <h4>No invitations sent</h4>
+        <p>Invitations you send for this group will appear here.</p>
       </div>
 
       <div *ngIf="!isLoadingList && invitations.length > 0" class="rev-unified-card">
@@ -211,15 +216,16 @@
               <button
                 *ngIf="inv.status === 'Pending' && inv.token"
                 type="button"
-                class="rev-copy-link-btn"
+                class="rev-copy-link-btn sx-pressable"
                 [disabled]="busyItemId === inv.id"
                 (click)="copyInvitationLink(inv)"
-                title="Copy invite link">
+                title="Copy invite link"
+                aria-label="Copy invite link">
                 <ion-icon name="link-outline"></ion-icon>
               </button>
               <button
                 type="button"
-                class="rev-add-member-pill"
+                class="rev-add-member-pill sx-pressable"
                 style="padding: 5px 10px; font-size: 11px;"
                 [disabled]="busyItemId === inv.id"
                 (click)="resendInvitation(inv)">
@@ -227,10 +233,11 @@
               </button>
               <button
                 type="button"
-                class="rev-remove-btn"
+                class="rev-remove-btn sx-pressable"
                 [disabled]="busyItemId === inv.id"
                 (click)="revokeInvitation(inv)"
-                title="Revoke invitation">
+                title="Revoke invitation"
+                aria-label="Revoke invitation">
                 <ion-icon name="close-outline"></ion-icon>
               </button>
             </div>

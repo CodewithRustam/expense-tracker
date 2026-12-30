@@ -3,6 +3,7 @@ import { ModalController } from '@ionic/angular';
 import { SettlementDetail } from 'src/app/core/models/Settlement/SettlementDetail';
 import { ExpenseService } from 'src/app/core/services/expense';
 import { Toastservice } from 'src/app/core/services/toastservice';
+import { HapticService } from 'src/app/core/services/haptic.service';
 
 export interface SettlementResponse {
   success: boolean;
@@ -29,26 +30,28 @@ export class SettleExpenseModalComponent implements OnInit {
   filteredMembers: SettlementDetail[] = [];
   selectedMember: SettlementDetail | null = null;
   isLoading = true;
+  isSubmitting = false;
 
   constructor(
     private modalCtrl: ModalController,
     private expenseService: ExpenseService,
-    private toast: Toastservice
+    private toast: Toastservice,
+    private haptics: HapticService
   ) { }
 
   ngOnInit() {
     if (this.isPreloaded && this.preloadedSettlements.length > 0) {
       this.settlementDetails = this.preloadedSettlements;
       this.filteredMembers = [...this.settlementDetails];
-      this.selectedMember = this.settlementDetails[0] ?? null; // or find logic
+      this.selectedMember = this.settlementDetails[0] ?? null;
       this.isLoading = false;
     } else {
-      this.loadSettlementDetails(); // fallback — keep your original method
+      this.loadSettlementDetails();
     }
   }
 
   filterMembers(event: any) {
-    const searchTerm = event.target.value.toLowerCase();
+    const searchTerm = (event.target.value || '').toLowerCase();
     if (!searchTerm) {
       this.filteredMembers = [...this.settlementDetails];
     } else {
@@ -69,37 +72,43 @@ export class SettleExpenseModalComponent implements OnInit {
           this.selectedMember = this.settlementDetails.find(x => x.toMemberName) ?? null;
           this.isLoading = false;
         },
-        error: (error: any) => {
-          console.error('Error fetching settlement details:', error);
+        error: () => {
           this.isLoading = false;
         },
       });
   }
 
+  selectRecipient(detail: SettlementDetail) {
+    void this.haptics.selection();
+    this.selectedMember = detail;
+  }
+
   confirmSettlement() {
-    if (this.selectedMember) {
-      this.expenseService.settleBalance(
-        this.selectedMember,
-        this.roomId,
-        this.user.memberName,
-        this.formattedMonth
-      ).subscribe({
-        next: () => {
-          this.toast.success('Settlement successful!');
-          this.modalCtrl.dismiss({ confirmed: true });
-        },
-        error: () => {
-          this.toast.error('Settlement failed. Please try again.');
-        }
-      });
-    }
+    if (!this.selectedMember || this.isSubmitting) return;
+    void this.haptics.medium();
+    this.isSubmitting = true;
+
+    this.expenseService.settleBalance(
+      this.selectedMember,
+      this.roomId,
+      this.user.memberName,
+      this.formattedMonth
+    ).subscribe({
+      next: () => {
+        this.isSubmitting = false;
+        void this.haptics.success();
+        this.toast.success('Settlement successful!');
+        this.modalCtrl.dismiss({ confirmed: true });
+      },
+      error: () => {
+        this.isSubmitting = false;
+        this.toast.error('Settlement failed. Please try again.');
+      }
+    });
   }
 
   closeModal() {
+    void this.haptics.softTap();
     this.modalCtrl.dismiss();
-  }
-
-  onMemberChange() {
-    console.log('Selected member:', this.selectedMember);
   }
 }

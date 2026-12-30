@@ -146,7 +146,7 @@ export class ProfilePage implements OnInit, OnDestroy {
     void this.haptics.softTap();
     const modal = await this.modalCtrl.create({
       component: PrivacyModalComponent,
-      mode: 'ios'
+      cssClass: 'dynamic-height-modal sx-tall-sheet'
     });
     await modal.present();
   }
@@ -155,7 +155,7 @@ export class ProfilePage implements OnInit, OnDestroy {
     void this.haptics.softTap();
     const modal = await this.modalCtrl.create({
       component: HelpSupportModalComponent,
-      mode: 'ios'
+      cssClass: 'dynamic-height-modal sx-tall-sheet'
     });
     await modal.present();
   }

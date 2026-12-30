@@ -1,8 +1,8 @@
 import { Component, OnInit, OnDestroy } from '@angular/core';
 import { ModalController } from '@ionic/angular';
-import { Haptics, ImpactStyle, NotificationType } from '@capacitor/haptics';
 import { NotificationService } from 'src/app/core/services/notification-service';
-import { Subscription } from 'rxjs';
+import { HapticService } from 'src/app/core/services/haptic.service';
+import { Subscription, firstValueFrom } from 'rxjs';
 import { finalize } from 'rxjs/operators';
 
 @Component({
@@ -11,7 +11,6 @@ import { finalize } from 'rxjs/operators';
   standalone: false
 })
 export class NotificationListModal implements OnInit, OnDestroy {
-
   notifications: any[] = [];
   loading = true;
   isClearing = false;
@@ -21,15 +20,19 @@ export class NotificationListModal implements OnInit, OnDestroy {
     return this.notifications && this.notifications.some(n => !n.isRead);
   }
 
+  get unreadCount(): number {
+    return this.notifications ? this.notifications.filter(n => !n.isRead).length : 0;
+  }
+
   constructor(
     private modalCtrl: ModalController,
-    private notificationService: NotificationService
+    private notificationService: NotificationService,
+    private haptics: HapticService
   ) { }
 
   ngOnInit() {
     this.loadNotifications();
 
-    // Prevent reload during animation
     this.refreshSub = this.notificationService.refresh$
       .subscribe(() => {
         if (!this.isClearing) {
@@ -54,8 +57,7 @@ export class NotificationListModal implements OnInit, OnDestroy {
           });
           this.loading = false;
         },
-        error: (err) => {
-          console.error('❌ Error refreshing notifications:', err);
+        error: () => {
           this.loading = false;
         }
       });
@@ -66,7 +68,6 @@ export class NotificationListModal implements OnInit, OnDestroy {
 
     this.notificationService.getAll().subscribe({
       next: (res) => {
-        console.log('🔔 Notifications response:', res);
         this.notifications = res.sort((a: any, b: any) => {
           const dateB = new Date(b.receivedAt || b.sentAt || 0).getTime();
           const dateA = new Date(a.receivedAt || a.sentAt || 0).getTime();
@@ -74,36 +75,29 @@ export class NotificationListModal implements OnInit, OnDestroy {
         });
         this.loading = false;
       },
-      error: (err) => {
-        console.error('❌ Error loading notifications:', err);
+      error: () => {
         this.loading = false;
       }
     });
   }
 
-  // 🧈 BUTTERY SMOOTH CLEAR ALL
   async clearAll() {
     if (this.isClearing || this.notifications.length === 0) return;
 
+    void this.haptics.medium();
     this.isClearing = true;
 
     try {
-      // 1️⃣ Wait for backend delete
-      await this.notificationService.clearAll().toPromise();
+      await firstValueFrom(this.notificationService.clearAll());
 
-      // 2️⃣ Smooth top-to-bottom cascade animation
       while (this.notifications.length > 0) {
         const first = this.notifications[0];
         first.collapsing = true;
-
-        await new Promise(r => setTimeout(r, 300));
-
+        await new Promise(r => setTimeout(r, 240));
         this.notifications.shift();
       }
 
-
-      await Haptics.notification({ type: NotificationType.Success });
-
+      void this.haptics.success();
     } catch (err) {
       console.error('Clear failed', err);
     }
@@ -112,26 +106,18 @@ export class NotificationListModal implements OnInit, OnDestroy {
   }
 
   async onSwipeDelete(notif: any, slidingItem: any) {
-
-    await Haptics.impact({ style: ImpactStyle.Medium });
-
+    void this.haptics.medium();
     await slidingItem.close();
-
-    // Add slight delay before collapse (natural pause)
-    await new Promise(r => setTimeout(r, 120));
+    await new Promise(r => setTimeout(r, 110));
 
     notif.collapsing = true;
-
-    // Slower, smoother collapse
-    await new Promise(r => setTimeout(r, 450));
+    await new Promise(r => setTimeout(r, 380));
 
     this.notifications = this.notifications.filter(n => n.id !== notif.id);
-
     this.notificationService.deleteNotification(notif.id).subscribe();
   }
 
-
-  trackById(index: number, item: any) {
+  trackById(_index: number, item: any) {
     return item.id;
   }
 
@@ -154,9 +140,9 @@ export class NotificationListModal implements OnInit, OnDestroy {
     if (unreadList.length === 0) return;
 
     try {
-      await this.notificationService.markAllAsRead().toPromise();
-      this.notifications.forEach(n => n.isRead = true);
-      await Haptics.impact({ style: ImpactStyle.Light });
+      await firstValueFrom(this.notificationService.markAllAsRead());
+      this.notifications.forEach(n => (n.isRead = true));
+      void this.haptics.softTap();
     } catch (err) {
       console.error('Mark all read failed', err);
     }
@@ -188,19 +174,17 @@ export class NotificationListModal implements OnInit, OnDestroy {
   }
 
   close() {
+    void this.haptics.softTap();
     this.modalCtrl.dismiss();
   }
 
   onDrag(event: any, notif: any) {
-
     const ratio = Math.abs(event.detail.ratio || 0);
     const progress = Math.min(ratio, 1);
-
-    const opacity = progress * 0.25; // soft red only
-    notif.swipeColor = `rgba(255, 59, 48, ${opacity})`;
+    notif.swipeColor = `rgba(244, 63, 94, ${progress * 0.25})`;
   }
+
   resetColor(notif: any) {
     notif.swipeColor = '';
   }
-
 }

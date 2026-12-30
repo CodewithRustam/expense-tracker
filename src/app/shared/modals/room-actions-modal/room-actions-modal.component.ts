@@ -5,6 +5,7 @@ import { finalize } from 'rxjs/operators';
 import { ExpenseService } from '../../../core/services/expense';
 import { GroupService } from '../../../core/services/group';
 import { Toastservice } from '../../../core/services/toastservice';
+import { HapticService } from '../../../core/services/haptic.service';
 
 type SheetView = 'menu' | 'rename' | 'settlements' | 'invitations';
 
@@ -37,7 +38,8 @@ export class RoomActionsModalComponent implements OnInit {
     private modalCtrl: ModalController,
     private groupService: GroupService,
     private expenseService: ExpenseService,
-    private toast: Toastservice
+    private toast: Toastservice,
+    private haptics: HapticService
   ) {}
 
   ngOnInit() {
@@ -58,19 +60,29 @@ export class RoomActionsModalComponent implements OnInit {
   }
 
   backToMenu() {
+    void this.haptics.softTap();
     this.errorMsg = '';
     this.view = 'menu';
   }
 
   dismiss(data?: any) {
+    if (!data) {
+      void this.haptics.softTap();
+    }
     this.modalCtrl.dismiss(data);
   }
 
   triggerAction(action: 'remove-member' | 'leave-group' | 'delete-group') {
+    if (action === 'leave-group' || action === 'delete-group') {
+      void this.haptics.medium();
+    } else {
+      void this.haptics.softTap();
+    }
     this.dismiss({ action });
   }
 
   openRename() {
+    void this.haptics.softTap();
     this.renameInput = this.roomName || '';
     this.errorMsg = '';
     this.view = 'rename';
@@ -82,6 +94,7 @@ export class RoomActionsModalComponent implements OnInit {
       this.errorMsg = 'Group name is required.';
       return;
     }
+    void this.haptics.medium();
     this.errorMsg = '';
     this.isSubmitting = true;
 
@@ -92,6 +105,7 @@ export class RoomActionsModalComponent implements OnInit {
           if (res?.success) {
             const updatedName = res.data?.name || name;
             this.roomName = updatedName;
+            void this.haptics.success();
             this.toast.success(res.message || 'Group renamed successfully.');
             this.dismiss({ renamed: true, name: updatedName });
           } else {
@@ -105,6 +119,7 @@ export class RoomActionsModalComponent implements OnInit {
   }
 
   openSettlements() {
+    void this.haptics.softTap();
     this.view = 'settlements';
     this.isLoadingList = true;
     this.expenseService.getRoomSettlements(this.roomId, this.formattedMonth)
@@ -120,6 +135,7 @@ export class RoomActionsModalComponent implements OnInit {
   }
 
   deleteSettlement(settlement: any) {
+    void this.haptics.medium();
     this.busyItemId = settlement.settlementId;
     this.expenseService.deleteSettlement(settlement.settlementId)
       .pipe(finalize(() => (this.busyItemId = null)))
@@ -127,6 +143,7 @@ export class RoomActionsModalComponent implements OnInit {
         next: (res) => {
           if (res?.success) {
             this.settlements = this.settlements.filter(s => s.settlementId !== settlement.settlementId);
+            void this.haptics.success();
             this.toast.success(res.message || 'Settlement deleted.');
           } else {
             this.toast.error(res?.message || 'Failed to delete settlement.');
@@ -139,6 +156,7 @@ export class RoomActionsModalComponent implements OnInit {
   }
 
   openInvitations() {
+    void this.haptics.softTap();
     this.view = 'invitations';
     this.isLoadingList = true;
     this.groupService.getRoomInvitations(this.roomId)
@@ -154,6 +172,7 @@ export class RoomActionsModalComponent implements OnInit {
   }
 
   resendInvitation(inv: any) {
+    void this.haptics.softTap();
     this.busyItemId = inv.id;
     this.groupService.resendInvitation(inv.id)
       .pipe(finalize(() => (this.busyItemId = null)))
@@ -164,6 +183,7 @@ export class RoomActionsModalComponent implements OnInit {
             if (res?.data?.token) {
               inv.token = res.data.token;
             }
+            void this.haptics.success();
             this.toast.success(res.message || 'Invitation resent.');
           } else {
             this.toast.error(res?.message || 'Failed to resend invitation.');
@@ -176,6 +196,7 @@ export class RoomActionsModalComponent implements OnInit {
   }
 
   revokeInvitation(inv: any) {
+    void this.haptics.medium();
     this.busyItemId = inv.id;
     this.groupService.revokeInvitation(inv.id)
       .pipe(finalize(() => (this.busyItemId = null)))
@@ -183,6 +204,7 @@ export class RoomActionsModalComponent implements OnInit {
         next: (res) => {
           if (res?.success) {
             inv.status = 'Revoked';
+            void this.haptics.softTap();
             this.toast.success(res.message || 'Invitation revoked.');
           } else {
             this.toast.error(res?.message || 'Failed to revoke invitation.');
@@ -195,6 +217,7 @@ export class RoomActionsModalComponent implements OnInit {
   }
 
   async copyInvitationLink(inv: any) {
+    void this.haptics.softTap();
     const inviteUrl = inv?.inviteUrl
       || (inv?.token ? `${window.location.origin}/join-room?token=${inv.token}` : null);
 
@@ -212,6 +235,7 @@ export class RoomActionsModalComponent implements OnInit {
   }
 
   exportReport(format: 'pdf' | 'csv') {
+    void this.haptics.softTap();
     this.exportingFormat = format;
     const isMobileOrNative = Capacitor.isNativePlatform() || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
 

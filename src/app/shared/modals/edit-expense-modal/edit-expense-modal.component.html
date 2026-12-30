@@ -5,7 +5,7 @@
   <!-- Header -->
   <div class="rev-sheet-header rev-stagger-1">
     <span class="rev-sheet-title">Edit Expense</span>
-    <button type="button" class="rev-sheet-close" (click)="dismiss()">
+    <button type="button" class="rev-sheet-close sx-pressable" (click)="dismiss()" aria-label="Close">
       <ion-icon name="close"></ion-icon>
     </button>
   </div>
@@ -38,29 +38,31 @@
 
       <div class="rev-card-divider"></div>
 
-      <div class="rev-card-row" (click)="showDatePicker = true" style="cursor: pointer;">
+      <div class="rev-card-row sx-pressable" (click)="showDatePicker = true" style="cursor: pointer;">
         <ion-icon name="calendar-outline" class="rev-row-icon"></ion-icon>
         <span class="rev-row-text">{{ formatDate(expense.originalDate) }}</span>
         <ion-icon name="chevron-forward" class="rev-row-arrow"></ion-icon>
       </div>
     </div>
 
-    <!-- 3. Split Mode -->
+    <!-- 3. Split Mode (Animated Gliding Switch) -->
     <div class="rev-split-wrap rev-stagger-4" *ngIf="expense.roomId">
       <div class="rev-section-label">Split</div>
-      <div class="rev-split-segment">
-        <button type="button" class="rev-segment-btn" [class.active]="selectedSplitType === SplitType.Equal"
+      <div class="sx-switch-pill sx-switch-full sx-split-switch" style="--seg-count: 2">
+        <div class="sx-switch-glider is-surface"
+             [style.transform]="selectedSplitType === SplitType.Equal ? 'translate3d(0%, 0, 0)' : 'translate3d(100%, 0, 0)'"></div>
+        <button type="button" class="sx-switch-btn" [class.active]="selectedSplitType === SplitType.Equal"
                 (click)="setSplitType(SplitType.Equal)">
-          <span>Equally</span>
+          Equally
         </button>
-        <button type="button" class="rev-segment-btn" [class.active]="selectedSplitType === SplitType.Exact"
+        <button type="button" class="sx-switch-btn" [class.active]="selectedSplitType === SplitType.Exact"
                 (click)="openUnequalModal()">
-          <span>Unequally</span>
+          Unequally
         </button>
       </div>
 
       <!-- Unequal trigger link if unequal is selected -->
-      <button type="button" class="rev-custom-split-link" *ngIf="selectedSplitType === SplitType.Exact"
+      <button type="button" class="rev-custom-split-link sx-pressable" *ngIf="selectedSplitType === SplitType.Exact"
               (click)="openUnequalModal()">
         <span>Custom amounts configured</span>
         <span class="rev-edit-tag">Edit</span>
@@ -68,7 +70,7 @@
     </div>
 
     <!-- 4. Submit Action Button -->
-    <button type="button" class="rev-primary-btn rev-stagger-5" [disabled]="!hasChanges || isSubmitting" (click)="saveExpense()">
+    <button type="button" class="rev-primary-btn rev-stagger-5 sx-pressable" [disabled]="!hasChanges || isSubmitting" (click)="saveExpense()">
       <span *ngIf="!isSubmitting">Update Expense</span>
       <ion-spinner name="crescent" *ngIf="isSubmitting"></ion-spinner>
     </button>
@@ -76,13 +78,21 @@
   </div>
 </div>
 
-<!-- Date Picker Modal -->
-<ion-modal [isOpen]="showDatePicker" (didDismiss)="showDatePicker = false" [initialBreakpoint]="0.42"
-           [breakpoints]="[0, 0.42]">
+<!-- Date Picker Sheet Modal -->
+<ion-modal [isOpen]="showDatePicker" (didDismiss)="showDatePicker = false" class="dynamic-height-modal">
   <ng-template>
-    <div class="datetime-wrapper">
-      <ion-datetime [(ngModel)]="expense.originalDate" presentation="date" [max]="today" [min]="'2000-01-01'"
-                    size="cover" (ionChange)="showDatePicker = false; onInputChange()"></ion-datetime>
+    <div class="rev-modal-sheet sx-date-sheet">
+      <div class="rev-sheet-handle"></div>
+      <div class="rev-sheet-header">
+        <span class="rev-sheet-title">Expense Date</span>
+        <button type="button" class="rev-sheet-close sx-pressable" (click)="showDatePicker = false" aria-label="Close">
+          <ion-icon name="close"></ion-icon>
+        </button>
+      </div>
+      <div class="datetime-wrapper">
+        <ion-datetime [(ngModel)]="expense.originalDate" presentation="date" [max]="today" [min]="'2000-01-01'"
+                      size="cover" (ionChange)="onDateChange()"></ion-datetime>
+      </div>
     </div>
   </ng-template>
 </ion-modal>
@@ -93,7 +103,7 @@
     <div class="rev-modal-popup">
       <div class="rev-modal-header">
         <span class="rev-modal-title">Split Amounts</span>
-        <button class="rev-modal-close" (click)="closeUnequalModal()">
+        <button type="button" class="rev-modal-close sx-pressable" (click)="closeUnequalModal()" aria-label="Close">
           <ion-icon name="close"></ion-icon>
         </button>
       </div>
@@ -101,13 +111,13 @@
       <div class="rev-split-status-bar" [class.ok]="isSplitValid" [class.err]="!isSplitValid"
            *ngIf="splitStatusMessage">
         <span>{{ splitStatusMessage }}</span>
-        <button class="rev-autofill-btn" *ngIf="!isSplitValid" (click)="autoFillRemaining()">Auto-fill</button>
+        <button type="button" class="rev-autofill-btn sx-pressable" *ngIf="!isSplitValid" (click)="autoFillRemaining()">Auto-fill</button>
       </div>
 
       <div class="rev-member-list">
         <div *ngFor="let member of roomMembers" class="rev-member-item" [class.off]="!member.isSelected">
-          <div class="rev-member-left" (click)="toggleMemberSelection(member)">
-            <div class="rev-avatar" [class.dim]="!member.isSelected">
+          <div class="rev-member-left sx-pressable" (click)="toggleMemberSelection(member)">
+            <div class="sx-avatar-monogram small" [class.is-dim]="!member.isSelected">
               {{ member.name.substring(0,1).toUpperCase() }}
             </div>
             <span class="rev-member-name">{{ member.name }}</span>
@@ -123,7 +133,7 @@
         </div>
       </div>
 
-      <button class="rev-primary-btn" style="margin-top: 16px;" (click)="closeUnequalModal()">Apply Split</button>
+      <button type="button" class="rev-primary-btn sx-pressable" style="margin-top: 16px;" (click)="closeUnequalModal()">Apply Split</button>
     </div>
   </ng-template>
 </ion-modal>

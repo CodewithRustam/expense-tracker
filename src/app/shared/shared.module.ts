@@ -6,13 +6,15 @@ import { EmptyStateComponent } from './components/empty-state/empty-state.compon
 import { SkeletonListComponent } from './components/skeleton-list/skeleton-list.component';
 import { UserHeaderComponent } from './components/user-header/user-header.component';
 import { AddGroupModalComponent } from './modals/add-group-modal/add-group-modal.component';
+import { GlobalModalComponent } from './modals/global-modal/global-modal.component';
 
 @NgModule({
   declarations: [
     EmptyStateComponent,
     SkeletonListComponent,
     UserHeaderComponent,
-    AddGroupModalComponent
+    AddGroupModalComponent,
+    GlobalModalComponent
   ],
   imports: [
     CommonModule,
@@ -24,7 +26,8 @@ import { AddGroupModalComponent } from './modals/add-group-modal/add-group-modal
     EmptyStateComponent,
     SkeletonListComponent,
     UserHeaderComponent,
-    AddGroupModalComponent
+    AddGroupModalComponent,
+    GlobalModalComponent
   ]
 })
 export class SharedModule { }

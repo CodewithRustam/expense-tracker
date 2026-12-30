@@ -1,210 +1,262 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
+import { HapticService } from './haptic.service';
+
+export type ToastType = 'success' | 'error' | 'warning' | 'info';
+
+interface ToastTimerState {
+  timer?: ReturnType<typeof setTimeout>;
+  durationMs: number;
+  remainingMs: number;
+  startedAt: number;
+  paused: boolean;
+}
 
 @Injectable({
   providedIn: 'root'
 })
 export class Toastservice {
+  private readonly haptics = inject(HapticService);
   private container: HTMLElement | null = null;
-  private activeTimers: Map<HTMLElement, any> = new Map();
-  
-  // Precision vector icons inspired by Apple SF Symbols & Lucide
-  private icons: Record<string, string> = {
-    // Crisp precision Checkmark (no redundant outer circle inside squircle badge)
-    success: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`,
-    
-    // Crisp precision X-Mark
-    error: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>`,
+  private states = new Map<HTMLElement, ToastTimerState>();
 
-    // Context-aware: Server / Network Disconnected
-    wifiOff: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="2" y1="2" x2="22" y2="22"/><path d="M8.5 16.5a5 5 0 0 1 7 0"/><path d="M5 12.5a10 10 0 0 1 5.17-2.39"/><path d="M19 12.55a10 10 0 0 0-2.28-1.49"/><path d="M10.71 5.05A16 16 0 0 1 22.58 9"/><path d="M1.42 9a15.91 15.91 0 0 1 4.7-2.88"/><circle cx="12" cy="20" r="1" fill="currentColor"/></svg>`,
-
-    // Context-aware: Authentication / Credentials
-    lock: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/><circle cx="12" cy="16" r="1.2" fill="currentColor"/></svg>`,
-    
-    // Precision warning alert triangle
-    warning: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>`,
-    
-    // Precision info
-    info: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>`,
-    
-    // Minimal close
-    close: `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>`
+  private readonly icons: Record<string, string> = {
+    success: `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`,
+    error: `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>`,
+    wifiOff: `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="2" y1="2" x2="22" y2="22"/><path d="M8.5 16.5a5 5 0 0 1 7 0"/><path d="M5 12.5a10 10 0 0 1 5.17-2.39"/><path d="M19 12.55a10 10 0 0 0-2.28-1.49"/><path d="M10.71 5.05A16 16 0 0 1 22.58 9"/><path d="M1.42 9a15.91 15.91 0 0 1 4.7-2.88"/><circle cx="12" cy="20" r="1" fill="currentColor"/></svg>`,
+    lock: `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/><circle cx="12" cy="16" r="1.2" fill="currentColor"/></svg>`,
+    warning: `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>`,
+    info: `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>`,
+    close: `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>`
   };
 
-  private getIcon(type: string, message: string): string {
+  private getIcon(type: ToastType, message: string): string {
     if (type === 'error') {
       if (/connect|server|network|internet|offline/i.test(message)) {
-        return this.icons['wifiOff'] || this.icons['error'];
+        return this.icons['wifiOff'];
       }
       if (/password|username|auth|login|credential/i.test(message)) {
-        return this.icons['lock'] || this.icons['error'];
+        return this.icons['lock'];
       }
       return this.icons['error'];
     }
     return this.icons[type] || this.icons['success'];
   }
 
-  constructor() { }
-
-  private createContainer() {
-    let container = document.querySelector('.custom-toast-container') as HTMLElement;
+  private ensureContainer(): HTMLElement {
+    let container = document.querySelector('.custom-toast-container') as HTMLElement | null;
     if (!container) {
       container = document.createElement('div');
       container.classList.add('custom-toast-container');
       document.body.appendChild(container);
     }
     this.container = container;
+    return container;
   }
 
-  show(message: string, type: 'success' | 'error' | 'warning' | 'info' = 'success', title?: string, durationMs: number = 4200) {
-    if (!this.container) this.createContainer();
+  private resolveTypography(message: string, title?: string): { titleText: string; descText: string } {
+    const cleanMsg = (message || '').trim();
+    if (title?.trim()) {
+      return { titleText: title.trim(), descText: cleanMsg };
+    }
 
-    // Prevent duplicate spam: if identical toast is already active, pulse it and reset timer
-    const existing = this.container?.querySelector(`[data-toast-key="${type}:${message}"]`) as HTMLElement;
+    const splitIdx = cleanMsg.indexOf('. ');
+    if (splitIdx > 0 && splitIdx <= 48) {
+      const firstSentence = cleanMsg.slice(0, splitIdx).trim();
+      const rest = cleanMsg.slice(splitIdx + 2).trim();
+      if (rest) {
+        return { titleText: firstSentence, descText: rest };
+      }
+    }
+
+    return { titleText: cleanMsg, descText: '' };
+  }
+
+  private dismissToast(toast: HTMLElement) {
+    if (toast.dataset['dismissing'] === '1') return;
+    toast.dataset['dismissing'] = '1';
+
+    const state = this.states.get(toast);
+    if (state?.timer) clearTimeout(state.timer);
+    this.states.delete(toast);
+
+    toast.classList.remove('show');
+    toast.classList.add('hide');
+    setTimeout(() => toast.remove(), 220);
+  }
+
+  private resetAutoDismiss(toast: HTMLElement, durationMs: number) {
+    const prev = this.states.get(toast);
+    if (prev?.timer) clearTimeout(prev.timer);
+
+    const progress = toast.querySelector('.toast-progress-bar') as HTMLElement | null;
+    if (progress) {
+      progress.style.animation = 'none';
+      void progress.offsetWidth;
+      progress.style.animation = `sxToastProgress ${durationMs}ms linear forwards`;
+      progress.style.animationPlayState = 'running';
+    }
+
+    const state: ToastTimerState = {
+      durationMs,
+      remainingMs: durationMs,
+      startedAt: Date.now(),
+      paused: false,
+      timer: setTimeout(() => this.dismissToast(toast), durationMs)
+    };
+    this.states.set(toast, state);
+  }
+
+  private pauseToast(toast: HTMLElement) {
+    const state = this.states.get(toast);
+    if (!state || state.paused || toast.dataset['dismissing'] === '1') return;
+
+    if (state.timer) clearTimeout(state.timer);
+    state.timer = undefined;
+    state.remainingMs = Math.max(400, state.remainingMs - (Date.now() - state.startedAt));
+    state.paused = true;
+
+    const progress = toast.querySelector('.toast-progress-bar') as HTMLElement | null;
+    if (progress) progress.style.animationPlayState = 'paused';
+  }
+
+  private resumeToast(toast: HTMLElement) {
+    const state = this.states.get(toast);
+    if (!state || !state.paused || toast.dataset['dismissing'] === '1') return;
+
+    state.paused = false;
+    state.startedAt = Date.now();
+    state.timer = setTimeout(() => this.dismissToast(toast), state.remainingMs);
+
+    const progress = toast.querySelector('.toast-progress-bar') as HTMLElement | null;
+    if (progress) progress.style.animationPlayState = 'running';
+  }
+
+  show(
+    message: string,
+    type: ToastType = 'success',
+    title?: string,
+    durationMs: number = 3800
+  ) {
+    const container = this.ensureContainer();
+    const key = `${type}:${message}:${title || ''}`;
+
+    if (type === 'error') {
+      void this.haptics.medium();
+    } else if (type === 'warning') {
+      void this.haptics.softTap();
+    }
+
+    const existing = Array.from(container.children).find(
+      el => (el as HTMLElement).dataset['toastKey'] === key
+    ) as HTMLElement | undefined;
+
     if (existing) {
       existing.classList.remove('pulse');
-      void existing.offsetWidth; // force reflow
+      void existing.offsetWidth;
       existing.classList.add('pulse');
-      
-      const oldTimer = this.activeTimers.get(existing);
-      if (oldTimer) clearTimeout(oldTimer);
-      
-      const newTimer = setTimeout(() => {
-        existing.classList.remove('show');
-        existing.classList.add('hide');
-        setTimeout(() => existing.remove(), 280);
-      }, durationMs);
-      this.activeTimers.set(existing, newTimer);
+      this.resetAutoDismiss(existing, durationMs);
       return;
     }
 
-    // Limit active toasts to max 2 to prevent stacking clutter
-    if (this.container && this.container.children.length >= 2) {
-      const oldest = this.container.children[0] as HTMLElement;
-      oldest.classList.remove('show');
-      oldest.classList.add('hide');
-      setTimeout(() => oldest.remove(), 250);
+    while (container.children.length >= 2) {
+      const oldest = container.children[0] as HTMLElement;
+      this.dismissToast(oldest);
+      if (container.contains(oldest)) oldest.remove();
     }
 
-    // Smart typographic hierarchy (Title + Subtitle)
-    let toastTitle = title || '';
-    let toastDesc = '';
-
-    if (!toastTitle) {
-      if (message.includes('. ')) {
-        const firstDot = message.indexOf('. ');
-        toastTitle = message.substring(0, firstDot);
-        toastDesc = message.substring(firstDot + 2);
-      } else if (type === 'error') {
-        if (/invalid.*(user|pass|cred)/i.test(message)) {
-          toastTitle = 'Authentication Error';
-          toastDesc = message;
-        } else if (/connect|server|network|internet/i.test(message)) {
-          toastTitle = 'Connection Error';
-          toastDesc = message;
-        } else {
-          toastTitle = 'Notice';
-          toastDesc = message;
-        }
-      } else if (type === 'success') {
-        toastTitle = 'Success';
-        toastDesc = message;
-      } else if (type === 'warning') {
-        toastTitle = 'Warning';
-        toastDesc = message;
-      } else {
-        toastTitle = message;
-        toastDesc = '';
-      }
-    } else {
-      toastDesc = message;
-    }
+    const { titleText, descText } = this.resolveTypography(message, title);
 
     const toast = document.createElement('div');
     toast.classList.add('custom-toast', `toast-${type}`);
+    if (!descText) {
+      toast.classList.add('is-compact');
+    }
     toast.setAttribute('role', 'alert');
-    toast.setAttribute('aria-live', 'polite');
-    toast.setAttribute('data-toast-key', `${type}:${message}`);
+    toast.setAttribute('aria-live', type === 'error' ? 'assertive' : 'polite');
+    toast.dataset['toastKey'] = key;
 
-    toast.innerHTML = `
-      <div class="toast-ambient-glow"></div>
-      <div class="toast-glass-shine"></div>
-      <div class="toast-icon-badge">${this.getIcon(type, message)}</div>
-      <div class="toast-content">
-        ${toastTitle ? `<div class="toast-title">${toastTitle}</div>` : ''}
-        ${toastDesc ? `<div class="toast-desc">${toastDesc}</div>` : ''}
-      </div>
-      <button type="button" class="toast-close-btn" aria-label="Dismiss">${this.icons['close']}</button>
-    `;
+    const iconBadge = document.createElement('div');
+    iconBadge.className = 'toast-icon-badge';
+    iconBadge.innerHTML = this.getIcon(type, message);
 
-    this.container?.appendChild(toast);
+    const content = document.createElement('div');
+    content.className = 'toast-content';
 
-    // Spring entrance
+    if (titleText) {
+      const titleEl = document.createElement('div');
+      titleEl.className = 'toast-title';
+      titleEl.textContent = titleText;
+      content.appendChild(titleEl);
+    }
+
+    if (descText) {
+      const descEl = document.createElement('div');
+      descEl.className = 'toast-desc';
+      descEl.textContent = descText;
+      content.appendChild(descEl);
+    }
+
+    const closeBtn = document.createElement('button');
+    closeBtn.type = 'button';
+    closeBtn.className = 'toast-close-btn sx-pressable';
+    closeBtn.setAttribute('aria-label', 'Dismiss');
+    closeBtn.innerHTML = this.icons['close'];
+
+    const progressTrack = document.createElement('div');
+    progressTrack.className = 'toast-progress-track';
+    const progressBar = document.createElement('div');
+    progressBar.className = 'toast-progress-bar';
+    progressTrack.appendChild(progressBar);
+
+    toast.appendChild(iconBadge);
+    toast.appendChild(content);
+    toast.appendChild(closeBtn);
+    toast.appendChild(progressTrack);
+
+    container.appendChild(toast);
+
     requestAnimationFrame(() => {
       requestAnimationFrame(() => {
         toast.classList.add('show');
+        this.resetAutoDismiss(toast, durationMs);
       });
     });
 
-    // Auto-dismiss lifecycle
-    let timeoutId: any;
-    let isRemoved = false;
+    toast.addEventListener('mouseenter', () => this.pauseToast(toast));
+    toast.addEventListener('mouseleave', () => this.resumeToast(toast));
 
-    const removeToast = () => {
-      if (isRemoved) return;
-      isRemoved = true;
-      toast.classList.remove('show');
-      toast.classList.add('hide');
-      this.activeTimers.delete(toast);
-      setTimeout(() => toast.remove(), 280);
-    };
-
-    const startTimer = () => {
-      timeoutId = setTimeout(removeToast, durationMs);
-      this.activeTimers.set(toast, timeoutId);
-    };
-
-    startTimer();
-
-    // Pause on hover
-    toast.addEventListener('mouseenter', () => clearTimeout(timeoutId));
-    toast.addEventListener('mouseleave', () => startTimer());
-
-    // Close button
-    const closeBtn = toast.querySelector('.toast-close-btn');
-    closeBtn?.addEventListener('click', (e) => {
+    closeBtn.addEventListener('click', (e) => {
       e.stopPropagation();
-      clearTimeout(timeoutId);
-      removeToast();
+      void this.haptics.softTap();
+      this.dismissToast(toast);
     });
 
-    // Tap to dismiss
-    toast.addEventListener('click', () => {
-      clearTimeout(timeoutId);
-      removeToast();
-    });
+    toast.addEventListener('click', () => this.dismissToast(toast));
 
-    // Mobile swipe up to dismiss
     let startY = 0;
     toast.addEventListener('touchstart', (e: TouchEvent) => {
       startY = e.touches[0].clientY;
+      this.pauseToast(toast);
     }, { passive: true });
 
     toast.addEventListener('touchmove', (e: TouchEvent) => {
       const diffY = e.touches[0].clientY - startY;
       if (diffY < 0) {
-        toast.style.transform = `translateY(${diffY}px) scale(${Math.max(0.9, 1 + diffY / 400)})`;
-        toast.style.opacity = `${Math.max(0, 1 + diffY / 120)}`;
+        toast.style.transition = 'none';
+        toast.style.transform = `translate3d(0, ${diffY}px, 0) scale(${Math.max(0.92, 1 + diffY / 420)})`;
+        toast.style.opacity = `${Math.max(0, 1 + diffY / 110)}`;
       }
     }, { passive: true });
 
     toast.addEventListener('touchend', (e: TouchEvent) => {
+      toast.style.transition = '';
       const endY = e.changedTouches[0].clientY;
-      if (endY - startY < -35) {
-        removeToast();
+      if (endY - startY < -28) {
+        this.dismissToast(toast);
       } else {
         toast.style.transform = '';
         toast.style.opacity = '';
+        this.resumeToast(toast);
       }
     });
   }

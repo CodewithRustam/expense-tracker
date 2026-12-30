@@ -1,8 +1,8 @@
 import { Component, OnInit } from '@angular/core';
 import { ModalController } from '@ionic/angular';
 import { Toastservice } from '../../../core/services/toastservice';
-import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { AuthService } from '../../../core/services/auth-service';
+import { HapticService } from '../../../core/services/haptic.service';
 
 export interface FaqItem {
   category: 'splits' | 'settlement' | 'security' | 'pwa';
@@ -13,14 +13,12 @@ export interface FaqItem {
 @Component({
   selector: 'app-help-support-modal',
   templateUrl: './help-support-modal.component.html',
-  styleUrls: ['./help-support-modal.component.scss'],
   standalone: false
 })
 export class HelpSupportModalComponent implements OnInit {
-
   supportEmail: string = 'splitx.app.help@gmail.com';
   selectedCategory: 'all' | 'splits' | 'settlement' | 'security' | 'pwa' = 'all';
-  expandedFaqIndex: number | null = 0; // Default first item open
+  expandedFaqIndex: number | null = 0;
   feedbackCategory: string = 'general';
   feedbackText: string = '';
   isSubmitting: boolean = false;
@@ -36,18 +34,13 @@ export class HelpSupportModalComponent implements OnInit {
     {
       category: 'splits',
       question: 'Can I edit or delete an expense after adding it?',
-      answer: 'Yes! Open the group details page, locate the expense item, and tap to edit or delete. Balances will immediately recalculate for all group members.'
+      answer: 'Yes! Open the group details page, locate the expense item, and tap or swipe to edit or delete. Balances will immediately recalculate for all group members.'
     },
     {
       category: 'settlement',
       question: 'How do I settle my balance with a friend or group?',
-      answer: 'Navigate to your group page, tap on the "Settle" button, select the member you paid, enter the settled amount, and tap Confirm. Group balances will update instantly.'
+      answer: 'Navigate to your group page, tap on the "Settle" button, pick the member you paid, and tap Confirm Settlement. Group balances update instantly.'
     },
-    // {
-    //   category: 'settlement',
-    //   question: 'Does SplitX process real money transactions directly?',
-    //   answer: 'SplitX acts as an accurate digital expense ledger. You can transfer funds using your preferred UPI app, cash, or bank transfer, and log the settlement in SplitX to clear balances.'
-    // },
     {
       category: 'security',
       question: 'How is my account and financial data secured?',
@@ -58,15 +51,10 @@ export class HelpSupportModalComponent implements OnInit {
       question: 'What happens if I lose my device or log out?',
       answer: 'Your group expense data is securely synchronized on our cloud servers. Simply log in on your new device to access your complete records.'
     },
-    // {
-    //   category: 'pwa',
-    //   question: 'How does SplitX work offline?',
-    //   answer: 'SplitX utilizes Progressive Web App (PWA) caching technology. You can view existing groups and expense logs even when offline. Pending changes sync when connectivity is restored.'
-    // },
     {
       category: 'pwa',
       question: 'How do instant background PWA updates work?',
-      answer: 'SplitX monitors for updates in the background. When a new release is available, a prompt lets you reload instantly to experience the latest features without losing data.'
+      answer: 'SplitX monitors for updates in the background. When a new release is available, a prompt lets you reload instantly to get the latest features without losing data.'
     }
   ];
 
@@ -78,8 +66,8 @@ export class HelpSupportModalComponent implements OnInit {
   constructor(
     private modalCtrl: ModalController,
     private toastService: Toastservice,
-    private http: HttpClient,
-    private authService: AuthService
+    private authService: AuthService,
+    private haptics: HapticService
   ) { }
 
   ngOnInit() {
@@ -88,24 +76,30 @@ export class HelpSupportModalComponent implements OnInit {
   }
 
   filterFaq(category: 'all' | 'splits' | 'settlement' | 'security' | 'pwa') {
+    void this.haptics.selection();
     this.selectedCategory = category;
-    this.expandedFaqIndex = 0; // Open first item of filtered list
+    this.expandedFaqIndex = 0;
   }
 
   toggleFaq(index: number) {
-    if (this.expandedFaqIndex === index) {
-      this.expandedFaqIndex = null;
-    } else {
-      this.expandedFaqIndex = index;
-    }
+    void this.haptics.softTap();
+    this.expandedFaqIndex = this.expandedFaqIndex === index ? null : index;
+  }
+
+  selectFeedbackCategory(cat: string) {
+    void this.haptics.selection();
+    this.feedbackCategory = cat;
   }
 
   close() {
+    void this.haptics.softTap();
     this.modalCtrl.dismiss();
   }
 
   copySupportEmail() {
+    void this.haptics.softTap();
     navigator.clipboard.writeText(this.supportEmail).then(() => {
+      void this.haptics.success();
       this.toastService.success('Support email copied to clipboard!');
     }).catch(() => {
       this.toastService.info(`Contact us at: ${this.supportEmail}`);
@@ -113,11 +107,14 @@ export class HelpSupportModalComponent implements OnInit {
   }
 
   submitFeedback() {
-    if (!this.feedbackText.trim()) {
-      this.toastService.warning('Please enter your feedback message.');
+    if (!this.feedbackText.trim() || this.isSubmitting) {
+      if (!this.feedbackText.trim()) {
+        this.toastService.warning('Please enter your feedback message.');
+      }
       return;
     }
 
+    void this.haptics.medium();
     this.isSubmitting = true;
 
     this.authService.submitSupportFeedback(
@@ -129,6 +126,7 @@ export class HelpSupportModalComponent implements OnInit {
         this.isSubmitting = false;
         if (res?.success) {
           this.feedbackText = '';
+          void this.haptics.success();
           this.toastService.success(res.message || 'Thank you! Your feedback has been sent to support.');
         } else {
           this.toastService.error(res?.message || 'Could not send feedback. Please try again.');

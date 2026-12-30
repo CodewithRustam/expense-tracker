@@ -1,38 +1,43 @@
-<ion-header class="ion-no-border premium-modal-header">
+<ion-header class="ion-no-border premium-modal-header sx-notif-header">
+  <div class="rev-sheet-handle" style="margin: 10px auto 4px;"></div>
   <ion-toolbar class="glass-toolbar">
     <div class="custom-header-layout">
-      <h1 class="modal-title">Notifications</h1>
-      
+      <div class="sx-notif-title-group">
+        <span class="rev-sheet-title">Notifications</span>
+        <span class="rev-status-badge" *ngIf="unreadCount > 0">{{ unreadCount }} new</span>
+      </div>
+
       <div class="header-actions">
-        <button *ngIf="notifications.length > 0 && hasUnread" 
-                (click)="markAllAsRead()" 
-                class="premium-pill-btn">
+        <button
+          *ngIf="notifications.length > 0 && hasUnread"
+          type="button"
+          (click)="markAllAsRead()"
+          class="sx-header-pill-btn sx-pressable">
           <ion-icon name="checkmark-done-outline"></ion-icon>
           <span>Mark Read</span>
         </button>
-        <button (click)="close()" class="premium-close-btn" aria-label="Close">
-          <ion-icon name="close-outline"></ion-icon>
+        <button type="button" (click)="close()" class="rev-sheet-close sx-pressable" aria-label="Close">
+          <ion-icon name="close"></ion-icon>
         </button>
       </div>
     </div>
   </ion-toolbar>
 </ion-header>
 
-<ion-content>
+<ion-content class="sx-notif-content">
   <ion-refresher slot="fixed" (ionRefresh)="handleRefresh($event)">
     <ion-refresher-content></ion-refresher-content>
   </ion-refresher>
 
   <div class="main-container">
-
     <!-- Loading Skeleton -->
     <div class="list-wrapper" *ngIf="loading">
       <div class="skeleton-card" *ngFor="let i of [1,2,3]">
         <div class="skeleton-circle"></div>
         <div class="skeleton-text-group">
-          <ion-skeleton-text animated style="width: 50%; height: 16px; border-radius: 4px; margin-bottom: 8px;"></ion-skeleton-text>
-          <ion-skeleton-text animated style="width: 90%; height: 12px; border-radius: 4px; margin-bottom: 12px;"></ion-skeleton-text>
-          <ion-skeleton-text animated style="width: 30%; height: 10px; border-radius: 4px;"></ion-skeleton-text>
+          <ion-skeleton-text animated style="width: 50%; height: 16px; border-radius: 6px; margin-bottom: 8px;"></ion-skeleton-text>
+          <ion-skeleton-text animated style="width: 90%; height: 12px; border-radius: 6px; margin-bottom: 12px;"></ion-skeleton-text>
+          <ion-skeleton-text animated style="width: 30%; height: 10px; border-radius: 6px;"></ion-skeleton-text>
         </div>
       </div>
     </div>
@@ -40,24 +45,24 @@
     <!-- List Content -->
     <ng-container *ngIf="!loading">
       <div class="list-wrapper" *ngIf="notifications.length > 0; else emptyView">
-
         <ion-list class="bg-transparent" lines="none">
-          <ion-item-sliding class="notif-sliding-item" #slidingItem *ngFor="let n of notifications; trackBy: trackById"
-            (ionDrag)="onDrag($event, n)" (ionSwipe)="onSwipeDelete(n, slidingItem)" (ionItemDidClose)="resetColor(n)">
+          <ion-item-sliding
+            class="notif-sliding-item"
+            #slidingItem
+            *ngFor="let n of notifications; trackBy: trackById"
+            (ionDrag)="onDrag($event, n)"
+            (ionSwipe)="onSwipeDelete(n, slidingItem)"
+            (ionItemDidClose)="resetColor(n)">
 
             <ion-item class="notification-item" [class.unread]="!n.isRead" [class.collapsing]="n.collapsing">
-
-              <div class="notification-card-inner">
-                <!-- Glowing unread line -->
+              <div class="notification-card-inner sx-pressable">
                 <div *ngIf="!n.isRead" class="unread-glow-line"></div>
 
                 <div class="notif-card-layout">
-                  <!-- Circular Icon Badge -->
                   <div class="notif-icon-circle" [ngClass]="getCategoryClass(n.title + ' ' + n.body)">
                     <ion-icon [name]="getCategoryIcon(n.title + ' ' + n.body)"></ion-icon>
                   </div>
 
-                  <!-- Text Context -->
                   <div class="notif-details">
                     <div class="notif-header">
                       <h2>{{ n.title }}</h2>
@@ -78,9 +83,7 @@
                     </div>
                   </div>
                 </div>
-
               </div>
-
             </ion-item>
 
             <ion-item-options side="end">
@@ -91,22 +94,20 @@
                 </div>
               </ion-item-option>
             </ion-item-options>
-
           </ion-item-sliding>
         </ion-list>
 
-        <!-- Premium Footer Action -->
+        <!-- Clean Ghost Danger Footer Action -->
         <div class="clear-all-row">
-          <ion-button fill="solid" class="premium-clear-btn" (click)="clearAll()" [disabled]="isClearing">
-            <ion-icon name="trash-bin-outline" slot="start"></ion-icon>
-            Clear All Notifications
-          </ion-button>
+          <button type="button" class="sx-clear-all-btn sx-pressable" (click)="clearAll()" [disabled]="isClearing">
+            <ion-icon name="trash-bin-outline"></ion-icon>
+            <span>{{ isClearing ? 'Clearing...' : 'Clear All Notifications' }}</span>
+          </button>
         </div>
-
       </div>
     </ng-container>
 
-    <!-- Premium Empty State -->
+    <!-- Empty State -->
     <ng-template #emptyView>
       <div class="empty-state-wrapper">
         <div class="empty-icon-glow">
@@ -115,9 +116,8 @@
           <div class="glow-ring-2"></div>
         </div>
         <h3>All caught up!</h3>
-        <p>You have no new notifications at the moment. We'll let you know when something updates.</p>
+        <p>You have no new notifications right now. We'll alert you as group activity happens.</p>
       </div>
     </ng-template>
-
   </div>
 </ion-content>

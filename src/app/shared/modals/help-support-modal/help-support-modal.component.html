@@ -1,129 +1,95 @@
-<ion-header class="ion-no-border">
-  <ion-toolbar>
-    <ion-title>Help Center & Support</ion-title>
-    <ion-buttons slot="end">
-      <ion-button (click)="close()">
-        <ion-icon name="close-outline" slot="icon-only"></ion-icon>
-      </ion-button>
-    </ion-buttons>
-  </ion-toolbar>
-</ion-header>
+<div class="rev-modal-sheet sx-tall-sheet-inner">
+  <div class="rev-sheet-handle"></div>
 
-<ion-content class="ion-padding">
-  <div class="support-container">
+  <div class="rev-sheet-header rev-stagger-1">
+    <span class="rev-sheet-title">Help &amp; Support</span>
+    <button type="button" class="rev-sheet-close sx-pressable" (click)="close()" aria-label="Close">
+      <ion-icon name="close"></ion-icon>
+    </button>
+  </div>
 
-    <!-- Support Banner & SLA -->
-    <div class="support-banner">
-      <div class="banner-icon">
+  <div class="rev-sheet-scroll sx-tall-sheet-scroll">
+    <!-- Support Hero Banner -->
+    <div class="sx-modal-hero-banner rev-stagger-1">
+      <div class="sx-hero-banner-icon">
         <ion-icon name="headset-outline"></ion-icon>
       </div>
-      <div class="banner-text">
-        <h3>How can we help you today?</h3>
-        <p>Browse FAQs below or send feedback directly to our team.</p>
-        <div class="sla-chip">
+      <div class="sx-hero-banner-copy">
+        <h3>How can we help today?</h3>
+        <p>Browse quick answers or reach our team directly.</p>
+        <div class="sx-sla-badge">
           <ion-icon name="time-outline"></ion-icon>
-          <span>Avg. Response Time: &lt; 24 Hours</span>
+          <span>Avg. response &lt; 24 hours</span>
         </div>
       </div>
     </div>
 
-    <!-- Category Filter Chips -->
-    <div class="section-title">Knowledge Base Topics</div>
-
-    <div class="topic-chips">
-      <button [class.active]="selectedCategory === 'all'" (click)="filterFaq('all')">All</button>
-      <button [class.active]="selectedCategory === 'splits'" (click)="filterFaq('splits')">Splits</button>
-      <button [class.active]="selectedCategory === 'settlement'" (click)="filterFaq('settlement')">Settlement</button>
-      <button [class.active]="selectedCategory === 'security'" (click)="filterFaq('security')">Security</button>
-      <button [class.active]="selectedCategory === 'pwa'" (click)="filterFaq('pwa')">Offline PWA</button>
+    <!-- Topic Filter Chip Rail -->
+    <div class="rev-section-label rev-stagger-2">Knowledge Base Topics</div>
+    <div class="sx-chip-rail sx-modal-rail rev-stagger-2">
+      <button type="button" class="sx-rail-chip sx-pressable" [class.active]="selectedCategory === 'all'" (click)="filterFaq('all')">All</button>
+      <button type="button" class="sx-rail-chip sx-pressable" [class.active]="selectedCategory === 'splits'" (click)="filterFaq('splits')">Splits</button>
+      <button type="button" class="sx-rail-chip sx-pressable" [class.active]="selectedCategory === 'settlement'" (click)="filterFaq('settlement')">Settlement</button>
+      <button type="button" class="sx-rail-chip sx-pressable" [class.active]="selectedCategory === 'security'" (click)="filterFaq('security')">Security</button>
+      <button type="button" class="sx-rail-chip sx-pressable" [class.active]="selectedCategory === 'pwa'" (click)="filterFaq('pwa')">Offline PWA</button>
     </div>
 
-    <!-- FAQ Accordion List -->
-    <div class="faq-list">
-      <div 
-        class="faq-item" 
-        *ngFor="let faq of filteredFaqs; let i = index" 
+    <!-- FAQ Accordion Cards -->
+    <div class="sx-faq-stack rev-stagger-3">
+      <div
+        class="sx-faq-card sx-pressable"
+        *ngFor="let faq of filteredFaqs; let i = index"
         [class.expanded]="expandedFaqIndex === i"
         (click)="toggleFaq(i)">
-        
-        <div class="faq-header">
-          <span class="faq-question">{{ faq.question }}</span>
-          <ion-icon 
-            [name]="expandedFaqIndex === i ? 'chevron-up-outline' : 'chevron-down-outline'" 
-            class="faq-chevron">
-          </ion-icon>
+        <div class="sx-faq-head">
+          <span class="sx-faq-q">{{ faq.question }}</span>
+          <ion-icon name="chevron-down-outline" class="sx-faq-chev"></ion-icon>
         </div>
-
-        <div class="faq-body" *ngIf="expandedFaqIndex === i">
+        <div class="sx-faq-answer" *ngIf="expandedFaqIndex === i">
           <p>{{ faq.answer }}</p>
         </div>
       </div>
     </div>
 
-    <!-- Direct Support Contacts -->
-    <div class="section-title">Direct Support Channel</div>
-
-    <div class="contact-card" (click)="copySupportEmail()">
-      <div class="contact-icon">
-        <ion-icon name="mail-outline"></ion-icon>
-      </div>
-      <div class="contact-text">
-        <h4>Official Email Support</h4>
-        <p>{{ supportEmail }}</p>
-      </div>
-      <ion-icon name="copy-outline" class="action-icon"></ion-icon>
+    <!-- Direct Channel -->
+    <div class="rev-section-label rev-stagger-3">Direct Support Channel</div>
+    <div class="rev-unified-card rev-stagger-3">
+      <button type="button" class="rev-action-row sx-pressable" (click)="copySupportEmail()">
+        <div class="rev-action-icon"><ion-icon name="mail-outline"></ion-icon></div>
+        <div class="rev-action-text">
+          <span class="rev-action-title">Official Email Support</span>
+          <span class="rev-action-sub">{{ supportEmail }}</span>
+        </div>
+        <ion-icon name="copy-outline" class="rev-action-chevron"></ion-icon>
+      </button>
     </div>
 
-    <!-- Feedback & Bug Report Form -->
-    <div class="section-title">Send Feedback or Report Issue</div>
-
-    <div class="feedback-card">
-      <div class="category-selector">
-        <button 
-          class="cat-chip" 
-          [class.active]="feedbackCategory === 'general'" 
-          (click)="feedbackCategory = 'general'">
-          General
-        </button>
-        <button 
-          class="cat-chip" 
-          [class.active]="feedbackCategory === 'bug'" 
-          (click)="feedbackCategory = 'bug'">
-          Bug Report
-        </button>
-        <button 
-          class="cat-chip" 
-          [class.active]="feedbackCategory === 'feature'" 
-          (click)="feedbackCategory = 'feature'">
-          Feature Request
-        </button>
-        <button 
-          class="cat-chip" 
-          [class.active]="feedbackCategory === 'account'" 
-          (click)="feedbackCategory = 'account'">
-          Account Support
-        </button>
+    <!-- Feedback Form -->
+    <div class="rev-section-label rev-stagger-4">Send Feedback or Report Issue</div>
+    <div class="rev-unified-card sx-feedback-card rev-stagger-4">
+      <div class="rev-group-pills-row sx-feedback-cats">
+        <button type="button" class="rev-pill-chip sx-pressable" [class.active]="feedbackCategory === 'general'" (click)="selectFeedbackCategory('general')">General</button>
+        <button type="button" class="rev-pill-chip sx-pressable" [class.active]="feedbackCategory === 'bug'" (click)="selectFeedbackCategory('bug')">Bug Report</button>
+        <button type="button" class="rev-pill-chip sx-pressable" [class.active]="feedbackCategory === 'feature'" (click)="selectFeedbackCategory('feature')">Feature</button>
+        <button type="button" class="rev-pill-chip sx-pressable" [class.active]="feedbackCategory === 'account'" (click)="selectFeedbackCategory('account')">Account</button>
       </div>
 
-      <ion-textarea 
-        placeholder="Describe your question, feature request, or issue here..." 
-        [(ngModel)]="feedbackText" 
-        [rows]="3" 
-        class="feedback-input">
-      </ion-textarea>
+      <textarea
+        placeholder="Describe your question, feature request, or issue here..."
+        [(ngModel)]="feedbackText"
+        rows="3"
+        class="sx-feedback-textarea"></textarea>
 
-      <button class="submit-btn" (click)="submitFeedback()" [disabled]="isSubmitting">
+      <button type="button" class="rev-primary-btn sx-pressable" (click)="submitFeedback()" [disabled]="isSubmitting || !feedbackText.trim()">
         <ion-spinner name="crescent" *ngIf="isSubmitting"></ion-spinner>
         <ion-icon name="paper-plane-outline" *ngIf="!isSubmitting"></ion-icon>
         <span>{{ isSubmitting ? 'Sending Message...' : 'Submit Feedback' }}</span>
       </button>
     </div>
 
-    <!-- Footer Info -->
-    <div class="app-info-footer">
-      <p>SplitX Help Center • Version 1.0.1</p>
-      <p class="sub">Need urgent assistance? Email splitx.app.help@gmail.com</p>
+    <div class="sx-sheet-footer-note rev-stagger-4">
+      <p>SplitX Help Center &bull; Version 1.0.1</p>
+      <p class="sub">Urgent help: {{ supportEmail }}</p>
     </div>
-
   </div>
-</ion-content>
+</div>

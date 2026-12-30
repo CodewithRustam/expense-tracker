@@ -5,7 +5,7 @@
   <!-- Header -->
   <div class="rev-sheet-header rev-stagger-1">
     <span class="rev-sheet-title">Create Group</span>
-    <button type="button" class="rev-sheet-close" (click)="dismiss()">
+    <button type="button" class="rev-sheet-close sx-pressable" (click)="dismiss()" aria-label="Close">
       <ion-icon name="close"></ion-icon>
     </button>
   </div>
@@ -34,7 +34,7 @@
       <!-- Members Section Header -->
       <div class="rev-members-section-header rev-stagger-3">
         <div class="rev-section-label" style="margin-bottom: 0;">Members (Optional)</div>
-        <button type="button" class="rev-add-member-pill" [disabled]="isAddMemberDisabled" (click)="addMember()">
+        <button type="button" class="rev-add-member-pill sx-pressable" [disabled]="isAddMemberDisabled" (click)="addMember()">
           <ion-icon name="add"></ion-icon>
           <span>Add Member</span>
         </button>
@@ -46,7 +46,7 @@
           <div class="rev-unified-card rev-member-card rev-stagger-3" [formGroupName]="i">
             <div class="rev-card-top-bar">
               <span class="rev-card-seq-tag">Member {{ i + 1 }}</span>
-              <button type="button" class="rev-remove-btn" (click)="removeMember(i)" title="Remove member">
+              <button type="button" class="rev-remove-btn sx-pressable" (click)="removeMember(i)" title="Remove member" aria-label="Remove member">
                 <ion-icon name="trash-outline"></ion-icon>
               </button>
             </div>
@@ -78,7 +78,7 @@
             <button
               *ngIf="getMemberEmailSuggestion(i) as suggestion"
               type="button"
-              class="rev-email-typo-hint"
+              class="rev-email-typo-hint sx-pressable"
               (click)="applyMemberEmailSuggestion(i, suggestion)">
               <ion-icon name="sparkles-outline"></ion-icon>
               <span>Did you mean <strong>{{ suggestion }}</strong>? Tap to fix</span>
@@ -91,7 +91,7 @@
       <div class="rev-input-error" *ngIf="serverErrorMsg" style="margin-bottom: 12px; font-size: 13px;">{{ serverErrorMsg }}</div>
 
       <!-- Primary Action Button -->
-      <button type="submit" class="rev-primary-btn rev-stagger-4" [disabled]="isAddDisabled">
+      <button type="submit" class="rev-primary-btn rev-stagger-4 sx-pressable" [disabled]="isAddDisabled">
         <span *ngIf="!isSubmitting">Add Group</span>
         <ion-spinner name="crescent" *ngIf="isSubmitting"></ion-spinner>
       </button>

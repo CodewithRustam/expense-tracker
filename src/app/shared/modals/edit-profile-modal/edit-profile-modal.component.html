@@ -2,18 +2,18 @@
   <div class="rev-sheet-handle"></div>
 
   <div class="rev-sheet-header rev-stagger-1">
-    <div style="display: flex; align-items: center; gap: 8px;">
+    <div class="rev-sheet-header-left">
       <button
         *ngIf="startedInView && mode === 'edit'"
         type="button"
-        class="rev-sheet-close"
+        class="rev-sheet-back sx-pressable"
         (click)="backToView()"
         aria-label="Back to Personal Details">
-        <ion-icon name="arrow-back-outline"></ion-icon>
+        <ion-icon name="arrow-back"></ion-icon>
       </button>
       <span class="rev-sheet-title">{{ mode === 'view' ? 'Personal Details' : 'Edit Profile' }}</span>
     </div>
-    <button type="button" class="rev-sheet-close" (click)="dismiss()">
+    <button type="button" class="rev-sheet-close sx-pressable" (click)="dismiss()" aria-label="Close">
       <ion-icon name="close"></ion-icon>
     </button>
   </div>
@@ -21,8 +21,14 @@
   <div class="rev-sheet-scroll">
     <!-- VIEW MODE -->
     <ng-container *ngIf="mode === 'view'">
-      <div class="rev-modal-subtitle rev-stagger-2">
-        Your profile details visible across groups and notifications.
+      <div class="sx-modal-hero-banner rev-stagger-1" style="margin-bottom: 14px;">
+        <div class="sx-avatar-monogram small" style="width: 46px; height: 46px; font-size: 1rem;">
+          {{ initials }}
+        </div>
+        <div class="sx-hero-banner-copy">
+          <h3>{{ (firstName + ' ' + lastName).trim() || 'Member Profile' }}</h3>
+          <p>{{ userName ? '@' + userName : (email || 'Verified account') }}</p>
+        </div>
       </div>
 
       <div class="rev-section-label rev-stagger-2">Account Overview</div>
@@ -76,7 +82,7 @@
         </div>
       </div>
 
-      <button type="button" class="rev-primary-btn rev-stagger-4" style="margin-top: 14px;" (click)="enterEditMode()">
+      <button type="button" class="rev-primary-btn rev-stagger-4 sx-pressable" style="margin-top: 14px;" (click)="enterEditMode()">
         <ion-icon name="create-outline" style="margin-right: 6px;"></ion-icon>
         <span>Edit Details</span>
       </button>
@@ -145,7 +151,7 @@
         {{ serverErrorMsg }}
       </div>
 
-      <button type="submit" class="rev-primary-btn rev-stagger-4" [disabled]="isSaveDisabled">
+      <button type="submit" class="rev-primary-btn rev-stagger-4 sx-pressable" [disabled]="isSaveDisabled">
         <span *ngIf="!isSubmitting">Save Changes</span>
         <ion-spinner name="crescent" *ngIf="isSubmitting"></ion-spinner>
       </button>

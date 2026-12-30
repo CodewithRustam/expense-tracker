@@ -3,6 +3,7 @@ import { ModalController } from '@ionic/angular';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { GroupService, AddMemberPayload } from '../../../core/services/group';
 import { Toastservice } from '../../../core/services/toastservice';
+import { HapticService } from '../../../core/services/haptic.service';
 import { strictEmailValidator, suggestEmailTypo } from '../../../core/utils/email-validator.util';
 
 @Component({
@@ -22,7 +23,8 @@ export class AddMemberModalComponent implements OnInit {
     private modalCtrl: ModalController,
     private toastService: Toastservice,
     private fb: FormBuilder,
-    private groupService: GroupService
+    private groupService: GroupService,
+    private haptics: HapticService
   ) { }
 
   ngOnInit() {
@@ -49,6 +51,7 @@ export class AddMemberModalComponent implements OnInit {
   }
 
   applyEmailSuggestion(suggested: string) {
+    void this.haptics.selection();
     this.memberForm.get('email')?.setValue(suggested);
     this.memberForm.get('email')?.markAsDirty();
   }
@@ -63,6 +66,7 @@ export class AddMemberModalComponent implements OnInit {
   }
 
   dismiss() {
+    void this.haptics.softTap();
     this.modalCtrl.dismiss();
   }
 
@@ -74,6 +78,7 @@ export class AddMemberModalComponent implements OnInit {
       return;
     }
 
+    void this.haptics.medium();
     this.isSubmitting = true;
 
     const formValues = this.memberForm.value;
@@ -87,6 +92,7 @@ export class AddMemberModalComponent implements OnInit {
       next: async (res) => {
         this.isSubmitting = false;
         if (res.success || res.roomId) {
+          void this.haptics.success();
           this.toastService.success(res.message || 'Invitation sent successfully');
           this.modalCtrl.dismiss({ added: true });
         } else {

@@ -4,6 +4,7 @@ import { ModalController } from '@ionic/angular';
 import { finalize } from 'rxjs/operators';
 import { AuthService } from '../../../core/services/auth-service';
 import { Toastservice } from '../../../core/services/toastservice';
+import { HapticService } from '../../../core/services/haptic.service';
 
 @Component({
   selector: 'app-edit-profile-modal',
@@ -27,8 +28,16 @@ export class EditProfileModalComponent implements OnInit {
     private modalCtrl: ModalController,
     private fb: FormBuilder,
     private authService: AuthService,
-    private toastService: Toastservice
+    private toastService: Toastservice,
+    private haptics: HapticService
   ) {}
+
+  get initials(): string {
+    const full = `${this.firstName || ''} ${this.lastName || ''}`.trim() || this.userName || 'U';
+    const parts = full.split(/\s+/).filter(Boolean);
+    if (parts.length >= 2) return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+    return full.slice(0, 2).toUpperCase();
+  }
 
   ngOnInit() {
     this.startedInView = this.mode === 'view';
@@ -49,11 +58,13 @@ export class EditProfileModalComponent implements OnInit {
   }
 
   enterEditMode() {
+    void this.haptics.softTap();
     this.serverErrorMsg = '';
     this.mode = 'edit';
   }
 
   backToView() {
+    void this.haptics.softTap();
     this.serverErrorMsg = '';
     this.profileForm.patchValue({
       firstName: this.firstName || '',
@@ -95,6 +106,9 @@ export class EditProfileModalComponent implements OnInit {
   }
 
   dismiss(data?: any) {
+    if (!data) {
+      void this.haptics.softTap();
+    }
     this.modalCtrl.dismiss(data);
   }
 
@@ -110,6 +124,7 @@ export class EditProfileModalComponent implements OnInit {
       return;
     }
 
+    void this.haptics.medium();
     const firstName = (this.profileForm.value.firstName || '').trim();
     const lastName = (this.profileForm.value.lastName || '').trim();
     const phoneNumber = (this.profileForm.value.phoneNumber || '').trim();
@@ -120,6 +135,7 @@ export class EditProfileModalComponent implements OnInit {
       .subscribe({
         next: (res) => {
           if (res?.success) {
+            void this.haptics.success();
             this.toastService.success(res.message || 'Profile updated successfully.');
             this.dismiss({
               updated: true,
