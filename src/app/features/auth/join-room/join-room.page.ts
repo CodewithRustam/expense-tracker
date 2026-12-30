@@ -12,7 +12,6 @@ import { loginIdentifierValidator, passwordComplexityValidator } from '../login/
 @Component({
   selector: 'app-join-room',
   templateUrl: './join-room.page.html',
-  styleUrls: ['./join-room.page.scss'],
   standalone: false
 })
 export class JoinRoomPage implements OnInit {

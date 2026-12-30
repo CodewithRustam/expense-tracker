@@ -1,7 +1,7 @@
 import { Component, EventEmitter, Input, Output, OnInit, OnDestroy, HostListener, ViewChildren, QueryList, ChangeDetectorRef, inject } from '@angular/core';
 import { IonContent } from '@ionic/angular';
 import { Subscription } from 'rxjs';
-import { Haptics, ImpactStyle } from '@capacitor/haptics';
+import { HapticService } from '../../../../core/services/haptic.service';
 import { ScreenService } from '../../../../core/services/screen.service';
 
 @Component({
@@ -21,6 +21,7 @@ export class TransactionLedgerComponent implements OnInit, OnDestroy {
   private ionContent = inject(IonContent, { optional: true });
   private cdr = inject(ChangeDetectorRef);
   public screen = inject(ScreenService);
+  private haptics = inject(HapticService);
   private scrollSub?: Subscription;
 
   @Output() onEditExpense = new EventEmitter<any>();
@@ -47,12 +48,12 @@ export class TransactionLedgerComponent implements OnInit, OnDestroy {
   selectedCategoryFilter: string = 'all';
 
   readonly categoryFilters = [
-    { id: 'all', label: 'All', icon: 'fa-solid fa-layer-group' },
-    { id: 'veg', label: 'Veg & Grocery', icon: 'fa-solid fa-leaf' },
-    { id: 'cook', label: 'Cooking & Food', icon: 'fa-solid fa-utensils' },
-    { id: 'dairy', label: 'Dairy & Milk', icon: 'fa-solid fa-glass-water' },
-    { id: 'utility', label: 'Bills & Utilities', icon: 'fa-solid fa-bolt' },
-    { id: 'misc', label: 'Other', icon: 'fa-solid fa-receipt' }
+    { id: 'all', label: 'All', icon: 'layers-outline' },
+    { id: 'veg', label: 'Veg & Grocery', icon: 'leaf-outline' },
+    { id: 'cook', label: 'Cooking & Food', icon: 'restaurant-outline' },
+    { id: 'dairy', label: 'Dairy & Milk', icon: 'cafe-outline' },
+    { id: 'utility', label: 'Bills & Utilities', icon: 'flash-outline' },
+    { id: 'misc', label: 'Other', icon: 'receipt-outline' }
   ];
 
   trackByGroup(_index: number, group: any): string {
@@ -158,10 +159,12 @@ export class TransactionLedgerComponent implements OnInit, OnDestroy {
   }
 
   switchToMember(memberId: number) {
+    void this.haptics.selection();
     this.onSelectUser.emit(memberId);
   }
 
   triggerAddExpense() {
+    void this.haptics.softTap();
     this.onAddExpense.emit();
   }
 
@@ -234,11 +237,15 @@ export class TransactionLedgerComponent implements OnInit, OnDestroy {
 
   setCategoryFilter(catId: string) {
     this.closeAllSliding();
+    if (this.selectedCategoryFilter !== catId) {
+      void this.haptics.selection();
+    }
     this.selectedCategoryFilter = catId;
   }
 
   clearSearch() {
     this.closeAllSliding();
+    void this.haptics.softTap();
     this.searchQuery = '';
   }
 
@@ -285,7 +292,7 @@ export class TransactionLedgerComponent implements OnInit, OnDestroy {
     if (Math.abs(amount) > 60 || Math.abs(ratio) > 0.5) {
       if (!this.hasTriggeredHaptic) {
         this.hasTriggeredHaptic = true;
-        Haptics.impact({ style: ImpactStyle.Light }).catch(() => {});
+        void this.haptics.softTap();
       }
     } else {
       this.hasTriggeredHaptic = false;
@@ -307,7 +314,7 @@ export class TransactionLedgerComponent implements OnInit, OnDestroy {
       } catch {}
     }
     this.activeSlidingItem = null;
-    Haptics.impact({ style: ImpactStyle.Medium }).catch(() => {});
+    void this.haptics.medium();
     this.onEditExpense.emit(expense);
   }
 
@@ -316,7 +323,7 @@ export class TransactionLedgerComponent implements OnInit, OnDestroy {
       event.stopPropagation();
     }
     this.activeSlidingItem = null;
-    Haptics.impact({ style: ImpactStyle.Medium }).catch(() => {});
+    void this.haptics.medium();
     this.onDeleteExpense.emit({ expense, slidingItem });
   }
 
@@ -447,7 +454,7 @@ export class TransactionLedgerComponent implements OnInit, OnDestroy {
 
     if (!exp || exp.expenseId === undefined) return;
 
-    Haptics.impact({ style: ImpactStyle.Light }).catch(() => {});
+    void this.haptics.softTap();
 
     if (this.expandedExpenseIds.has(exp.expenseId)) {
       this.expandedExpenseIds.delete(exp.expenseId);

@@ -1,7 +1,7 @@
 <div class="member-cards-rail">
   <div class="member-cards-track" role="tablist">
     <ng-container *ngIf="!isLoading; else membersSkeleton">
-      <div class="member-tactile-card" *ngFor="let u of users"
+      <div class="member-tactile-card sx-pressable" *ngFor="let u of users"
            (click)="selectUser(u.memberId)"
            role="tab"
            [attr.aria-selected]="selectedUser === u.memberId"
@@ -11,16 +11,16 @@
            [class.status-get]="!u.isPending && u.badgeText !== 'Pending' && u.netBalance >= 0 && u.badgeText !== 'Settled up'"
            [class.status-settled]="!u.isPending && u.badgeText === 'Settled up'">
 
-        <!-- Avatar with Halo Ring & Settled check -->
+        <!-- Avatar with Halo Ring & Status Badge -->
         <div class="member-avatar-wrapper">
           <div class="member-avatar-ring">
-            <div class="member-avatar">{{ u.memberName | initials }}</div>
+            <div class="member-avatar" [class.is-active-orb]="selectedUser === u.memberId">{{ u.memberName | initials }}</div>
           </div>
           <div class="member-settled-check" *ngIf="!u.isPending && u.badgeText === 'Settled up'">
-            <i class="fa-solid fa-check"></i>
+            <ion-icon name="checkmark"></ion-icon>
           </div>
           <div class="member-pending-badge" *ngIf="u.isPending || u.badgeText === 'Pending'" title="Invitation Pending">
-            <i class="fa-solid fa-clock"></i>
+            <ion-icon name="time"></ion-icon>
           </div>
         </div>
 
@@ -39,7 +39,7 @@
       </div>
 
       <!-- Add Splitter Card -->
-      <div class="member-tactile-card add-member-card"
+      <div class="member-tactile-card add-member-card sx-pressable"
            *ngIf="isNextMonthDisabled"
            (click)="addMember()"
            role="button"
@@ -47,7 +47,7 @@
         <div class="member-avatar-wrapper">
           <div class="member-avatar-ring">
             <div class="member-avatar add-avatar">
-              <i class="fa-solid fa-plus"></i>
+              <ion-icon name="add"></ion-icon>
             </div>
           </div>
         </div>
@@ -63,7 +63,7 @@
 <ng-template #membersSkeleton>
   <div class="member-tactile-card" *ngFor="let i of [1,2,3,4]">
     <div class="member-avatar-wrapper">
-      <ion-skeleton-text animated style="width:34px; height:34px; border-radius:50%; margin:0;"></ion-skeleton-text>
+      <ion-skeleton-text animated style="width:36px; height:36px; border-radius:50%; margin:0;"></ion-skeleton-text>
     </div>
     <div class="member-meta-block">
       <ion-skeleton-text animated style="width:48px; height:12px; border-radius:4px; margin:0 0 3px 0;"></ion-skeleton-text>

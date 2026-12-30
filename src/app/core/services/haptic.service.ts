@@ -25,31 +25,56 @@ export class HapticService {
     this.setEnabled(!this.enabled());
   }
 
+  private vibrateWeb(pattern: number | number[]): void {
+    if (typeof navigator === 'undefined' || typeof navigator.vibrate !== 'function') return;
+    try {
+      navigator.vibrate(pattern);
+    } catch {}
+  }
+
   public async softTap(): Promise<void> {
-    if (!this.isNative || !this.enabled()) return;
+    if (!this.enabled()) return;
+    if (!this.isNative) {
+      this.vibrateWeb(12);
+      return;
+    }
     try {
       await Haptics.impact({ style: ImpactStyle.Light });
     } catch {}
   }
 
   public async selection(): Promise<void> {
-    if (!this.isNative || !this.enabled()) return;
+    if (!this.enabled()) return;
+    if (!this.isNative) {
+      this.vibrateWeb(10);
+      return;
+    }
     try {
+      await Haptics.selectionStart();
       await Haptics.selectionChanged();
+      await Haptics.selectionEnd();
     } catch {
       await this.softTap();
     }
   }
 
   public async medium(): Promise<void> {
-    if (!this.isNative || !this.enabled()) return;
+    if (!this.enabled()) return;
+    if (!this.isNative) {
+      this.vibrateWeb(22);
+      return;
+    }
     try {
       await Haptics.impact({ style: ImpactStyle.Medium });
     } catch {}
   }
 
   public async success(): Promise<void> {
-    if (!this.isNative || !this.enabled()) return;
+    if (!this.enabled()) return;
+    if (!this.isNative) {
+      this.vibrateWeb([14, 35, 22]);
+      return;
+    }
     try {
       await Haptics.notification({ type: NotificationType.Success });
     } catch {

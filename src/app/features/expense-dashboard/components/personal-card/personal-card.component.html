@@ -1,11 +1,11 @@
-<div class="member-spotlight-banner">
+<div class="member-spotlight-banner sx-fade-item">
   <ng-container *ngIf="!isLoadingExpenses; else spotlightSkeleton">
     <ng-container *ngFor="let user of users">
       <div class="spotlight-content" *ngIf="selectedUser === user.memberId">
 
         <div class="spotlight-info-cluster">
           <div class="spotlight-user-heading">
-            <span class="spotlight-name">{{ user.memberName | firstName }}'s Outlay:</span>
+            <span class="spotlight-name">{{ user.memberName | firstName }}'s Outlay</span>
             <span class="spotlight-total">₹{{ user.totalMemberExpense | number:'1.0-0' }}</span>
           </div>
 
@@ -13,8 +13,8 @@
                [class.get]="user.badgeText !== 'Settled up' && user.netBalance >= 0"
                [class.owe]="user.badgeText !== 'Settled up' && user.netBalance < 0"
                [class.settled]="user.badgeText === 'Settled up'">
-            <span *ngIf="user.badgeText === 'Settled up'">
-              <i class="fa-solid fa-check"></i> Settled up
+            <span *ngIf="user.badgeText === 'Settled up'" class="sx-spotlight-settled">
+              <ion-icon name="checkmark-circle"></ion-icon> Settled up
             </span>
             <span *ngIf="user.badgeText !== 'Settled up' && user.netBalance >= 0">
               Gets back ₹{{ user.netBalance | number:'1.0-0' }}
@@ -26,8 +26,8 @@
         </div>
 
         <div class="spotlight-action-area" *ngIf="user.netBalance < 0 && user.isSettleShow">
-          <button type="button" class="btn-settle-action" (click)="settle(user)">
-            <i class="fa-solid fa-bolt"></i>
+          <button type="button" class="btn-settle-action sx-pressable" (click)="settle(user)">
+            <ion-icon name="flash"></ion-icon>
             <span>Settle Up</span>
           </button>
         </div>

@@ -161,6 +161,7 @@ export class ExpensesPage implements OnInit, OnDestroy {
       this.toast.error('You were removed from this group and can only view past months or settle balances.');
       return;
     }
+    void this.haptics.softTap();
     const groupsList = this.groupService.groups().length > 0 ? this.groupService.groups() : this.groups();
     const modal = await this.modalCtrl.create({
       component: AddExpenseModalComponent,
@@ -168,6 +169,11 @@ export class ExpensesPage implements OnInit, OnDestroy {
       cssClass: 'dynamic-height-modal'
     });
     await modal.present();
+  }
+
+  goBack() {
+    void this.haptics.softTap();
+    this.navCtrl.navigateBack('/tabs/home');
   }
 
   private refreshSub: Subscription | undefined;
@@ -373,6 +379,7 @@ export class ExpensesPage implements OnInit, OnDestroy {
     const options = this.monthOptions();
     const currentIndex = options.findIndex(m => m.code === this.selectedMonthCode());
     if (currentIndex >= 0 && currentIndex < options.length - 1) {
+      void this.haptics.selection();
       this.selectedMonthCode.set(options[currentIndex + 1].code);
       this.loadMonthlyExpenses();
     }
@@ -382,12 +389,21 @@ export class ExpensesPage implements OnInit, OnDestroy {
     const options = this.monthOptions();
     const currentIndex = options.findIndex(m => m.code === this.selectedMonthCode());
     if (currentIndex > 0) {
+      void this.haptics.selection();
       this.selectedMonthCode.set(options[currentIndex - 1].code);
       this.loadMonthlyExpenses();
     }
   }
 
+  selectMonthCode(code: string) {
+    if (!code || code === this.selectedMonthCode()) return;
+    void this.haptics.selection();
+    this.selectedMonthCode.set(code);
+    this.loadMonthlyExpenses();
+  }
+
   async openEditExpenseModal(expense: Expense) {
+    void this.haptics.softTap();
     const modal = await this.modalCtrl.create({
       component: EditExpenseModal,
       componentProps: {
@@ -443,6 +459,7 @@ export class ExpensesPage implements OnInit, OnDestroy {
   }
 
   async openSettleModal(user: any) {
+    void this.haptics.softTap();
     const formattedMonth = this.getFormattedMonth();
     const currentSettlementData = this.settlementDataByUser();
     const preloadedSettlements = currentSettlementData[user.memberId] || [];
@@ -464,6 +481,9 @@ export class ExpensesPage implements OnInit, OnDestroy {
 
   // UI Helpers
   selectUser(id: number) {
+    if (this.selectedUser() !== id) {
+      void this.haptics.selection();
+    }
     this.selectedUser.set(id);
     const currentSettlementData = this.settlementDataByUser();
     const currentLoading = this.settlementLoadingByUser();
@@ -566,6 +586,7 @@ export class ExpensesPage implements OnInit, OnDestroy {
     if (this.isCurrentUserRemoved()) return;
     const currentRoomId = this.roomId();
     if (!currentRoomId) return;
+    void this.haptics.softTap();
 
     const modal = await this.modalCtrl.create({
       component: AddMemberModalComponent,
@@ -658,6 +679,7 @@ export class ExpensesPage implements OnInit, OnDestroy {
   async openRoomOptions() {
     const currentRoomId = this.roomId();
     if (!currentRoomId) return;
+    void this.haptics.softTap();
 
     const activeMembers = this.users().filter(u => !u.isPending && !u.leftDate);
     const modal = await this.modalCtrl.create({

@@ -1,327 +1,342 @@
-<ion-content [fullscreen]="true" class="join-room-content">
-  <div class="join-room-container">
+<ion-content [fullscreen]="true" class="ion-padding join-room-content">
+  <div class="status-header"></div>
+
+  <div class="auth-page-container join-room-container">
 
     <!-- State 1: Loading Skeleton -->
-    <div class="invite-card skeleton-card" *ngIf="isLoading">
-      <div class="skeleton-header">
-        <ion-skeleton-text animated style="width: 44px; height: 44px; border-radius: 12px;"></ion-skeleton-text>
-        <div style="flex: 1; margin-left: 12px;">
-          <ion-skeleton-text animated style="width: 40%; height: 14px; border-radius: 4px; margin-bottom: 6px;"></ion-skeleton-text>
-          <ion-skeleton-text animated style="width: 70%; height: 20px; border-radius: 4px;"></ion-skeleton-text>
-        </div>
-      </div>
-      <ion-skeleton-text animated style="width: 100%; height: 48px; border-radius: 12px; margin-top: 18px;"></ion-skeleton-text>
-      <ion-skeleton-text animated style="width: 100%; height: 48px; border-radius: 12px; margin-top: 12px;"></ion-skeleton-text>
+    <div class="card-wrapper" *ngIf="isLoading">
+      <ion-card class="auth-card">
+        <ion-card-content>
+          <div class="skeleton-header">
+            <ion-skeleton-text animated style="width: 44px; height: 44px; border-radius: 12px;"></ion-skeleton-text>
+            <div style="flex: 1; margin-left: 12px;">
+              <ion-skeleton-text animated style="width: 40%; height: 14px; border-radius: 4px; margin-bottom: 6px;"></ion-skeleton-text>
+              <ion-skeleton-text animated style="width: 70%; height: 20px; border-radius: 4px;"></ion-skeleton-text>
+            </div>
+          </div>
+          <ion-skeleton-text animated style="width: 100%; height: 48px; border-radius: 14px; margin-top: 18px;"></ion-skeleton-text>
+          <ion-skeleton-text animated style="width: 100%; height: 48px; border-radius: 14px; margin-top: 12px;"></ion-skeleton-text>
+        </ion-card-content>
+      </ion-card>
     </div>
 
     <!-- State 2: Error State -->
-    <div class="invite-card state-card" *ngIf="!isLoading && errorMsg">
-      <div class="state-icon-circle error-circle">
-        <ion-icon name="alert-circle-outline"></ion-icon>
-      </div>
-      <h3 class="state-title">Invitation Unavailable</h3>
-      <p class="state-desc">{{ errorMsg }}</p>
-      <button class="primary-btn" (click)="goToHome()">
-        <span>Return to Home</span>
-      </button>
+    <div class="card-wrapper" *ngIf="!isLoading && errorMsg">
+      <ion-card class="auth-card join-state-card">
+        <ion-card-content>
+          <div class="state-icon-circle error-circle">
+            <ion-icon name="alert-circle-outline"></ion-icon>
+          </div>
+          <h3 class="state-title">Invitation Unavailable</h3>
+          <p class="state-desc">{{ errorMsg }}</p>
+          <button type="button" class="primary-btn sx-pressable" (click)="goToHome()">
+            <span>Return to Home</span>
+          </button>
+        </ion-card-content>
+      </ion-card>
     </div>
 
     <!-- State 3: Already Accepted -->
-    <div class="invite-card state-card" *ngIf="!isLoading && !errorMsg && isAlreadyAccepted">
-      <div class="state-icon-circle success-circle">
-        <ion-icon name="checkmark-circle-outline"></ion-icon>
-      </div>
-      <h3 class="state-title">Already a Member!</h3>
-      <p class="state-desc">You are already an active member of <strong>{{ invitation?.roomName }}</strong>.</p>
-      <button class="primary-btn" (click)="goToDashboard()">
-        <span>Go to Group Dashboard</span>
-      </button>
+    <div class="card-wrapper" *ngIf="!isLoading && !errorMsg && isAlreadyAccepted">
+      <ion-card class="auth-card join-state-card">
+        <ion-card-content>
+          <div class="state-icon-circle success-circle">
+            <ion-icon name="checkmark-circle-outline"></ion-icon>
+          </div>
+          <h3 class="state-title">Already a Member!</h3>
+          <p class="state-desc">You are already an active member of <strong>{{ invitation?.roomName }}</strong>.</p>
+          <button type="button" class="primary-btn sx-pressable" (click)="goToDashboard()">
+            <span>Go to Group Dashboard</span>
+          </button>
+        </ion-card-content>
+      </ion-card>
     </div>
 
     <!-- State 4: Expired State -->
-    <div class="invite-card state-card" *ngIf="!isLoading && !errorMsg && !isAlreadyAccepted && isExpired">
-      <div class="state-icon-circle warning-circle">
-        <ion-icon name="time-outline"></ion-icon>
-      </div>
-      <h3 class="state-title">Invitation Expired</h3>
-      <p class="state-desc">This invitation link has expired. Ask <strong>{{ invitation?.inviterName }}</strong> to send you a fresh invite.</p>
-      <button class="secondary-btn" (click)="goToHome()">
-        <span>Go to Home</span>
-      </button>
+    <div class="card-wrapper" *ngIf="!isLoading && !errorMsg && !isAlreadyAccepted && isExpired">
+      <ion-card class="auth-card join-state-card">
+        <ion-card-content>
+          <div class="state-icon-circle warning-circle">
+            <ion-icon name="time-outline"></ion-icon>
+          </div>
+          <h3 class="state-title">Invitation Expired</h3>
+          <p class="state-desc">This invitation link has expired. Ask <strong>{{ invitation?.inviterName }}</strong> to send you a fresh invite.</p>
+          <button type="button" class="secondary-btn sx-pressable" (click)="goToHome()">
+            <span>Go to Home</span>
+          </button>
+        </ion-card-content>
+      </ion-card>
     </div>
 
-    <!-- State 5: Active Invitation (Compact Ticket + Identical Login Design) -->
-    <div class="invite-card" *ngIf="!isLoading && !errorMsg && !isAlreadyAccepted && !isExpired && invitation">
-      
-      <!-- Top Brand Tag -->
-      <div class="mini-brand-tag">
-        <img src="assets/donut-chart.png" alt="SplitX Logo" class="brand-logo-mini" />
-        <span>SplitX</span>
-      </div>
+    <!-- State 5: Active Invitation -->
+    <div class="card-wrapper" *ngIf="!isLoading && !errorMsg && !isAlreadyAccepted && !isExpired && invitation">
+      <ion-card class="auth-card">
+        <ion-card-content>
 
-      <!-- Horizontal Room Banner Ticket -->
-      <div class="room-ticket">
-        <div class="room-avatar">
-          <ion-icon name="people"></ion-icon>
-        </div>
-        <div class="room-info">
-          <div class="room-topline">
-            <span class="invite-badge">Invitation</span>
-            <span class="inviter-credit">From <strong>{{ invitation.inviterName }}</strong></span>
+          <!-- Top Brand Tag -->
+          <div class="mini-brand-tag">
+            <img src="assets/donut-chart.png" alt="SplitX Logo" class="brand-logo-mini" />
+            <span>SplitX</span>
           </div>
-          <h2 class="room-title">{{ invitation.roomName }}</h2>
-          <div class="target-email-pill">
-            <ion-icon name="mail-outline"></ion-icon>
-            <span>{{ invitation.invitedEmail }}</span>
+
+          <!-- Horizontal Room Banner Ticket -->
+          <div class="room-ticket">
+            <div class="room-avatar">
+              <ion-icon name="people"></ion-icon>
+            </div>
+            <div class="room-info">
+              <div class="room-topline">
+                <span class="invite-badge">Invitation</span>
+                <span class="inviter-credit">From <strong>{{ invitation.inviterName }}</strong></span>
+              </div>
+              <h2 class="room-title">{{ invitation.roomName }}</h2>
+              <div class="target-email-pill">
+                <ion-icon name="mail-outline"></ion-icon>
+                <span>{{ invitation.invitedEmail }}</span>
+              </div>
+            </div>
           </div>
-        </div>
-      </div>
 
-      <!-- ================================================== -->
-      <!-- Case A: Already Logged-in User                      -->
-      <!-- ================================================== -->
-      <div class="flow-content" *ngIf="isLoggedIn">
-        <div class="identity-strip" *ngIf="currentUserName || currentUserEmail">
-          <ion-icon name="person-circle-outline"></ion-icon>
-          <div class="identity-text">
-            Joining as <strong>{{ currentUserName || currentUserEmail }}</strong>
+          <!-- Case A: Already Logged-in User -->
+          <div class="flow-content" *ngIf="isLoggedIn">
+            <div class="identity-strip" *ngIf="currentUserName || currentUserEmail">
+              <ion-icon name="person-circle-outline"></ion-icon>
+              <div class="identity-text">
+                Joining as <strong>{{ currentUserName || currentUserEmail }}</strong>
+              </div>
+              <button type="button" class="switch-link sx-pressable" (click)="switchAccount()">Switch</button>
+            </div>
+
+            <button type="button" class="primary-btn sx-pressable" (click)="acceptInvitation()" [disabled]="isAccepting">
+              <span *ngIf="!isAccepting">Accept &amp; Join Room</span>
+              <ion-spinner name="crescent" *ngIf="isAccepting"></ion-spinner>
+            </button>
           </div>
-          <button type="button" class="switch-link" (click)="switchAccount()">Switch</button>
-        </div>
 
-        <button class="primary-btn" (click)="acceptInvitation()" [disabled]="isAccepting">
-          <span *ngIf="!isAccepting">Accept & Join Room</span>
-          <ion-spinner name="crescent" *ngIf="isAccepting"></ion-spinner>
-        </button>
-      </div>
+          <!-- Case B: Unauthenticated & Existing Account -->
+          <div class="flow-content" *ngIf="!isLoggedIn && isRegisteredUser">
+            <div class="flow-heading">
+              <span class="step-badge purple-badge">Existing Account</span>
+              <span class="step-title">Welcome back!</span>
+              <p class="step-subtitle">Enter your password to join this room</p>
+            </div>
 
-      <!-- ================================================== -->
-      <!-- Case B: Unauthenticated & Existing Account          -->
-      <!-- ================================================== -->
-      <div class="flow-content" *ngIf="!isLoggedIn && isRegisteredUser">
-        <div class="flow-heading">
-          <span class="step-badge purple-badge">Existing Account</span>
-          <span class="step-title">Welcome back!</span>
-          <p class="step-subtitle">Enter your password to join this room</p>
-        </div>
+            <form [formGroup]="existingUserForm" (ngSubmit)="onLoginAndJoin()" novalidate>
+              <div class="auth-field-group" [class.has-active-error]="isFieldInvalid('existing', 'password')">
+                <ion-item
+                  class="input-item"
+                  lines="none"
+                  [class.ion-focused]="focusedField === 'existing_password'"
+                  [class.has-error]="isFieldInvalid('existing', 'password')">
+                  <ion-icon name="lock-closed-outline" slot="start"></ion-icon>
+                  <ion-input
+                    [type]="showLoginPassword ? 'text' : 'password'"
+                    placeholder="Enter password"
+                    formControlName="password"
+                    autocomplete="current-password"
+                    (ionInput)="onInput('existing', 'password')"
+                    (ionFocus)="onFocus('existing_password')"
+                    (ionBlur)="onBlur('password')">
+                  </ion-input>
+                  <button
+                    type="button"
+                    class="eye-toggle-btn sx-pressable"
+                    slot="end"
+                    (click)="toggleLoginPassword()"
+                    tabindex="-1"
+                    [attr.aria-label]="showLoginPassword ? 'Hide password' : 'Show password'">
+                    <ion-icon [name]="showLoginPassword ? 'eye-off-outline' : 'eye-outline'"></ion-icon>
+                  </button>
+                </ion-item>
 
-        <form [formGroup]="existingUserForm" (ngSubmit)="onLoginAndJoin()" novalidate>
-          <div class="auth-field-group" [class.has-active-error]="isFieldInvalid('existing', 'password')">
-            <ion-item 
-              class="input-item" 
-              lines="none" 
-              [class.ion-focused]="focusedField === 'existing_password'"
-              [class.has-error]="isFieldInvalid('existing', 'password')">
-              <ion-icon name="lock-closed-outline" slot="start"></ion-icon>
-              <ion-input 
-                [type]="showLoginPassword ? 'text' : 'password'"
-                placeholder="Enter password" 
-                formControlName="password"
-                autocomplete="current-password"
-                (ionInput)="onInput('existing', 'password')"
-                (ionFocus)="onFocus('existing_password')" 
-                (ionBlur)="onBlur('password')">
-              </ion-input>
-              <button 
-                type="button" 
-                class="eye-toggle-btn"
-                slot="end"
-                (click)="toggleLoginPassword()" 
-                tabindex="-1"
-                [attr.aria-label]="showLoginPassword ? 'Hide password' : 'Show password'">
-                <ion-icon [name]="showLoginPassword ? 'eye-off-outline' : 'eye-outline'"></ion-icon>
+                <div class="field-error-msg" *ngIf="isFieldInvalid('existing', 'password')">
+                  <ion-icon name="alert-circle"></ion-icon>
+                  <span>{{ getFieldError('existing', 'password') }}</span>
+                </div>
+
+                <div class="field-error-msg" *ngIf="loginError && !isFieldInvalid('existing', 'password')">
+                  <ion-icon name="alert-circle"></ion-icon>
+                  <span>{{ loginError }}</span>
+                </div>
+              </div>
+
+              <button type="submit" class="primary-btn sx-pressable" [disabled]="isLoggingIn">
+                <span *ngIf="!isLoggingIn">Log In &amp; Join Room</span>
+                <ion-spinner name="crescent" *ngIf="isLoggingIn"></ion-spinner>
               </button>
-            </ion-item>
+            </form>
 
-            <div class="field-error-msg" *ngIf="isFieldInvalid('existing', 'password')">
-              <ion-icon name="alert-circle"></ion-icon>
-              <span>{{ getFieldError('existing', 'password') }}</span>
-            </div>
-
-            <div class="field-error-msg" *ngIf="loginError && !isFieldInvalid('existing', 'password')">
-              <ion-icon name="alert-circle"></ion-icon>
-              <span>{{ loginError }}</span>
+            <div class="compact-footer-links">
+              <a (click)="goToForgotPassword()">Forgot password?</a>
+              <span class="dot-sep">&bull;</span>
+              <a (click)="goToLogin()">Switch account</a>
             </div>
           </div>
 
-          <button type="submit" class="primary-btn" [disabled]="isLoggingIn">
-            <span *ngIf="!isLoggingIn">Log In & Join Room</span>
-            <ion-spinner name="crescent" *ngIf="isLoggingIn"></ion-spinner>
-          </button>
-        </form>
-
-        <div class="compact-footer-links">
-          <a (click)="goToForgotPassword()">Forgot password?</a>
-          <span class="dot-sep">•</span>
-          <a (click)="goToLogin()">Switch account</a>
-        </div>
-      </div>
-
-      <!-- ================================================== -->
-      <!-- Case C: Unauthenticated & Brand New User            -->
-      <!-- ================================================== -->
-      <div class="flow-content" *ngIf="!isLoggedIn && !isRegisteredUser">
-        <div class="flow-heading">
-          <span class="step-badge green-badge">New to SplitX</span>
-          <span class="step-title">Welcome to SplitX!</span>
-          <p class="step-subtitle">Set your username and password to join</p>
-        </div>
-
-        <form [formGroup]="newUserForm" (ngSubmit)="onCreateAndJoin()" novalidate>
-
-          <!-- 1A. First & Last Name -->
-          <div class="auth-field-group" [class.has-active-error]="isFieldInvalid('new', 'firstName')">
-            <ion-item
-              class="input-item"
-              lines="none"
-              [class.ion-focused]="focusedField === 'new_firstName'"
-              [class.has-error]="isFieldInvalid('new', 'firstName')"
-              [class.is-valid]="isFieldValid('new', 'firstName')">
-              <ion-icon name="id-card-outline" slot="start"></ion-icon>
-              <ion-input
-                type="text"
-                placeholder="First Name"
-                formControlName="firstName"
-                autocomplete="given-name"
-                (ionInput)="onInput('new', 'firstName')"
-                (ionFocus)="onFocus('new_firstName')"
-                (ionBlur)="onBlur('firstName')">
-              </ion-input>
-            </ion-item>
-            <div class="field-error-msg" *ngIf="isFieldInvalid('new', 'firstName')">
-              <ion-icon name="alert-circle"></ion-icon>
-              <span>First name is required</span>
+          <!-- Case C: Unauthenticated & Brand New User -->
+          <div class="flow-content" *ngIf="!isLoggedIn && !isRegisteredUser">
+            <div class="flow-heading">
+              <span class="step-badge green-badge">New to SplitX</span>
+              <span class="step-title">Welcome to SplitX!</span>
+              <p class="step-subtitle">Set your details to join</p>
             </div>
-          </div>
 
-          <div class="auth-field-group">
-            <ion-item
-              class="input-item"
-              lines="none"
-              [class.ion-focused]="focusedField === 'new_lastName'"
-              [class.is-valid]="isFieldValid('new', 'lastName')">
-              <ion-icon name="person-add-outline" slot="start"></ion-icon>
-              <ion-input
-                type="text"
-                placeholder="Last Name (Optional)"
-                formControlName="lastName"
-                autocomplete="family-name"
-                (ionInput)="onInput('new', 'lastName')"
-                (ionFocus)="onFocus('new_lastName')"
-                (ionBlur)="onBlur('lastName')">
-              </ion-input>
-            </ion-item>
-          </div>
-          
-          <!-- 1B. Username Field -->
-          <div class="auth-field-group" [class.has-active-error]="isFieldInvalid('new', 'username')">
-            <ion-item 
-              class="input-item" 
-              lines="none" 
-              [class.ion-focused]="focusedField === 'new_username'"
-              [class.has-error]="isFieldInvalid('new', 'username')"
-              [class.is-valid]="isFieldValid('new', 'username')">
-              <ion-icon name="person-outline" slot="start"></ion-icon>
-              <ion-input 
-                type="text" 
-                placeholder="Choose username (for login)" 
-                formControlName="username"
-                autocomplete="username"
-                (ionInput)="onInput('new', 'username')"
-                (ionFocus)="onFocus('new_username')" 
-                (ionBlur)="onBlur('username')">
-              </ion-input>
-              <ion-icon 
-                *ngIf="isFieldValid('new', 'username')" 
-                name="checkmark-circle" 
-                slot="end" 
-                class="valid-check-icon">
-              </ion-icon>
-            </ion-item>
+            <form [formGroup]="newUserForm" (ngSubmit)="onCreateAndJoin()" novalidate>
 
-            <div class="field-error-msg" *ngIf="isFieldInvalid('new', 'username')">
-              <ion-icon name="alert-circle"></ion-icon>
-              <span>{{ getFieldError('new', 'username') }}</span>
-            </div>
-          </div>
+              <!-- 1A. First & Last Name -->
+              <div class="auth-field-group" [class.has-active-error]="isFieldInvalid('new', 'firstName')">
+                <ion-item
+                  class="input-item"
+                  lines="none"
+                  [class.ion-focused]="focusedField === 'new_firstName'"
+                  [class.has-error]="isFieldInvalid('new', 'firstName')"
+                  [class.is-valid]="isFieldValid('new', 'firstName')">
+                  <ion-icon name="id-card-outline" slot="start"></ion-icon>
+                  <ion-input
+                    type="text"
+                    placeholder="First Name"
+                    formControlName="firstName"
+                    autocomplete="given-name"
+                    (ionInput)="onInput('new', 'firstName')"
+                    (ionFocus)="onFocus('new_firstName')"
+                    (ionBlur)="onBlur('firstName')">
+                  </ion-input>
+                </ion-item>
+                <div class="field-error-msg" *ngIf="isFieldInvalid('new', 'firstName')">
+                  <ion-icon name="alert-circle"></ion-icon>
+                  <span>First name is required</span>
+                </div>
+              </div>
 
-          <!-- 2. Password Field -->
-          <div class="auth-field-group" [class.has-active-error]="isFieldInvalid('new', 'password')">
-            <ion-item 
-              class="input-item" 
-              lines="none" 
-              [class.ion-focused]="focusedField === 'new_password'"
-              [class.has-error]="isFieldInvalid('new', 'password')"
-              [class.is-valid]="isFieldValid('new', 'password') && isNewPasswordAllValid">
-              <ion-icon name="lock-closed-outline" slot="start"></ion-icon>
-              <ion-input 
-                [type]="showNewPassword ? 'text' : 'password'" 
-                placeholder="Create password" 
-                formControlName="password"
-                autocomplete="new-password"
-                (ionInput)="onInput('new', 'password')"
-                (ionFocus)="onFocus('new_password')" 
-                (ionBlur)="onBlur('password')">
-              </ion-input>
-              
-              <button 
-                type="button" 
-                class="eye-toggle-btn"
-                slot="end"
-                (click)="toggleNewPassword()" 
-                tabindex="-1"
-                [attr.aria-label]="showNewPassword ? 'Hide password' : 'Show password'">
-                <ion-icon [name]="showNewPassword ? 'eye-off-outline' : 'eye-outline'"></ion-icon>
+              <div class="auth-field-group">
+                <ion-item
+                  class="input-item"
+                  lines="none"
+                  [class.ion-focused]="focusedField === 'new_lastName'"
+                  [class.is-valid]="isFieldValid('new', 'lastName')">
+                  <ion-icon name="person-add-outline" slot="start"></ion-icon>
+                  <ion-input
+                    type="text"
+                    placeholder="Last Name (Optional)"
+                    formControlName="lastName"
+                    autocomplete="family-name"
+                    (ionInput)="onInput('new', 'lastName')"
+                    (ionFocus)="onFocus('new_lastName')"
+                    (ionBlur)="onBlur('lastName')">
+                  </ion-input>
+                </ion-item>
+              </div>
+
+              <!-- 1B. Username Field -->
+              <div class="auth-field-group" [class.has-active-error]="isFieldInvalid('new', 'username')">
+                <ion-item
+                  class="input-item"
+                  lines="none"
+                  [class.ion-focused]="focusedField === 'new_username'"
+                  [class.has-error]="isFieldInvalid('new', 'username')"
+                  [class.is-valid]="isFieldValid('new', 'username')">
+                  <ion-icon name="person-outline" slot="start"></ion-icon>
+                  <ion-input
+                    type="text"
+                    placeholder="Choose username (for login)"
+                    formControlName="username"
+                    autocomplete="username"
+                    (ionInput)="onInput('new', 'username')"
+                    (ionFocus)="onFocus('new_username')"
+                    (ionBlur)="onBlur('username')">
+                  </ion-input>
+                  <ion-icon
+                    *ngIf="isFieldValid('new', 'username')"
+                    name="checkmark-circle"
+                    slot="end"
+                    class="valid-check-icon">
+                  </ion-icon>
+                </ion-item>
+
+                <div class="field-error-msg" *ngIf="isFieldInvalid('new', 'username')">
+                  <ion-icon name="alert-circle"></ion-icon>
+                  <span>{{ getFieldError('new', 'username') }}</span>
+                </div>
+              </div>
+
+              <!-- 2. Password Field -->
+              <div class="auth-field-group" [class.has-active-error]="isFieldInvalid('new', 'password')">
+                <ion-item
+                  class="input-item"
+                  lines="none"
+                  [class.ion-focused]="focusedField === 'new_password'"
+                  [class.has-error]="isFieldInvalid('new', 'password')"
+                  [class.is-valid]="isFieldValid('new', 'password') && isNewPasswordAllValid">
+                  <ion-icon name="lock-closed-outline" slot="start"></ion-icon>
+                  <ion-input
+                    [type]="showNewPassword ? 'text' : 'password'"
+                    placeholder="Create password"
+                    formControlName="password"
+                    autocomplete="new-password"
+                    (ionInput)="onInput('new', 'password')"
+                    (ionFocus)="onFocus('new_password')"
+                    (ionBlur)="onBlur('password')">
+                  </ion-input>
+
+                  <button
+                    type="button"
+                    class="eye-toggle-btn sx-pressable"
+                    slot="end"
+                    (click)="toggleNewPassword()"
+                    tabindex="-1"
+                    [attr.aria-label]="showNewPassword ? 'Hide password' : 'Show password'">
+                    <ion-icon [name]="showNewPassword ? 'eye-off-outline' : 'eye-outline'"></ion-icon>
+                  </button>
+                </ion-item>
+
+                <div class="criteria-chips-wrap" *ngIf="focusedField === 'new_password' || (newPasswordValue.length > 0 && !isNewPasswordAllValid)">
+                  <span class="criteria-chip" [class.met]="hasMinLength">
+                    <ion-icon [name]="hasMinLength ? 'checkmark' : 'ellipse-outline'"></ion-icon>
+                    6+ chars
+                  </span>
+                  <span class="criteria-chip" [class.met]="hasUppercase">
+                    <ion-icon [name]="hasUppercase ? 'checkmark' : 'ellipse-outline'"></ion-icon>
+                    A-Z
+                  </span>
+                  <span class="criteria-chip" [class.met]="hasLowercase">
+                    <ion-icon [name]="hasLowercase ? 'checkmark' : 'ellipse-outline'"></ion-icon>
+                    a-z
+                  </span>
+                  <span class="criteria-chip" [class.met]="hasNumber">
+                    <ion-icon [name]="hasNumber ? 'checkmark' : 'ellipse-outline'"></ion-icon>
+                    0-9
+                  </span>
+                  <span class="criteria-chip" [class.met]="hasSpecialChar">
+                    <ion-icon [name]="hasSpecialChar ? 'checkmark' : 'ellipse-outline'"></ion-icon>
+                    !@#$
+                  </span>
+                </div>
+
+                <div class="field-error-msg" *ngIf="isFieldInvalid('new', 'password')">
+                  <ion-icon name="alert-circle"></ion-icon>
+                  <span>{{ getFieldError('new', 'password') }}</span>
+                </div>
+
+                <div class="field-error-msg" *ngIf="registerError && !isFieldInvalid('new', 'password')">
+                  <ion-icon name="alert-circle"></ion-icon>
+                  <span>{{ registerError }}</span>
+                </div>
+              </div>
+
+              <button type="submit" class="primary-btn sx-pressable" [disabled]="isRegistering">
+                <span *ngIf="!isRegistering">Create Account &amp; Join</span>
+                <ion-spinner name="crescent" *ngIf="isRegistering"></ion-spinner>
               </button>
-            </ion-item>
+            </form>
 
-            <!-- Compact Criteria Chips (matching LoginPage) -->
-            <div class="criteria-chips-wrap" *ngIf="focusedField === 'new_password' || (newPasswordValue.length > 0 && !isNewPasswordAllValid)">
-              <span class="criteria-chip" [class.met]="hasMinLength">
-                <ion-icon [name]="hasMinLength ? 'checkmark' : 'ellipse-outline'"></ion-icon>
-                6+ chars
-              </span>
-              <span class="criteria-chip" [class.met]="hasUppercase">
-                <ion-icon [name]="hasUppercase ? 'checkmark' : 'ellipse-outline'"></ion-icon>
-                A-Z
-              </span>
-              <span class="criteria-chip" [class.met]="hasLowercase">
-                <ion-icon [name]="hasLowercase ? 'checkmark' : 'ellipse-outline'"></ion-icon>
-                a-z
-              </span>
-              <span class="criteria-chip" [class.met]="hasNumber">
-                <ion-icon [name]="hasNumber ? 'checkmark' : 'ellipse-outline'"></ion-icon>
-                0-9
-              </span>
-              <span class="criteria-chip" [class.met]="hasSpecialChar">
-                <ion-icon [name]="hasSpecialChar ? 'checkmark' : 'ellipse-outline'"></ion-icon>
-                !@#$
-              </span>
-            </div>
-
-            <div class="field-error-msg" *ngIf="isFieldInvalid('new', 'password')">
-              <ion-icon name="alert-circle"></ion-icon>
-              <span>{{ getFieldError('new', 'password') }}</span>
-            </div>
-
-            <div class="field-error-msg" *ngIf="registerError && !isFieldInvalid('new', 'password')">
-              <ion-icon name="alert-circle"></ion-icon>
-              <span>{{ registerError }}</span>
+            <div class="compact-footer-links">
+              <span>Already have an account?</span>
+              <a (click)="goToLogin()">Log in</a>
             </div>
           </div>
 
-          <button type="submit" class="primary-btn" [disabled]="isRegistering">
-            <span *ngIf="!isRegistering">Create Account & Join</span>
-            <ion-spinner name="crescent" *ngIf="isRegistering"></ion-spinner>
-          </button>
-        </form>
-
-        <div class="compact-footer-links">
-          <span>Already have an account?</span>
-          <a (click)="goToLogin()" style="margin-left: 4px;">Log in</a>
-        </div>
-      </div>
-
+        </ion-card-content>
+      </ion-card>
     </div>
 
   </div>

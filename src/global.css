@@ -872,7 +872,8 @@ ion-skeleton-text {
 app-login,
 app-registration,
 app-forgot-password,
-app-reset-password {
+app-reset-password,
+app-join-room {
   background-color: var(--ion-background-color, #f8fafc) !important;
 }
 
@@ -880,7 +881,8 @@ app-reset-password {
   app-login,
   app-registration,
   app-forgot-password,
-  app-reset-password {
+  app-reset-password,
+  app-join-room {
     background-color: #080a11 !important;
   }
 }
@@ -890,10 +892,12 @@ app-login.ion-page-leaving,
 app-registration.ion-page-leaving,
 app-forgot-password.ion-page-leaving,
 app-reset-password.ion-page-leaving,
+app-join-room.ion-page-leaving,
 ion-content.login-page.ion-page-leaving,
 ion-content.register-page.ion-page-leaving,
 ion-content.forgot-page.ion-page-leaving,
-ion-content.reset-page.ion-page-leaving {
+ion-content.reset-page.ion-page-leaving,
+ion-content.join-room-content.ion-page-leaving {
   display: none !important;
   opacity: 0 !important;
   visibility: hidden !important;
@@ -907,21 +911,24 @@ app-login.ion-page-entering,
 app-registration.ion-page-entering,
 app-forgot-password.ion-page-entering,
 app-reset-password.ion-page-entering,
+app-join-room.ion-page-entering,
 ion-content.login-page.ion-page-entering,
 ion-content.register-page.ion-page-entering,
 ion-content.forgot-page.ion-page-entering,
-ion-content.reset-page.ion-page-entering {
+ion-content.reset-page.ion-page-entering,
+ion-content.join-room-content.ion-page-entering {
   opacity: 1 !important;
   transform: none !important;
   animation: none !important;
   transition: none !important;
 }
 
-/* Auth Pages (Login, Register, Forgot Password, Reset Password) */
+/* Auth Pages (Login, Register, Forgot Password, Reset Password, Join Room) */
 ion-content.login-page,
 ion-content.register-page,
 ion-content.forgot-page,
-ion-content.reset-page {
+ion-content.reset-page,
+ion-content.join-room-content {
   --background: radial-gradient(circle at 50% -8%, rgba(99, 102, 241, 0.12) 0%, rgba(168, 85, 247, 0.05) 32%, #f8fafc 70%);
 }
 
@@ -929,7 +936,8 @@ ion-content.reset-page {
   ion-content.login-page,
   ion-content.register-page,
   ion-content.forgot-page,
-  ion-content.reset-page {
+  ion-content.reset-page,
+  ion-content.join-room-content {
     --background: radial-gradient(circle at 50% -8%, rgba(99, 102, 241, 0.22) 0%, rgba(168, 85, 247, 0.08) 32%, #080a11 75%);
   }
 }
@@ -937,7 +945,8 @@ ion-content.reset-page {
 .login-page,
 .register-page,
 .forgot-page,
-.reset-page {
+.reset-page,
+.join-room-content {
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -947,6 +956,23 @@ ion-content.reset-page {
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
   box-sizing: border-box;
   position: relative;
+}
+
+.auth-page-container {
+  max-width: 440px;
+  margin: 0 auto;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 100%;
+  padding: 16px 0 32px;
+}
+
+.logo-section {
+  text-align: center;
+  margin-bottom: 22px;
 }
 
 .login-page.loading-active::before,
@@ -963,11 +989,13 @@ ion-content.reset-page {
 
 .responsive-logo,
 .logo-section img {
-  width: 76px !important;
-  height: 76px !important;
+  width: 68px !important;
+  height: 68px !important;
   max-width: none !important;
   object-fit: contain;
   border-radius: 18px;
+  margin-bottom: 12px;
+  filter: drop-shadow(0 8px 24px rgba(99, 102, 241, 0.35));
 }
 
 .logo-icon {
@@ -976,15 +1004,18 @@ ion-content.reset-page {
 }
 
 .welcome-text {
-  margin: 4px 0;
-  font-weight: 800;
-  font-size: 1.8rem;
-  color: var(--ink-1);
+  margin: 0 0 4px;
+  font-weight: 700;
+  font-size: 1.65rem;
+  letter-spacing: -0.5px;
+  color: var(--ink-1, #0f172a);
 }
 
 .sub-text {
-  color: var(--ink-3);
+  color: var(--ink-3, #64748b);
   font-size: 0.88rem;
+  margin: 0;
+  font-weight: 400;
 }
 
 .card-wrapper,
@@ -1055,12 +1086,39 @@ ion-content.reset-page {
 
 ion-card.auth-card {
   margin: 0 auto;
+  overflow: hidden;
+  z-index: 1;
+}
+
+ion-card.auth-card::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 24px;
+  right: 24px;
+  height: 1.5px;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.8) 25%, rgba(168, 85, 247, 0.8) 50%, rgba(255, 255, 255, 0.8) 75%, transparent);
+  pointer-events: none;
+  z-index: 2;
+}
+
+ion-card.auth-card ion-card-content {
+  padding: 26px 22px 22px;
+  position: relative;
+  z-index: 1;
+}
+
+@media (prefers-color-scheme: dark) {
+  ion-card.auth-card::after {
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.5) 20%, rgba(168, 85, 247, 0.9) 50%, rgba(255, 255, 255, 0.5) 80%, transparent);
+  }
 }
 
 ion-content.login-page::part(scroll),
 ion-content.register-page::part(scroll),
 ion-content.forgot-page::part(scroll),
-ion-content.reset-page::part(scroll) {
+ion-content.reset-page::part(scroll),
+ion-content.join-room-content::part(scroll) {
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -1170,6 +1228,227 @@ ion-content.reset-page::part(scroll) {
 
 .input-item ion-icon {
   margin-right: 12px;
+}
+
+.auth-field-group ion-item.input-item ion-icon[slot="start"] {
+  color: var(--ink-3, #94a3b8);
+  font-size: 20px;
+  margin-right: 12px;
+  transition: color 0.2s ease;
+}
+
+.auth-field-group ion-item.input-item.ion-focused ion-icon[slot="start"] {
+  color: var(--accent, #6366f1) !important;
+}
+
+.auth-field-group ion-item.input-item ion-input {
+  --color: var(--ink-1, #0f172a) !important;
+  color: var(--ink-1, #0f172a) !important;
+  --placeholder-color: var(--ink-3, #94a3b8) !important;
+  --placeholder-opacity: 0.85;
+  font-size: 0.95rem;
+  font-weight: 500;
+}
+
+.auth-field-group .eye-toggle-btn {
+  background: transparent;
+  border: none;
+  padding: 0;
+  margin: 0;
+  width: 36px;
+  height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  cursor: pointer;
+  color: var(--ink-3, #94a3b8);
+  transition: all 0.2s ease;
+}
+
+.auth-field-group .eye-toggle-btn:hover {
+  background: rgba(99, 102, 241, 0.08);
+  color: var(--accent, #6366f1);
+}
+
+.auth-field-group .eye-toggle-btn:active {
+  transform: scale(0.92);
+}
+
+.auth-field-group .eye-toggle-btn ion-icon {
+  font-size: 20px;
+  margin-right: 0;
+  pointer-events: none;
+}
+
+/* Password Strength Meter & Criteria Chips */
+.strength-meter-box {
+  margin-top: 8px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 4px;
+  animation: fadeInSlide 0.2s ease;
+}
+
+.strength-meter-box .strength-segments {
+  display: flex;
+  gap: 4px;
+  flex: 1;
+}
+
+.strength-meter-box .strength-segments .segment {
+  height: 4px;
+  flex: 1;
+  background: var(--border-hairline, rgba(15, 23, 42, 0.12));
+  border-radius: 2px;
+  transition: background-color 0.3s ease;
+}
+
+.strength-meter-box .strength-segments .segment.active {
+  background-color: var(--seg-color, #10b981);
+}
+
+.strength-meter-box .strength-label {
+  font-size: 0.74rem;
+  font-weight: 700;
+  min-width: 48px;
+  text-align: right;
+  letter-spacing: -0.2px;
+}
+
+.criteria-chips-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+  padding: 0 2px;
+  animation: fadeInSlide 0.25s ease;
+}
+
+.criteria-chips-wrap .criteria-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.73rem;
+  font-weight: 500;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: var(--surface-sunken, #f8fafc);
+  color: var(--ink-3, #64748b);
+  border: 1px solid var(--border-hairline, rgba(15, 23, 42, 0.08));
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.criteria-chips-wrap .criteria-chip ion-icon {
+  font-size: 13px;
+}
+
+.criteria-chips-wrap .criteria-chip.met {
+  background: var(--credit-soft, rgba(16, 185, 129, 0.12));
+  color: var(--credit, #059669);
+  border-color: rgba(16, 185, 129, 0.32);
+  font-weight: 600;
+}
+
+.criteria-chips-wrap .criteria-chip.met ion-icon {
+  color: var(--credit, #10b981);
+}
+
+/* Remember Me & Forgot Password Row */
+.remember-forgot-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 6px 0 16px;
+  font-size: 0.86rem;
+}
+
+.remember-forgot-row .remember-me {
+  margin-bottom: 0;
+}
+
+.remember-forgot-row .remember-me label {
+  color: var(--ink-2, #475569);
+  font-weight: 500;
+}
+
+.remember-forgot-row .forgot-password {
+  margin: 0;
+}
+
+/* Server Error & Lockout Banners */
+.server-error-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 0 2px;
+  margin-bottom: 14px;
+  color: var(--debit, #ef4444);
+  font-size: 0.85rem;
+  font-weight: 600;
+  line-height: 1.4;
+  text-align: left;
+  animation: fadeInSlide 0.25s ease;
+}
+
+.server-error-banner ion-icon {
+  font-size: 18px;
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: var(--debit, #ef4444);
+}
+
+.server-error-banner ul {
+  margin: 4px 0 0 16px;
+  padding: 0;
+}
+
+.server-error-banner ul li {
+  margin-bottom: 2px;
+}
+
+.rate-limit-lock-banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 2px;
+  margin-top: 12px;
+  color: var(--debit, #ef4444);
+  font-size: 0.82rem;
+  font-weight: 500;
+  line-height: 1.4;
+  text-align: left;
+  animation: fadeInSlide 0.25s ease;
+}
+
+.rate-limit-lock-banner ion-icon {
+  font-size: 18px;
+  flex-shrink: 0;
+  color: var(--debit, #ef4444);
+}
+
+@media (prefers-color-scheme: dark) {
+  .auth-field-group ion-item.input-item ion-input {
+    --color: #f8fafc !important;
+    color: #f8fafc !important;
+    --placeholder-color: #64748b !important;
+  }
+
+  .criteria-chips-wrap .criteria-chip {
+    background: rgba(10, 13, 22, 0.6);
+    border-color: rgba(255, 255, 255, 0.08);
+  }
+}
+
+@keyframes fadeInSlide {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes popIn {
+  from { opacity: 0; transform: scale(0.7); }
+  to { opacity: 1; transform: scale(1); }
 }
 
 .forgot-password {
@@ -1432,16 +1711,397 @@ ion-content.reset-page::part(scroll) {
 
 .register-link,
 .login-link {
-  margin-top: 20px;
-  font-size: 0.88rem;
-  color: var(--ink-2);
+  margin-top: 22px;
+  text-align: center;
+  font-size: 0.9rem;
+  color: var(--ink-2, #475569);
 }
 
 .register-link a,
 .login-link a {
-  color: var(--accent);
-  font-weight: 600;
+  color: var(--accent, #6366f1);
+  font-weight: 700;
   text-decoration: none;
+  margin-left: 4px;
+  cursor: pointer;
+  transition: opacity 0.2s ease;
+}
+
+.register-link a:hover,
+.login-link a:hover {
+  text-decoration: underline;
+  opacity: 0.85;
+}
+
+.auth-btn[disabled],
+.login-btn[disabled],
+.register-btn[disabled],
+.reset-btn[disabled],
+.request-btn[disabled] {
+  opacity: 0.55 !important;
+  --box-shadow: none !important;
+  transform: none !important;
+  cursor: not-allowed;
+}
+
+.login-btn .btn-content,
+.register-btn .btn-content {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  justify-content: center;
+  width: 100%;
+}
+
+.login-btn .btn-content ion-icon,
+.register-btn .btn-content ion-icon {
+  font-size: 18px;
+  transition: transform 0.2s ease;
+}
+
+.login-btn:hover .btn-content ion-icon,
+.register-btn:hover .btn-content ion-icon {
+  transform: translateX(3px);
+}
+
+/* ============================================================================
+ * JOIN ROOM INVITATION PAGE (Unified Frosted Auth Card)
+ * ============================================================================ */
+.join-room-container {
+  max-width: 430px;
+  padding: 20px 16px;
+}
+
+.auth-card.join-state-card {
+  text-align: center;
+}
+
+.auth-card.join-state-card ion-card-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 28px 22px;
+}
+
+.skeleton-header {
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+
+.mini-brand-tag {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.mini-brand-tag .brand-logo-mini {
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+  border-radius: 6px;
+}
+
+.mini-brand-tag span {
+  font-size: 0.94rem;
+  font-weight: 800;
+  letter-spacing: -0.3px;
+  color: var(--ink-1, #0f172a);
+}
+
+.room-ticket {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: var(--surface-sunken, #f8fafc);
+  border: 1px solid var(--border-hairline-strong, rgba(15, 23, 42, 0.12));
+  border-radius: 16px;
+  padding: 12px 14px;
+}
+
+.room-ticket .room-avatar {
+  width: 44px;
+  height: 44px;
+  border-radius: 13px;
+  background: var(--accent-soft, rgba(99, 102, 241, 0.14));
+  color: var(--accent, #6366f1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22px;
+  flex-shrink: 0;
+}
+
+.room-ticket .room-info {
+  flex-grow: 1;
+  min-width: 0;
+  text-align: left;
+}
+
+.room-ticket .room-topline {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 3px;
+}
+
+.room-ticket .invite-badge {
+  font-size: 0.65rem;
+  font-weight: 750;
+  text-transform: uppercase;
+  letter-spacing: 0.45px;
+  color: var(--accent, #6366f1);
+  background: var(--accent-soft, rgba(99, 102, 241, 0.12));
+  padding: 2px 7px;
+  border-radius: 999px;
+}
+
+.room-ticket .inviter-credit {
+  font-size: 0.74rem;
+  color: var(--ink-3, #64748b);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.room-ticket .inviter-credit strong {
+  color: var(--ink-2, #475569);
+}
+
+.room-ticket .room-title {
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: var(--ink-1, #0f172a);
+  margin: 0 0 2px;
+  letter-spacing: -0.3px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.room-ticket .target-email-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.72rem;
+  color: var(--ink-3, #64748b);
+  max-width: 100%;
+}
+
+.room-ticket .target-email-pill ion-icon {
+  font-size: 12px;
+  flex-shrink: 0;
+}
+
+.room-ticket .target-email-pill span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.flow-content {
+  margin-top: 16px;
+  display: flex;
+  flex-direction: column;
+}
+
+.flow-heading {
+  text-align: center;
+  margin-bottom: 14px;
+}
+
+.flow-heading .step-badge {
+  display: inline-block;
+  font-size: 0.66rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.45px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  margin-bottom: 4px;
+}
+
+.flow-heading .step-badge.purple-badge {
+  background: var(--accent-soft, rgba(99, 102, 241, 0.14));
+  color: var(--accent, #6366f1);
+}
+
+.flow-heading .step-badge.green-badge {
+  background: var(--credit-soft, rgba(16, 185, 129, 0.14));
+  color: var(--credit, #10b981);
+}
+
+.flow-heading .step-title {
+  display: block;
+  font-size: 1.02rem;
+  font-weight: 800;
+  color: var(--ink-1, #0f172a);
+  margin: 0 0 2px;
+}
+
+.flow-heading .step-subtitle {
+  font-size: 0.78rem;
+  color: var(--ink-3, #64748b);
+  margin: 0;
+}
+
+.identity-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: var(--surface-sunken, #f8fafc);
+  border: 1px solid var(--border-hairline, rgba(15, 23, 42, 0.08));
+  border-radius: 12px;
+  padding: 10px 12px;
+  margin-bottom: 14px;
+}
+
+.identity-strip ion-icon {
+  font-size: 19px;
+  color: var(--accent, #6366f1);
+  flex-shrink: 0;
+}
+
+.identity-strip .identity-text {
+  font-size: 0.8rem;
+  color: var(--ink-2, #475569);
+  flex-grow: 1;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.identity-strip .identity-text strong {
+  color: var(--ink-1, #0f172a);
+}
+
+.identity-strip .switch-link {
+  background: none;
+  border: none;
+  color: var(--accent, #6366f1);
+  font-size: 0.76rem;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+  padding: 0;
+  flex-shrink: 0;
+}
+
+.primary-btn {
+  width: 100%;
+  height: 50px;
+  background: var(--accent-gradient, linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%));
+  color: #ffffff;
+  border: none;
+  border-radius: 14px;
+  font-size: 0.94rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  box-shadow: var(--glow-primary, 0 8px 24px -4px rgba(99, 102, 241, 0.35));
+  cursor: pointer;
+  margin-top: 4px;
+}
+
+.primary-btn:disabled {
+  opacity: 0.55;
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+.secondary-btn {
+  width: 100%;
+  height: 46px;
+  background: var(--surface-sunken, #f8fafc);
+  color: var(--ink-1, #0f172a);
+  border: 1px solid var(--border-hairline-strong, rgba(15, 23, 42, 0.12));
+  border-radius: 14px;
+  font-size: 0.9rem;
+  font-weight: 650;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  margin-top: 4px;
+}
+
+.compact-footer-links {
+  margin-top: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 0.8rem;
+  color: var(--ink-3, #64748b);
+}
+
+.compact-footer-links a {
+  color: var(--accent, #6366f1);
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.compact-footer-links a:hover {
+  text-decoration: underline;
+}
+
+.compact-footer-links .dot-sep {
+  color: var(--ink-3, #cbd5e1);
+}
+
+.state-icon-circle {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 28px;
+  margin-bottom: 14px;
+}
+
+.state-icon-circle.success-circle {
+  background: var(--credit-soft, rgba(16, 185, 129, 0.14));
+  color: var(--credit, #10b981);
+}
+
+.state-icon-circle.warning-circle {
+  background: var(--cat-food-soft, rgba(245, 158, 11, 0.14));
+  color: var(--cat-food, #f59e0b);
+}
+
+.state-icon-circle.error-circle {
+  background: var(--debit-soft, rgba(244, 63, 94, 0.14));
+  color: var(--debit, #f43f5e);
+}
+
+.state-title {
+  font-size: 1.18rem;
+  font-weight: 800;
+  margin: 0 0 6px;
+  color: var(--ink-1, #0f172a);
+}
+
+.state-desc {
+  font-size: 0.84rem;
+  line-height: 1.5;
+  color: var(--ink-2, #475569);
+  margin: 0 0 20px;
+}
+
+@media (prefers-color-scheme: dark) {
+  .room-ticket,
+  .identity-strip {
+    background: rgba(10, 13, 22, 0.68);
+    border-color: rgba(255, 255, 255, 0.08);
+  }
 }
 
 .modern-loader {
@@ -5350,17 +6010,18 @@ ion-item-options {
 
 .swipe-content {
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
+  gap: 4px;
   height: 100%;
   width: 76px;
 }
 
-.swipe-content i {
-  font-size: 1.4rem;
-  /* Slightly larger crisp icon */
+.swipe-content i,
+.swipe-content ion-icon {
+  font-size: 1.35rem;
   color: #ffffff !important;
-  /* Very subtle shadow for depth against the solid color */
   filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.15));
 }
 
@@ -10020,6 +10681,119 @@ ion-modal.notification-modal::part(content) {
 .sx-clear-all-btn:disabled {
   opacity: 0.45;
   cursor: not-allowed;
+}
+
+/* ============================================================================
+ * SWITCH EXPENSES LEDGER PAGE & COMPONENTS
+ * ============================================================================ */
+
+.sx-exp-head-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex: 1;
+}
+
+.sx-exp-head-left .sx-mobile-title {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sx-exp-hub {
+  border-radius: 24px;
+}
+
+.sx-exp-month-rail {
+  padding: 2px 0 12px;
+}
+
+@media (min-width: 768px) {
+  .sx-hub-month-pill {
+    display: none !important;
+  }
+
+  .expenses-desktop-topbar {
+    margin: 0 0 16px !important;
+  }
+}
+
+.spend-stat-pill ion-icon {
+  font-size: 13px;
+  color: var(--accent);
+  flex-shrink: 0;
+}
+
+.member-avatar.is-active-orb {
+  background: var(--accent-gradient, linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%));
+  color: #ffffff;
+  box-shadow: 0 4px 12px var(--primary-glow);
+}
+
+.member-settled-check ion-icon,
+.member-pending-badge ion-icon {
+  font-size: 9px;
+}
+
+.add-avatar ion-icon {
+  font-size: 16px;
+}
+
+.sx-spotlight-settled {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.btn-settle-action ion-icon {
+  font-size: 13px;
+}
+
+.tl-search-box ion-icon.search-icon {
+  font-size: 16px;
+}
+
+.tl-clear-btn ion-icon {
+  font-size: 14px;
+}
+
+.sx-ledger-chip-rail {
+  padding: 2px 0 4px;
+}
+
+.tl-reset-link ion-icon {
+  font-size: 13px;
+}
+
+.shared-with-chip ion-icon,
+.breakdown-tag ion-icon {
+  font-size: 12px;
+  flex-shrink: 0;
+}
+
+.tx-action-icon-btn ion-icon {
+  font-size: 15px;
+}
+
+.breakdown-act-btn ion-icon {
+  font-size: 13px;
+}
+
+.empty-action-btn ion-icon {
+  font-size: 14px;
+}
+
+.tl-search-input {
+  border-radius: 16px;
+}
+
+.timeline-card {
+  border-radius: 20px;
+}
+
+.removed-room-notice {
+  border-radius: 14px;
 }
 
 

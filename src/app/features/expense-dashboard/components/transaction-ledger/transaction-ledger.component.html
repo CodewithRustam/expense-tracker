@@ -1,10 +1,9 @@
 <div class="ledger-container">
 
   <!-- SEARCH & CATEGORY FILTER TOOLBAR -->
-  <div class="tl-toolbar" *ngIf="hasExpenses() || searchQuery || selectedCategoryFilter !== 'all'">
-    <!-- Search Bar -->
+  <div class="tl-toolbar sx-fade-item" *ngIf="hasExpenses() || searchQuery || selectedCategoryFilter !== 'all'">
     <div class="tl-search-box">
-      <i class="fa-solid fa-magnifying-glass search-icon"></i>
+      <ion-icon name="search-outline" class="search-icon"></ion-icon>
       <input type="text"
              [(ngModel)]="searchQuery"
              placeholder="Search transactions, categories..."
@@ -13,21 +12,21 @@
              spellcheck="false" />
       <button *ngIf="searchQuery"
               type="button"
-              class="tl-clear-btn"
+              class="tl-clear-btn sx-pressable"
               (click)="clearSearch()"
               aria-label="Clear search">
-        <i class="fa-solid fa-xmark"></i>
+        <ion-icon name="close"></ion-icon>
       </button>
     </div>
 
-    <!-- Category Filter Horizontal Track -->
-    <div class="tl-filter-track" role="tablist">
+    <!-- Switch Category Filter Rail -->
+    <div class="sx-chip-rail sx-ledger-chip-rail" role="tablist">
       <button *ngFor="let cat of categoryFilters"
               type="button"
-              class="tl-filter-pill"
-              [class.is-active]="selectedCategoryFilter === cat.id"
+              class="sx-rail-chip sx-pressable"
+              [class.active]="selectedCategoryFilter === cat.id"
               (click)="setCategoryFilter(cat.id)">
-        <i [class]="cat.icon"></i>
+        <ion-icon [name]="cat.icon"></ion-icon>
         <span>{{ cat.label }}</span>
       </button>
     </div>
@@ -37,24 +36,24 @@
       <span class="summary-text">
         Showing <strong>{{ totalFilteredCount() }}</strong> result{{ totalFilteredCount() === 1 ? '' : 's' }}
       </span>
-      <button type="button" class="tl-reset-link" (click)="clearSearch(); setCategoryFilter('all')">
-        <i class="fa-solid fa-rotate-left"></i>
+      <button type="button" class="tl-reset-link sx-pressable" (click)="clearSearch(); setCategoryFilter('all')">
+        <ion-icon name="refresh-outline"></ion-icon>
         <span>Reset</span>
       </button>
     </div>
   </div>
 
-  <!-- SKELETON TOOLBAR (During loading) -->
+  <!-- SKELETON TOOLBAR -->
   <div class="tl-toolbar" *ngIf="isLoadingExpenses">
-    <div class="tl-search-box" style="border: 1px solid var(--border-hairline);">
-      <ion-skeleton-text animated style="width: 18px; height: 18px; border-radius: 50%; margin: 0 10px 0 0; flex-shrink: 0;"></ion-skeleton-text>
-      <ion-skeleton-text animated style="width: 170px; height: 14px; border-radius: 4px; margin: 0;"></ion-skeleton-text>
+    <div class="tl-search-box" style="border: 1px solid var(--border-hairline); border-radius: 16px;">
+      <ion-skeleton-text animated style="width: 18px; height: 18px; border-radius: 50%; margin: 0 10px 0 12px; flex-shrink: 0;"></ion-skeleton-text>
+      <ion-skeleton-text animated style="width: 170px; height: 14px; border-radius: 4px; margin: 14px 0;"></ion-skeleton-text>
     </div>
 
-    <div class="tl-filter-track" style="gap: 8px;">
-      <ion-skeleton-text animated style="width: 54px; height: 32px; border-radius: 999px; margin: 0; flex-shrink: 0;"></ion-skeleton-text>
-      <ion-skeleton-text animated style="width: 110px; height: 32px; border-radius: 999px; margin: 0; flex-shrink: 0;"></ion-skeleton-text>
-      <ion-skeleton-text animated style="width: 115px; height: 32px; border-radius: 999px; margin: 0; flex-shrink: 0;"></ion-skeleton-text>
+    <div class="sx-chip-rail sx-ledger-chip-rail" style="gap: 8px;">
+      <ion-skeleton-text animated style="width: 58px; height: 32px; border-radius: 999px; margin: 0; flex-shrink: 0;"></ion-skeleton-text>
+      <ion-skeleton-text animated style="width: 112px; height: 32px; border-radius: 999px; margin: 0; flex-shrink: 0;"></ion-skeleton-text>
+      <ion-skeleton-text animated style="width: 116px; height: 32px; border-radius: 999px; margin: 0; flex-shrink: 0;"></ion-skeleton-text>
       <ion-skeleton-text animated style="width: 100px; height: 32px; border-radius: 999px; margin: 0; flex-shrink: 0;"></ion-skeleton-text>
     </div>
   </div>
@@ -97,25 +96,23 @@
   <!-- ACTUAL TRANSACTION LIST — GROUPED & FILTERED -->
   <ng-container *ngIf="!isLoadingExpenses && getFilteredGroups().length > 0">
     <div class="timeline-ledger-container">
-      <div class="timeline-group" *ngFor="let group of getFilteredGroups(); trackBy: trackByGroup">
+      <div class="timeline-group sx-fade-item" *ngFor="let group of getFilteredGroups(); trackBy: trackByGroup">
 
         <!-- Date Header with Day Spending Total -->
         <div class="timeline-date-header">
           <span class="timeline-date-label">{{ group.date }}</span>
           <span class="day-total-chip" *ngIf="group.totalDayAmount !== undefined">
             <span class="day-amt">₹{{ group.totalDayAmount | number:'1.0-0' }}</span>
-            <span class="day-dot">·</span>
+            <span class="day-dot">&bull;</span>
             <span class="day-items-count">{{ group.expenseCount || group.expenses?.length }} {{ (group.expenseCount || group.expenses?.length) === 1 ? 'item' : 'items' }}</span>
           </span>
         </div>
 
         <div class="timeline-row-content">
-          <!-- Timeline Node Milestone Dot -->
           <div class="timeline-node-dot">
             <span class="timeline-dot-inner"></span>
           </div>
 
-          <!-- Grouped Card containing transactions -->
           <div class="timeline-card">
             <ion-list lines="none" class="tl-sliding-list">
               <ion-item-sliding #slidingItem
@@ -125,17 +122,16 @@
                 (touchend)="onSlidingEnd(slidingItem)"
                 class="tl-slide-item">
 
-                <!-- ion-item zero-padding wrapper -->
                 <ion-item lines="none" class="tl-item-zero">
                   <div class="tx-item-wrapper">
-                    <div class="tx-content-row" [class.no-border]="last && !isExpanded(exp)" (click)="toggleExpenseDetails(exp, slidingItem, $event)">
+                    <div class="tx-content-row sx-pressable" [class.no-border]="last && !isExpanded(exp)" (click)="toggleExpenseDetails(exp, slidingItem, $event)">
 
                       <!-- Duotone Glowing Category Icon Box -->
                       <div class="tx-item-icon-box" [ngClass]="exp.gradientClass || getCategoryGradientClass(exp.category)">
                         <i [class]="getCategoryIcon(exp.category, exp.iconName)"></i>
                       </div>
 
-                      <!-- Transaction Details (Left) -->
+                      <!-- Transaction Details -->
                       <div class="tx-left">
                         <span class="tx-title" [title]="exp.item">{{ exp.item }}</span>
                         <div class="tx-badges">
@@ -143,17 +139,14 @@
                             {{ exp.category }}
                           </span>
 
-                          <!-- Shared with Badge -->
                           <span class="shared-with-chip"
                                 [class.is-all]="isSharedWithAll(exp)"
                                 [title]="'Shared with: ' + getFullSharedNames(exp)">
-                            <i class="fa-solid fa-users" *ngIf="isSharedWithMultiple(exp)"></i>
-                            <i class="fa-solid fa-user" *ngIf="!isSharedWithMultiple(exp)"></i>
+                            <ion-icon [name]="isSharedWithMultiple(exp) ? 'people-outline' : 'person-outline'"></ion-icon>
                             <span class="shared-names">{{ getSharedWithSummary(exp) }}</span>
-                            <i class="fa-solid fa-chevron-down chevron-indicator" [class.rotated]="isExpanded(exp)"></i>
+                            <ion-icon name="chevron-down-outline" class="chevron-indicator" [class.rotated]="isExpanded(exp)"></ion-icon>
                           </span>
 
-                          <!-- User share if in split -->
                           <span *ngIf="getUserShare(exp) !== null" class="share-chip your-share">
                             Your share: ₹{{ getUserShare(exp) | number:'1.0-2' }}
                           </span>
@@ -163,50 +156,49 @@
                         </div>
                       </div>
 
-                      <!-- Formatted Amount & Desktop Inline Actions (Right) -->
+                      <!-- Formatted Amount & Desktop Actions -->
                       <div class="tx-right">
                         <span class="tx-amt">₹{{ exp.amount | number:'1.0-0' }}</span>
 
                         <div class="tx-desktop-actions" *ngIf="screen.isTabletOrUp() && (canEdit(exp) || canDelete(exp))" (click)="$event.stopPropagation()">
                           <button type="button"
-                                  class="tx-action-icon-btn edit"
+                                  class="tx-action-icon-btn edit sx-pressable"
                                   *ngIf="canEdit(exp)"
                                   (click)="editExpense(exp, slidingItem, $event)"
                                   title="Edit expense"
                                   aria-label="Edit expense">
-                            <i class="fa-solid fa-pen-to-square"></i>
+                            <ion-icon name="create-outline"></ion-icon>
                           </button>
                           <button type="button"
-                                  class="tx-action-icon-btn delete"
+                                  class="tx-action-icon-btn delete sx-pressable"
                                   *ngIf="canDelete(exp)"
                                   (click)="deleteExpense(exp, slidingItem, $event)"
                                   title="Delete expense"
                                   aria-label="Delete expense">
-                            <i class="fa-solid fa-trash-can"></i>
+                            <ion-icon name="trash-outline"></ion-icon>
                           </button>
                         </div>
                       </div>
 
                     </div>
 
-                    <!-- Expanded Split Breakdown Details -->
+                    <!-- Expanded Split Breakdown -->
                     <div class="tx-split-breakdown" *ngIf="isExpanded(exp)" (click)="$event.stopPropagation()">
                       <div class="breakdown-header">
                         <span class="breakdown-tag">
-                          <i class="fa-solid fa-users-viewfinder"></i>
+                          <ion-icon name="people-circle-outline"></ion-icon>
                           Split between {{ getExpenseParticipants(exp).length }} {{ getExpenseParticipants(exp).length === 1 ? 'member' : 'members' }}
                         </span>
                         <div class="breakdown-right-meta">
                           <span class="breakdown-payer" *ngIf="exp.payerName">
                             Paid by <strong class="payer-highlight">{{ exp.payerName }}</strong>
                           </span>
-                          <!-- Quick action buttons inside expanded card for Tablets/Mobile too if swipe is awkward -->
                           <div class="breakdown-inline-actions" *ngIf="!screen.isTabletOrUp() && (canEdit(exp) || canDelete(exp))">
-                            <button type="button" class="breakdown-act-btn edit" *ngIf="canEdit(exp)" (click)="editExpense(exp, slidingItem, $event)">
-                              <i class="fa-solid fa-pen-to-square"></i> Edit
+                            <button type="button" class="breakdown-act-btn edit sx-pressable" *ngIf="canEdit(exp)" (click)="editExpense(exp, slidingItem, $event)">
+                              <ion-icon name="create-outline"></ion-icon> Edit
                             </button>
-                            <button type="button" class="breakdown-act-btn delete" *ngIf="canDelete(exp)" (click)="deleteExpense(exp, slidingItem, $event)">
-                              <i class="fa-solid fa-trash-can"></i> Delete
+                            <button type="button" class="breakdown-act-btn delete sx-pressable" *ngIf="canDelete(exp)" (click)="deleteExpense(exp, slidingItem, $event)">
+                              <ion-icon name="trash-outline"></ion-icon> Delete
                             </button>
                           </div>
                         </div>
@@ -230,13 +222,13 @@
                   </div>
                 </ion-item>
 
-                <!-- Sleek iOS/Fintech Swipe Actions -->
+                <!-- Sleek iOS Swipe Actions -->
                 <ion-item-options side="end" [class.no-border]="last">
                   <ion-item-option class="swipe-btn swipe-edit"
                                    *ngIf="canEdit(exp)"
                                    (click)="editExpense(exp, slidingItem, $event)">
                     <div class="swipe-content">
-                      <i class="fa-solid fa-pen-to-square"></i>
+                      <ion-icon name="create-outline"></ion-icon>
                       <span>Edit</span>
                     </div>
                   </ion-item-option>
@@ -244,7 +236,7 @@
                                    *ngIf="canDelete(exp)"
                                    (click)="deleteExpense(exp, slidingItem, $event)">
                     <div class="swipe-content">
-                      <i class="fa-solid fa-trash-can"></i>
+                      <ion-icon name="trash-outline"></ion-icon>
                       <span>Delete</span>
                     </div>
                   </ion-item-option>
@@ -259,24 +251,24 @@
     </div>
   </ng-container>
 
-  <!-- FILTERED EMPTY STATE (Search or category returns no items) -->
+  <!-- FILTERED EMPTY STATE -->
   <ng-container *ngIf="!isLoadingExpenses && hasExpenses() && getFilteredGroups().length === 0">
-    <div class="empty-ledger filtered-empty">
-      <div class="empty-icon-wrap">
-        <i class="fa-solid fa-magnifying-glass"></i>
+    <div class="empty-ledger filtered-empty sx-fade-item">
+      <div class="sx-empty-icon-orb" style="margin-bottom: 10px;">
+        <ion-icon name="search-outline"></ion-icon>
       </div>
       <p>No matching transactions</p>
       <span class="sub-msg">We couldn't find any expenses matching your criteria</span>
-      <button type="button" class="empty-action-btn" (click)="clearSearch(); setCategoryFilter('all')">
-        <i class="fa-solid fa-rotate-left"></i>
+      <button type="button" class="empty-action-btn sx-pressable" (click)="clearSearch(); setCategoryFilter('all')">
+        <ion-icon name="refresh-outline"></ion-icon>
         <span>Clear filters</span>
       </button>
     </div>
   </ng-container>
 
-  <!-- DEFAULT EMPTY STATE (Selected user or room has no paid expenses for this month) -->
+  <!-- DEFAULT EMPTY STATE -->
   <ng-container *ngIf="!isLoadingExpenses && !hasExpenses()">
-    <div class="empty-ledger-card">
+    <div class="empty-ledger-card sx-fade-item">
       <div class="empty-visual-glow" style="margin-bottom: 14px;">
         <div class="empty-glow-backdrop"></div>
         <div class="empty-icon-orb">
@@ -317,13 +309,13 @@
       <div class="empty-banner-actions">
         <button *ngFor="let spender of otherSpenders"
                 type="button"
-                class="empty-cta-btn secondary"
+                class="empty-cta-btn secondary sx-pressable"
                 (click)="switchToMember(spender.memberId)">
           <ion-icon name="eye-outline"></ion-icon>
           <span>View {{ spender.memberName }}'s (₹{{ spender.totalMemberExpense | number:'1.0-0' }})</span>
         </button>
 
-        <button type="button" class="empty-cta-btn primary" (click)="triggerAddExpense()">
+        <button type="button" class="empty-cta-btn primary sx-pressable" (click)="triggerAddExpense()">
           <ion-icon name="add-circle-outline"></ion-icon>
           <span>{{ totalRoomAmount > 0 ? 'Add Expense' : 'Add First Expense' }}</span>
         </button>
@@ -336,7 +328,7 @@
           <span class="section-count">{{ getSharedExpensesForSelectedUser().length }}</span>
         </div>
         <div class="shared-involving-list">
-          <div class="shared-involving-row"
+          <div class="shared-involving-row sx-pressable"
                *ngFor="let sExp of getSharedExpensesForSelectedUser()"
                (click)="switchToMember(sExp.payerId)">
             <div class="shared-row-left">

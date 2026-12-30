@@ -78,7 +78,6 @@ export function passwordComplexityValidator(control: AbstractControl): Validatio
 @Component({
   selector: 'app-login',
   templateUrl: './login.page.html',
-  styleUrls: ['./login.page.scss'],
   standalone: false
 })
 export class LoginPage implements OnInit, OnDestroy {

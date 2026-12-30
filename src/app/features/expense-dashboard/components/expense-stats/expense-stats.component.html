@@ -1,4 +1,4 @@
-<div class="spend-hero-banner">
+<div class="spend-hero-banner sx-fade-item">
   <div class="spend-hero-ambient"></div>
   <ng-container *ngIf="!isLoadingExpenses; else statsSkeleton">
     <div class="spend-main-col">
@@ -11,12 +11,12 @@
 
     <div class="spend-hero-pills">
       <div class="spend-stat-pill">
-        <i class="fa-solid fa-calculator"></i>
+        <ion-icon name="calculator-outline"></ion-icon>
         <span>Avg <strong>₹{{ averageAmount | number:'1.0-0' }}</strong></span>
       </div>
       <div class="spend-stat-pill" *ngIf="memberCount > 0">
-        <i class="fa-solid fa-users"></i>
-        <span>{{ memberCount }} splitters</span>
+        <ion-icon name="people-outline"></ion-icon>
+        <span>{{ memberCount }} {{ memberCount === 1 ? 'splitter' : 'splitters' }}</span>
       </div>
     </div>
   </ng-container>

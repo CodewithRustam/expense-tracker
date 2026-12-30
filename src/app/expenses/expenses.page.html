@@ -1,15 +1,22 @@
-<!-- Mobile Header (Visible <768px, Hidden >=768px) -->
-<ion-header class="ion-no-border mobile-only-header">
+<!-- Unified Switch Frosted Mobile Header (<768px) -->
+<ion-header class="ion-no-border mobile-only-header" [class.is-stuck]="isSticky()">
   <ion-toolbar [class.animate-header]="playHeaderAnim()">
-    <ion-buttons slot="start">
-      <ion-back-button defaultHref="tabs/home" icon="arrow-back-outline"></ion-back-button>
-    </ion-buttons>
-    <ion-title>Expenses</ion-title>
-    <ion-buttons slot="end">
-      <ion-button aria-label="Group options" class="header-settings-btn" (click)="openRoomOptions()">
-        <ion-icon name="ellipsis-vertical" slot="icon-only"></ion-icon>
-      </ion-button>
-    </ion-buttons>
+    <div class="sx-mobile-page-head">
+      <div class="sx-exp-head-left">
+        <button type="button" class="rev-sheet-back sx-pressable" (click)="goBack()" aria-label="Back to Home">
+          <ion-icon name="arrow-back"></ion-icon>
+        </button>
+        <div class="sx-mobile-title-block">
+          <span class="sx-mobile-eyebrow">{{ selectedMonth() || 'Group Ledger' }}</span>
+          <h1 class="sx-mobile-title" [title]="roomName()">{{ roomName() || 'Expenses' }}</h1>
+        </div>
+      </div>
+
+      <button type="button" class="sx-header-pill-btn sx-pressable" (click)="openRoomOptions()" aria-label="Group options">
+        <ion-icon name="options-outline"></ion-icon>
+        <span>Options</span>
+      </button>
+    </div>
   </ion-toolbar>
 </ion-header>
 
@@ -18,58 +25,77 @@
     <ion-refresher-content></ion-refresher-content>
   </ion-refresher>
 
-  <div class="expense-page-wrapper">
+  <div class="expense-page-wrapper sx-soft-page">
 
     <!-- DESKTOP TOP HEADER (Visible >=768px, Hidden <768px) -->
-    <div class="desktop-only-title-row expenses-desktop-topbar">
+    @if (screen.isTabletOrUp()) {
+    <div class="dashboard-desktop-topbar expenses-desktop-topbar">
       <div class="topbar-greeting">
-        <span class="topbar-eyebrow">{{ selectedMonth() || 'Group Room' }}</span>
-        <h2 class="topbar-title" style="font-size: 1.4rem; margin: 0;">{{ roomName() || 'Room Expenses' }}</h2>
+        <span class="topbar-eyebrow">
+          Group Ledger
+          @if (users().length > 0) {
+          &bull; {{ users().length }} {{ users().length === 1 ? 'splitter' : 'splitters' }}
+          }
+        </span>
+        <h1 class="topbar-title">{{ roomName() || 'Room Expenses' }}</h1>
       </div>
 
       <div class="topbar-actions">
-        <button *ngIf="!isCurrentUserRemoved()" class="dash-btn-primary sx-pressable" (click)="openAddExpenseModal()">
+        @if (!isLoading() && monthOptions().length > 0) {
+        <div class="month-nav-pill">
+          <button type="button" class="nav-btn sx-pressable" (click)="previousMonth()" [disabled]="isPrevMonthDisabled()" aria-label="Previous month">
+            <ion-icon name="chevron-back-outline"></ion-icon>
+          </button>
+          <span class="month-label">{{ selectedMonth() }}</span>
+          <button type="button" class="nav-btn sx-pressable" (click)="nextMonth()" [disabled]="isNextMonthDisabled()" aria-label="Next month">
+            <ion-icon name="chevron-forward-outline"></ion-icon>
+          </button>
+        </div>
+        }
+
+        <button *ngIf="!isCurrentUserRemoved()" type="button" class="dash-btn-primary sx-pressable" (click)="openAddExpenseModal()">
           <ion-icon name="add-outline"></ion-icon>
           <span>Add Expense</span>
         </button>
 
-        <ion-button aria-label="Group options" fill="clear" class="sx-pressable" (click)="openRoomOptions()" style="--padding-start: 4px; --padding-end: 4px;">
-          <ion-icon name="ellipsis-vertical" slot="icon-only" style="color: var(--ink-2); font-size: 20px;"></ion-icon>
-        </ion-button>
+        <button type="button" class="sx-header-pill-btn sx-pressable" (click)="openRoomOptions()" aria-label="Group options">
+          <ion-icon name="options-outline"></ion-icon>
+          <span>Options</span>
+        </button>
       </div>
     </div>
+    }
 
     <!-- DESKTOP SPLIT SHELL (2 Grid Columns on Desktop, Standard Flow on Mobile) -->
     <div class="expense-desktop-shell">
 
       <!-- COLUMN 1: HUB CONTAINER -->
       <div class="hub-container">
-        <div class="glass-hub">
+        <div class="glass-hub sx-exp-hub sx-fade-item">
 
-          <!-- HEADER -->
+          <!-- HUB HEADER ROW -->
           <div class="hub-header-row">
             @if (!isLoading()) {
               <div class="room-title-group">
                 <div class="room-icon-box">
-                  <i class="fa-solid fa-receipt"></i>
+                  <ion-icon name="receipt-outline"></ion-icon>
                 </div>
                 <div class="room-meta">
-                  <h1 class="room-name" title="{{ roomName() }}">{{ roomName() }}</h1>
+                  <h2 class="room-name" [title]="roomName()">{{ roomName() }}</h2>
                   <span class="room-sub" *ngIf="users().length">
                     {{ users().length }} {{ users().length === 1 ? 'splitter' : 'splitters' }}
                   </span>
                 </div>
               </div>
 
-              <div class="month-capsule">
-                <ion-button fill="clear" class="sx-pressable" (click)="previousMonth()" [disabled]="isPrevMonthDisabled()"
-                  aria-label="Previous month">
-                  <i class="fa-solid fa-chevron-left"></i>
-                </ion-button>
-                <span class="selected-month">{{ selectedMonth() }}</span>
-                <ion-button fill="clear" class="sx-pressable" (click)="nextMonth()" [disabled]="isNextMonthDisabled()" aria-label="Next month">
-                  <i class="fa-solid fa-chevron-right"></i>
-                </ion-button>
+              <div class="month-nav-pill sx-hub-month-pill">
+                <button type="button" class="nav-btn sx-pressable" (click)="previousMonth()" [disabled]="isPrevMonthDisabled()" aria-label="Previous month">
+                  <ion-icon name="chevron-back-outline"></ion-icon>
+                </button>
+                <span class="month-label">{{ selectedMonth() }}</span>
+                <button type="button" class="nav-btn sx-pressable" (click)="nextMonth()" [disabled]="isNextMonthDisabled()" aria-label="Next month">
+                  <ion-icon name="chevron-forward-outline"></ion-icon>
+                </button>
               </div>
             } @else {
               <div class="room-title-group">
@@ -79,9 +105,23 @@
                   <ion-skeleton-text animated style="width: 65px; height: 10px; border-radius: 4px; margin: 0;"></ion-skeleton-text>
                 </div>
               </div>
-              <ion-skeleton-text animated style="width: 96px; height: 28px; border-radius: 999px; margin: 0; flex-shrink: 0;"></ion-skeleton-text>
+              <ion-skeleton-text animated style="width: 112px; height: 30px; border-radius: 999px; margin: 0; flex-shrink: 0;"></ion-skeleton-text>
             }
           </div>
+
+          <!-- QUICK MONTH CHIP RAIL -->
+          @if (!isLoading() && monthOptions().length > 1) {
+          <div class="sx-chip-rail sx-exp-month-rail">
+            @for (m of monthOptions(); track m.code) {
+            <button type="button"
+                    class="sx-rail-chip sx-pressable"
+                    [class.active]="selectedMonthCode() === m.code"
+                    (click)="selectMonthCode(m.code)">
+              {{ m.label }}
+            </button>
+            }
+          </div>
+          }
 
           <!-- REMOVED MEMBER READ-ONLY NOTICE -->
           <div class="removed-room-notice" *ngIf="isCurrentUserRemoved()">
@@ -119,7 +159,7 @@
 
         <!-- DESKTOP MEMBER CONTRIBUTION MINI-CHART (>= 768px) -->
         @if (screen.isTabletOrUp() && !isLoadingExpenses() && totalAllTime() > 0) {
-        <div class="bento-panel-card expenses-hub-chart-card">
+        <div class="bento-panel-card expenses-hub-chart-card sx-fade-item">
           <div class="bento-card-header" style="margin-bottom: 6px;">
             <div>
               <span class="balance-label">Monthly Paid Breakdown</span>
@@ -183,4 +223,13 @@
     </div>
 
   </div>
+
+  <!-- Mobile Quick Add Expense FAB -->
+  @if (!isLoading() && !isCurrentUserRemoved() && !screen.isTabletOrUp()) {
+  <ion-fab vertical="bottom" horizontal="end" slot="fixed">
+    <ion-fab-button (click)="openAddExpenseModal()" class="sx-pressable" aria-label="Add expense">
+      <ion-icon name="add"></ion-icon>
+    </ion-fab-button>
+  </ion-fab>
+  }
 </ion-content>
