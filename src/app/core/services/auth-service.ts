@@ -7,6 +7,7 @@ import { Preferences } from '@capacitor/preferences';
 import { SecureTokenService } from './secure-token.service';
 import { CryptoService } from './crypto.service';
 import { DeviceFingerprintService } from './device-fingerprint.service';
+import { Group } from '../models/group.model';
 
 export interface ApiResponse {
   success: boolean;
@@ -20,11 +21,24 @@ export interface UserProfile {
   firstName?: string;
   lastName?: string | null;
   fullName?: string;
+  initials?: string;
   email: string;
   phoneNumber?: string | null;
   emailConfirmed: boolean;
   hasDeviceToken: boolean;
   updatedDate?: string | null;
+}
+
+export interface AccountSummary {
+  profile: UserProfile;
+  totalGroups: number;
+  activeGroups: number;
+  removedGroups: number;
+  portfolioTotal: number;
+  avgPerGroup: number;
+  expensesLoggedCount: number;
+  totalAmountPaid: number;
+  rooms: Group[];
 }
 
 @Injectable({
@@ -69,6 +83,16 @@ export class AuthService {
     if (fromClaims) return fromClaims;
 
     return decoded?.unique_name || decoded?.['http://schemas.xmlsoap.org/ws/2005/05/identity/claims/name'] || decoded?.name || 'User';
+  });
+
+  public readonly initials = computed<string>(() => {
+    const serverInit = this.profileSignal()?.initials?.trim();
+    if (serverInit) return serverInit;
+    const name = this.displayName().trim();
+    if (!name) return 'U';
+    const parts = name.split(/\s+/).filter(Boolean);
+    if (parts.length === 1) return parts[0].charAt(0).toUpperCase();
+    return `${parts[0].charAt(0)}${parts[parts.length - 1].charAt(0)}`.toUpperCase();
   });
 
   constructor(
@@ -216,6 +240,16 @@ export class AuthService {
       tap(res => {
         if (res?.success && res?.data) {
           this.setProfileState(res.data);
+        }
+      })
+    );
+  }
+
+  getAccountSummary(): Observable<{ success: boolean; data?: AccountSummary; message?: string }> {
+    return this.apiService.get<{ success: boolean; data?: AccountSummary; message?: string }>('account/summary').pipe(
+      tap(res => {
+        if (res?.success && res?.data?.profile) {
+          this.setProfileState(res.data.profile);
         }
       })
     );

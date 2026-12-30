@@ -3,10 +3,9 @@ import { Router } from '@angular/router';
 import { ModalController } from '@ionic/angular';
 import { ExpenseService } from '../core/services/expense';
 import { MonthlyExpensesTrendResponse } from '../core/models/Expense/MonthlyExpensesTrendResponse';
-import { CategoryExpenses } from '../core/models/Expense/CategoryExpenses';
-import { TopSpend } from '../core/models/Expense/TopSpend';
 import { GroupService } from '../core/services/group';
 import { ScreenService } from '../core/services/screen.service';
+import { HapticService } from '../core/services/haptic.service';
 import { Subject, Subscription, merge } from 'rxjs';
 import { finalize, takeUntil } from 'rxjs/operators';
 import {
@@ -17,6 +16,8 @@ import {
 } from '../core/utils/chart.config';
 import { AddExpenseModalComponent } from '../add-expense/add-expense.component';
 import { getCurrentIstMonthCode } from '../core/utils/date.util';
+
+type AnalyticsMobileTab = 'categories' | 'topSpends' | 'members';
 
 @Component({
   selector: 'app-charts',
@@ -31,6 +32,7 @@ export class ChartsPage implements OnInit, OnDestroy {
   private modalCtrl = inject(ModalController);
   private cdr = inject(ChangeDetectorRef);
   public screen = inject(ScreenService);
+  private haptics = inject(HapticService);
 
   trendData = signal<MonthlyExpensesTrendResponse>({
     months: [],
@@ -48,77 +50,52 @@ export class ChartsPage implements OnInit, OnDestroy {
     return (id !== null ? list.find(g => g.roomId === id) : null) ?? list[0];
   });
 
-  currentMonth = signal<string>(this.getCurrentMonth());
-  activeTab = signal<'categories' | 'topSpends'>('categories');
+  selectedMonthCode = signal<string>(getCurrentIstMonthCode());
+  activeTab = signal<AnalyticsMobileTab>('categories');
+  activeTabIndex = computed(() => {
+    const cur = this.activeTab();
+    if (cur === 'topSpends') return 1;
+    if (cur === 'members') return 2;
+    return 0;
+  });
+
   isLoading = signal<boolean>(true);
   loadError = signal<string | null>(null);
-  renderChart = signal<boolean>(false);
+  renderChart = signal<boolean>(true);
   playHeaderAnim = signal<boolean>(false);
 
-  currentMonthLabel = computed(() => this.formatMonthLabel(this.currentMonth()));
-  hasData = computed(() =>
-    this.trendData().hasData ??
-    (this.trendData().members?.some(m => (m.monthlyExpenses[0] || 0) > 0) ||
-      this.trendData().categoryExpenses?.some(c => (c.monthlyTotals[0] || 0) > 0))
+  currentMonthLabel = computed(() =>
+    this.trendData().selectedMonthLabel || this.trendData().months?.[0] || this.selectedMonthCode()
   );
+
+  availableMonthOptions = computed(() => this.trendData().availableMonthOptions ?? []);
+
+  hasData = computed(() => !!this.trendData().hasData);
   hasEverHadExpenses = computed(() =>
     !!this.latestActiveMonthCode() || (this.selectedGroup()?.totalAmount || 0) > 0
   );
   isSelectedGroupRemoved = computed(() =>
-    this.trendData().isRemovedMember ??
-    ((this.selectedGroup()?.status || '').toLowerCase() === 'removed')
+    this.trendData().isRemovedMember ?? this.groupService.isRoomDisabled(this.selectedGroup())
   );
   latestActiveMonthCode = computed<string | null>(() =>
-    this.trendData().latestActiveMonthCode ??
-    this.selectedGroup()?.latestActiveMonthCode ??
-    this.resolveGroupMonthCode(this.selectedGroup()?.month)
+    this.trendData().latestActiveMonthCode ?? this.selectedGroup()?.latestActiveMonthCode ?? null
   );
   canJumpToLatestActiveMonth = computed(() => {
     const code = this.latestActiveMonthCode();
-    return !!code && code !== this.currentMonth();
+    return !!code && code !== this.selectedMonthCode();
   });
-  latestActiveMonthLabel = computed(() => {
-    const label = this.trendData().latestActiveMonthLabel;
-    if (label) return label;
-    const code = this.latestActiveMonthCode();
-    return code ? this.formatMonthLabel(code) : '';
-  });
-
-  monthlyTotal = computed(() =>
-    this.trendData().monthlyTotal ??
-    this.trendData().members.reduce((total, member) => total + (member.monthlyExpenses[0] || 0), 0)
+  latestActiveMonthLabel = computed(() =>
+    this.trendData().latestActiveMonthLabel || this.latestActiveMonthCode() || ''
   );
-
-  topCategory = computed(() => {
-    const t = this.trendData();
-    if (t.topCategoryName) {
-      return {
-        categoryName: t.topCategoryName,
-        monthlyTotals: [t.topCategoryAmount || 0],
-        iconName: t.topCategoryIcon || ''
-      };
+  canNavigateNext = computed(() => {
+    if (typeof this.trendData().canNavigateNext === 'boolean') {
+      return this.trendData().canNavigateNext!;
     }
-    const cats = [...(t.categoryExpenses || [])];
-    if (cats.length === 0) return null;
-    cats.sort((a, b) => (b.monthlyTotals[0] || 0) - (a.monthlyTotals[0] || 0));
-    return cats[0];
+    return this.selectedMonthCode() < getCurrentIstMonthCode();
   });
 
-  topSpender = computed(() => {
-    const t = this.trendData();
-    if (t.topSpenderName) {
-      return {
-        name: t.topSpenderName,
-        monthlyExpenses: [t.topSpenderAmount || 0]
-      };
-    }
-    const members = [...(t.members || [])];
-    if (members.length === 0) return null;
-    members.sort((a, b) => (b.monthlyExpenses[0] || 0) - (a.monthlyExpenses[0] || 0));
-    return members[0];
-  });
+  monthlyTotal = computed(() => this.trendData().monthlyTotal ?? 0);
 
-  // Member Spending Donut Chart
   chartOptions = computed<DonutChartOptions>(() => {
     const data = this.trendData();
     const isDark = this.screen.isDark();
@@ -131,7 +108,6 @@ export class ChartsPage implements OnInit, OnDestroy {
     };
   });
 
-  // Category Horizontal Bar Chart (Tablet & Desktop)
   categoryBarOptions = computed<HorizontalBarChartOptions>(() => {
     const cats = [...(this.trendData().categoryExpenses || [])]
       .sort((a, b) => (b.monthlyTotals[0] || 0) - (a.monthlyTotals[0] || 0));
@@ -163,18 +139,10 @@ export class ChartsPage implements OnInit, OnDestroy {
 
   ionViewWillEnter() {
     this.playHeaderAnim.set(false);
-    setTimeout(() => this.playHeaderAnim.set(true), 10);
-  }
-
-  ionViewDidEnter() {
-    setTimeout(() => {
-      this.renderChart.set(true);
+    requestAnimationFrame(() => {
+      this.playHeaderAnim.set(true);
       this.cdr.markForCheck();
-    }, 50);
-  }
-
-  ionViewWillLeave() {
-    this.renderChart.set(false);
+    });
   }
 
   ngOnDestroy() {
@@ -184,6 +152,7 @@ export class ChartsPage implements OnInit, OnDestroy {
   }
 
   handleRefresh(event: any) {
+    void this.haptics.softTap();
     this.loadChartData(true, () => event.target.complete());
   }
 
@@ -192,8 +161,8 @@ export class ChartsPage implements OnInit, OnDestroy {
 
     this.groupService.getGroups().pipe(takeUntil(this.destroy$)).subscribe({
       next: (res: any) => {
-        const data = Array.isArray(res) ? res : res.data;
-        const success = Array.isArray(res) ? true : res.success;
+        const data = Array.isArray(res) ? res : res?.data;
+        const success = Array.isArray(res) ? true : res?.success;
 
         if (success && data?.length > 0) {
           const sorted = this.groupService.sortGroupsByRecency(data);
@@ -206,9 +175,9 @@ export class ChartsPage implements OnInit, OnDestroy {
 
           if (!this.hasUserSelectedMonth) {
             const targetGroup = sorted.find((g: any) => g.roomId === nextRoomId);
-            const activeMonth = targetGroup?.latestActiveMonthCode || this.resolveGroupMonthCode(targetGroup?.month);
+            const activeMonth = targetGroup?.latestActiveMonthCode;
             if (activeMonth) {
-              this.currentMonth.set(activeMonth);
+              this.selectedMonthCode.set(activeMonth);
             }
           }
 
@@ -230,13 +199,13 @@ export class ChartsPage implements OnInit, OnDestroy {
   onGroupChange(event: any) {
     const rawVal = event?.detail?.value;
     const roomId = typeof rawVal === 'number' ? rawVal : Number(rawVal?.roomId ?? rawVal);
-    if (!roomId || Number.isNaN(roomId)) return;
-    if (this.selectedRoomId() === roomId) return;
+    if (!roomId || Number.isNaN(roomId) || this.selectedRoomId() === roomId) return;
+
+    void this.haptics.selection();
     this.selectedRoomId.set(roomId);
     this.hasUserSelectedMonth = false;
     const nextGroup = this.groups().find((g: any) => g.roomId === roomId);
-    const activeMonth = nextGroup?.latestActiveMonthCode || this.resolveGroupMonthCode(nextGroup?.month);
-    this.currentMonth.set(activeMonth || this.getCurrentMonth());
+    this.selectedMonthCode.set(nextGroup?.latestActiveMonthCode || getCurrentIstMonthCode());
     this.loadExpenseTrend();
   }
 
@@ -248,7 +217,7 @@ export class ChartsPage implements OnInit, OnDestroy {
     }
     if (!isBackground) this.isLoading.set(true);
 
-    this.expenseService.getMonthlyExpensesTrend(currentGroup.roomId, this.currentMonth())
+    this.expenseService.getMonthlyExpensesTrend(currentGroup.roomId, this.selectedMonthCode())
       .pipe(
         takeUntil(this.destroy$),
         finalize(() => onComplete?.())
@@ -262,13 +231,11 @@ export class ChartsPage implements OnInit, OnDestroy {
             categoryExpenses: [],
             topSpends: []
           });
+          if (data?.selectedMonthCode) {
+            this.selectedMonthCode.set(data.selectedMonthCode);
+          }
           this.isLoading.set(false);
-          this.renderChart.set(false);
           this.cdr.markForCheck();
-          setTimeout(() => {
-            this.renderChart.set(true);
-            this.cdr.markForCheck();
-          }, 15);
         },
         error: (err) => {
           this.loadError.set(err?.error?.message || err?.message || 'Unable to load monthly analytics.');
@@ -284,118 +251,65 @@ export class ChartsPage implements OnInit, OnDestroy {
       });
   }
 
-  private getCurrentMonth(): string {
-    return getCurrentIstMonthCode();
-  }
-
-  private resolveGroupMonthCode(rawMonth?: string | null): string | null {
-    if (!rawMonth) return null;
-    const trimmed = rawMonth.trim();
-    const match = trimmed.match(/^(\d{4})-([A-Za-z]{3}|\d{2})$/);
-    if (!match) return null;
-
-    const year = match[1];
-    const part = match[2];
-    if (/^\d{2}$/.test(part)) {
-      return `${year}-${part}`;
-    }
-
-    const monthsMap: Record<string, string> = {
-      jan: '01', feb: '02', mar: '03', apr: '04', may: '05', jun: '06',
-      jul: '07', aug: '08', sep: '09', oct: '10', nov: '11', dec: '12'
-    };
-    const monthNum = monthsMap[part.toLowerCase()];
-    return monthNum ? `${year}-${monthNum}` : null;
-  }
-
-  private formatMonthLabel(month: string): string {
-    const [year, monthNum] = month.split('-').map(Number);
-    return new Date(year, monthNum - 1).toLocaleString('default', { month: 'short', year: 'numeric' });
-  }
-
   previousMonth() {
+    const prev = this.trendData().previousMonthCode;
+    if (!prev) return;
+    void this.haptics.selection();
     this.hasUserSelectedMonth = true;
-    const [year, monthNum] = this.currentMonth().split('-').map(Number);
-    const date = new Date(year, monthNum - 1);
-    date.setMonth(date.getMonth() - 1);
-    this.currentMonth.set(`${date.getFullYear()}-${(date.getMonth() + 1).toString().padStart(2, '0')}`);
+    this.selectedMonthCode.set(prev);
     this.loadExpenseTrend();
   }
 
   nextMonth() {
     if (!this.canNavigateNext()) return;
+    const next = this.trendData().nextMonthCode;
+    if (!next) return;
+    void this.haptics.selection();
     this.hasUserSelectedMonth = true;
-    const [year, monthNum] = this.currentMonth().split('-').map(Number);
-    const date = new Date(year, monthNum - 1);
-    date.setMonth(date.getMonth() + 1);
-    this.currentMonth.set(`${date.getFullYear()}-${(date.getMonth() + 1).toString().padStart(2, '0')}`);
+    this.selectedMonthCode.set(next);
+    this.loadExpenseTrend();
+  }
+
+  selectMonthOption(code: string) {
+    if (!code || code === this.selectedMonthCode()) return;
+    void this.haptics.selection();
+    this.hasUserSelectedMonth = true;
+    this.selectedMonthCode.set(code);
     this.loadExpenseTrend();
   }
 
   jumpToLatestActiveMonth() {
     const code = this.latestActiveMonthCode();
     if (!code) return;
+    void this.haptics.softTap();
     this.hasUserSelectedMonth = false;
-    this.currentMonth.set(code);
+    this.selectedMonthCode.set(code);
     this.loadExpenseTrend();
   }
 
-  canNavigateNext(): boolean {
-    if (this.isSelectedGroupRemoved()) {
-      const cap = this.latestActiveMonthCode();
-      if (cap && this.currentMonth() >= cap) {
-        return false;
-      }
-    }
-    return this.currentMonth() < getCurrentIstMonthCode();
-  }
-
-  switchTab(value: 'categories' | 'topSpends') {
+  switchTab(value: AnalyticsMobileTab) {
+    if (this.activeTab() === value) return;
+    void this.haptics.selection();
     this.activeTab.set(value);
   }
 
-  getCategoryTotal(category: CategoryExpenses): number {
-    return category.monthlyTotals[0] || 0;
-  }
-
-  getTopSpendTotal(topSpend: TopSpend): number {
-    return topSpend.monthlyTotals[0] || 0;
-  }
-
-  getCategoryPercentage(amount: number): number {
-    const total = this.monthlyTotal();
-    return total > 0 ? Math.round((amount / total) * 100) : 0;
-  }
-
-  getMonthlyTotal(): number {
-    return this.monthlyTotal();
-  }
-
-  getLatestDate(monthlyTotals: number[]): Date {
-    const [year, month] = this.currentMonth().split('-').map(Number);
-    return new Date(year, month - 1, 1);
-  }
-
-  getIconColor(iconName: string | undefined): string {
-    const iconMap: { [key: string]: string } = {
-      'fa-solid fa-leaf': '#27ae60',
-      'fa-solid fa-drumstick-bite': '#e74c3c',
-      'fa-solid fa-burn': '#f1c40f',
-      'fa-solid fa-bread-slice': '#8e44ad',
-      'fa-solid fa-mug-hot': '#3498db',
-      'fa-solid fa-utensils': '#e67e22',
-      'fa-solid fa-box-open': '#7f8c8d',
-      'fa-solid fa-seedling': '#2ecc71'
-    };
-    return iconMap[iconName || ''] || '#666';
-  }
-
   goToHome() {
+    void this.haptics.softTap();
     this.router.navigate(['/tabs/home']);
+  }
+
+  openGroupLedger() {
+    const rid = this.selectedRoomId();
+    if (!rid) return;
+    void this.haptics.softTap();
+    this.router.navigate(['/tabs/expenses'], {
+      queryParams: { roomId: rid, month: this.selectedMonthCode() }
+    });
   }
 
   async openAddExpense() {
     if (this.groupService.isLoading()) return;
+    void this.haptics.softTap();
     const modal = await this.modalCtrl.create({
       component: AddExpenseModalComponent,
       componentProps: { groups: this.groups() },

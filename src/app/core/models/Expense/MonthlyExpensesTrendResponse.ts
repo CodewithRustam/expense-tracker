@@ -1,11 +1,18 @@
 import { CategoryExpenses } from "./CategoryExpenses";
 import { MemberExpenses } from "./MemberExpenses";
 import { TopSpend } from "./TopSpend";
+import { HistoryMonthOption } from "./HistoryFeed";
 
 export interface MonthlyExpensesTrendResponse {
     months: string[];
     selectedMonthCode?: string;
     selectedMonthLabel?: string;
+    previousMonthCode?: string;
+    previousMonthLabel?: string;
+    nextMonthCode?: string;
+    nextMonthLabel?: string;
+    canNavigateNext?: boolean;
+    availableMonthOptions?: HistoryMonthOption[];
     monthlyTotal?: number;
     topCategoryName?: string | null;
     topCategoryAmount?: number;

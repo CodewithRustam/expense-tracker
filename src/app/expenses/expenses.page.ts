@@ -7,8 +7,8 @@ import { EditExpenseModal } from '../shared/modals/edit-expense-modal/edit-expen
 import { SettleExpenseModalComponent, SettlementResponse } from '../shared/modals/settle-expense-modal/settle-expense-modal.component';
 import { Toastservice } from '../core/services/toastservice';
 import { GlobalModalComponent } from '../shared/modals/global-modal/global-modal.component';
-import { Haptics, ImpactStyle } from '@capacitor/haptics';
 import { GroupService } from '../core/services/group';
+import { HapticService } from '../core/services/haptic.service';
 import { Subscription, distinctUntilChanged, map, merge } from 'rxjs';
 import { finalize } from 'rxjs/operators';
 import { SettlementDetail } from '../core/models/Settlement/SettlementDetail';
@@ -58,6 +58,7 @@ export class ExpensesPage implements OnInit, OnDestroy {
   private groupService = inject(GroupService);
   private navCtrl = inject(NavController);
   public screen = inject(ScreenService);
+  private haptics = inject(HapticService);
 
   // Signal State
   monthOptions = signal<{ code: string; label: string }[]>([]);
@@ -186,12 +187,14 @@ export class ExpensesPage implements OnInit, OnDestroy {
 
     this.route.queryParamMap
       .pipe(
-        map(params => params.get('roomId')),
-        map(id => id ? +id : undefined),
-        distinctUntilChanged()
+        map(params => ({
+          roomId: params.get('roomId') ? +params.get('roomId')! : undefined,
+          month: params.get('month') || undefined
+        })),
+        distinctUntilChanged((a, b) => a.roomId === b.roomId && a.month === b.month)
       )
-      .subscribe(id => {
-        if (!id) {
+      .subscribe(({ roomId, month }) => {
+        if (!roomId) {
           this.toast.error('No group selected');
           return;
         }
@@ -200,8 +203,8 @@ export class ExpensesPage implements OnInit, OnDestroy {
           return;
         }
 
-        this.roomId.set(id);
-        this.loadInitialData();
+        this.roomId.set(roomId);
+        this.loadInitialData(month);
       });
 
     this.refreshSub = merge(
@@ -217,9 +220,7 @@ export class ExpensesPage implements OnInit, OnDestroy {
   }
 
   async handleRefresh(event: any) {
-    try {
-      await Haptics.impact({ style: ImpactStyle.Light });
-    } catch {}
+    void this.haptics.softTap();
 
     const currentRoomId = this.roomId();
     if (!currentRoomId) {
@@ -243,7 +244,7 @@ export class ExpensesPage implements OnInit, OnDestroy {
       });
   }
 
-  loadInitialData() {
+  loadInitialData(initialMonth?: string) {
     const currentRoomId = this.roomId();
     if (!currentRoomId) return;
 
@@ -251,7 +252,7 @@ export class ExpensesPage implements OnInit, OnDestroy {
     this.isLoadingExpenses.set(true);
     this.isLoading.set(true);
 
-    this.expenseService.getExpenses(currentRoomId).subscribe({
+    this.expenseService.getExpenses(currentRoomId, initialMonth).subscribe({
       next: (response: any) => {
         this.isLoading.set(false);
         if (response.success && response.data) {
@@ -422,7 +423,7 @@ export class ExpensesPage implements OnInit, OnDestroy {
     const { data } = await modal.onDidDismiss();
 
     if (data === true) {
-      await Haptics.impact({ style: ImpactStyle.Medium });
+      void this.haptics.medium();
 
       this.expenseService.deleteExpense(expense.expenseId).subscribe({
         next: (res) => {

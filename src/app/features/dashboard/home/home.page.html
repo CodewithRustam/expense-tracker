@@ -3,8 +3,7 @@
     <div class="top-nav" [class.animate-header]="playHeaderAnim()">
       @if (isPageLoaded()) {
       <app-user-header [title]="userName()" [subtitle]="greetingText()"
-        [unreadCount]="notificationService.unreadCount()" [initials]="userName() ? userName().charAt(0) : 'U'"
-        avatarUrl="https://avataaars.io/?avatarStyle=Circle&topType=ShortHairShortFlat&facialHairType=BeardLight&clotheType=BlazerSweater&clotheColor=Blue03&eyeType=Default&eyebrowType=Default&mouthType=Smile&skinColor=Light"
+        [unreadCount]="notificationService.unreadCount()" [initials]="userInitials()"
         (avatarClick)="goToProfile()" (notificationClick)="openNotifications()" (addGroupClick)="openAddGroupModal()">
       </app-user-header>
       } @else {
@@ -28,7 +27,7 @@
     <ion-refresher-content></ion-refresher-content>
   </ion-refresher>
 
-  <div class="page-container dashboard-page-container">
+  <div class="page-container dashboard-page-container sx-soft-page">
 
     <!-- ================= DESKTOP / TABLET TOP BAR (>= 768px) ================= -->
     @if (screen.isTabletOrUp()) {
@@ -40,7 +39,7 @@
 
       @if (isPageLoaded() && groupService.groups().length > 0) {
       <div class="topbar-actions">
-        <div class="group-selector desktop-room-select">
+        <div class="group-selector desktop-room-select sx-pressable">
           <ion-select interface="popover" [value]="selectedRoomId()" (ionChange)="onGroupChange($event)"
             toggleIcon="chevron-down-outline" class="custom-select">
             @for (group of groupService.groups(); track group.roomId) {
@@ -51,13 +50,13 @@
           </ion-select>
         </div>
 
-        <button class="dash-btn-secondary" (click)="openAddGroupModal()">
+        <button class="dash-btn-secondary sx-pressable" (click)="openAddGroupModal()">
           <ion-icon name="people-outline"></ion-icon>
           <span>New Group</span>
         </button>
 
         @if (activeGroups().length > 0) {
-        <button class="dash-btn-primary" (click)="openAddExpense()">
+        <button class="dash-btn-primary sx-pressable" (click)="openAddExpense()">
           <ion-icon name="add-outline"></ion-icon>
           <span>Add Expense</span>
         </button>
@@ -67,12 +66,40 @@
     </div>
     }
 
+    <!-- ================= MOBILE PORTFOLIO NET BALANCE STRIP (< 576px) ================= -->
+    @if (!screen.isSmallTabletOrUp() && isPageLoaded() && groupService.groups().length > 0 && portfolio(); as pf) {
+    <div class="sx-portfolio-banner sx-fade-item">
+      <div class="sx-pb-left">
+        <span class="sx-pb-label">Net Portfolio Position</span>
+        <div class="sx-pb-value-row">
+          <span class="sx-pb-value" [class.is-credit]="pf.yourNetBalance > 0.5" [class.is-debit]="pf.yourNetBalance < -0.5">
+            {{ pf.yourNetBalance > 0.5 ? '+' : (pf.yourNetBalance < -0.5 ? '-' : '') }}₹{{ absNetPortfolio() | number:'1.0-0' }}
+          </span>
+          <span class="sx-pb-tag" [class.is-credit]="pf.yourNetBalance > 0.5" [class.is-debit]="pf.yourNetBalance < -0.5">
+            {{ pf.yourNetBalance > 0.5 ? 'Gets back' : (pf.yourNetBalance < -0.5 ? 'You owe' : 'Settled') }}
+          </span>
+        </div>
+      </div>
+
+      <div class="sx-pb-stats">
+        <div class="sx-pb-stat">
+          <span class="sx-pb-stat-k">This Month</span>
+          <span class="sx-pb-stat-v">₹{{ pf.thisMonthGroupSpend | number:'1.0-0' }}</span>
+        </div>
+        <div class="sx-pb-stat">
+          <span class="sx-pb-stat-k">You Paid</span>
+          <span class="sx-pb-stat-v">₹{{ pf.thisMonthYourPaid | number:'1.0-0' }}</span>
+        </div>
+      </div>
+    </div>
+    }
+
     <!-- ================= KPI STRIP (Small Tablet 576px+ & Tablet & PC) ================= -->
     @if (screen.isSmallTabletOrUp() && (!isPageLoaded() || groupService.groups().length > 0)) {
-    <div class="kpi-bento-grid">
+    <div class="kpi-bento-grid sx-fade-item">
       @if (isPageLoaded() && analytics()) {
       <!-- KPI 1: Period Total -->
-      <div class="kpi-card">
+      <div class="kpi-card sx-pressable">
         <div class="kpi-top">
           <span class="kpi-label">{{ analytics()!.periodLabel }} Spend</span>
           <div class="kpi-icon kpi-indigo"><ion-icon name="wallet-outline"></ion-icon></div>
@@ -90,7 +117,7 @@
       </div>
 
       <!-- KPI 2: You Paid -->
-      <div class="kpi-card">
+      <div class="kpi-card sx-pressable">
         <div class="kpi-top">
           <span class="kpi-label">You Paid</span>
           <div class="kpi-icon kpi-emerald"><ion-icon name="card-outline"></ion-icon></div>
@@ -101,14 +128,26 @@
         <span class="kpi-sub">Your share: ₹{{ analytics()!.yourTotalShare | number:'1.0-0' }}</span>
       </div>
 
-      <!-- KPI 3: Period Net Balance -->
-      <div class="kpi-card">
+      <!-- KPI 3: Portfolio Net Balance (Cross-Room Live from Backend) -->
+      <div class="kpi-card sx-pressable">
         <div class="kpi-top">
-          <span class="kpi-label">Period Net Position</span>
-          <div class="kpi-icon" [class.kpi-emerald]="analytics()!.yourPeriodNet >= 0" [class.kpi-rose]="analytics()!.yourPeriodNet < 0">
+          <span class="kpi-label">{{ portfolio() ? 'Overall Net Position' : 'Period Net Position' }}</span>
+          <div class="kpi-icon"
+               [class.kpi-emerald]="(portfolio()?.yourNetBalance ?? analytics()!.yourPeriodNet) >= 0"
+               [class.kpi-rose]="(portfolio()?.yourNetBalance ?? analytics()!.yourPeriodNet) < 0">
             <ion-icon name="swap-horizontal-outline"></ion-icon>
           </div>
         </div>
+        @if (portfolio(); as pf) {
+        <div class="kpi-value-row">
+          <span class="kpi-value" [class.text-credit]="pf.yourNetBalance > 0.5" [class.text-debit]="pf.yourNetBalance < -0.5">
+            {{ pf.yourNetBalance > 0.5 ? '+' : (pf.yourNetBalance < -0.5 ? '-' : '') }}₹{{ absNetPortfolio() | number:'1.0-0' }}
+          </span>
+        </div>
+        <span class="kpi-sub">
+          Owed ₹{{ pf.owedToYouTotal | number:'1.0-0' }} &bull; Due ₹{{ pf.youOweTotal | number:'1.0-0' }}
+        </span>
+        } @else {
         <div class="kpi-value-row">
           <span class="kpi-value" [class.text-credit]="analytics()!.yourPeriodNet > 0" [class.text-debit]="analytics()!.yourPeriodNet < 0">
             {{ analytics()!.yourPeriodNet > 0 ? '+' : (analytics()!.yourPeriodNet < 0 ? '-' : '') }}₹{{ (analytics()!.yourPeriodNet < 0 ? -analytics()!.yourPeriodNet : analytics()!.yourPeriodNet) | number:'1.0-0' }}
@@ -117,10 +156,11 @@
         <span class="kpi-sub">
           {{ analytics()!.yourPeriodNet > 0 ? 'You fronted more in period' : (analytics()!.yourPeriodNet < 0 ? 'Behind fair share in period' : 'Balanced in selected period') }}
         </span>
+        }
       </div>
 
       <!-- KPI 4: Avg & Peak -->
-      <div class="kpi-card">
+      <div class="kpi-card sx-pressable">
         <div class="kpi-top">
           <span class="kpi-label">Average {{ getAvgPeriodUnit() }}</span>
           <div class="kpi-icon kpi-amber"><ion-icon name="flash-outline"></ion-icon></div>
@@ -132,7 +172,7 @@
           @if (analytics()!.peakPeriodAmount > 0) {
           Peak: {{ analytics()!.peakPeriodLabel }} (₹{{ analytics()!.peakPeriodAmount | number:'1.0-0' }})
           } @else {
-          Portfolio: ₹{{ totalBalance() | number:'1.0-0' }}
+          Volume: ₹{{ totalBalance() | number:'1.0-0' }}
           }
         </span>
       </div>
@@ -150,9 +190,9 @@
 
     <!-- ================= BENTO ANALYTICS GRID (Charts) ================= -->
     @if (!isPageLoaded() || groupService.groups().length > 0) {
-    <div class="dashboard-analytics-grid">
+    <div class="dashboard-analytics-grid sx-fade-item">
 
-      <!-- PRIMARY TREND CHART CARD (1M / 6M / 9M) -->
+      <!-- PRIMARY TREND CHART CARD (6M / 9M / 1Y) -->
       <div class="chart-card bento-trend-card">
         @if (isPageLoaded()) {
         <div class="chart-header dashboard-chart-header">
@@ -173,9 +213,9 @@
               </div>
             </div>
 
-            <!-- Mobile / Small Tab Group Selector stays cleanly on Row 1 right -->
+            <!-- Mobile / Small Tab Group Selector -->
             @if (!screen.isTabletOrUp()) {
-            <div class="group-selector">
+            <div class="group-selector sx-pressable">
               <ion-select interface="popover" [value]="selectedRoomId()" (ionChange)="onGroupChange($event)"
                 toggleIcon="chevron-down-outline" class="custom-select">
                 @for (group of groupService.groups(); track group.roomId) {
@@ -189,10 +229,11 @@
           </div>
 
           <div class="chart-controls-cluster">
-            <!-- 1M / 6M / 9M Timeframe Pill Switcher -->
-            <div class="range-segmented-pill" role="tablist" aria-label="Chart timeframe">
+            <!-- Sliding Switch Pill: 6M / 9M / 1Y -->
+            <div class="sx-switch-pill" role="tablist" aria-label="Chart timeframe" style="--seg-count: 3;">
+              <div class="sx-switch-glider" [style.transform]="'translate3d(' + (selectedRangeIndex() * 100) + '%, 0, 0)'" aria-hidden="true"></div>
               @for (opt of rangeOptions; track opt.value) {
-              <button type="button" class="range-pill-btn"
+              <button type="button" class="sx-switch-btn"
                 [class.active]="selectedRange() === opt.value"
                 [attr.aria-selected]="selectedRange() === opt.value"
                 (click)="onRangeChange(opt.value)">
@@ -201,13 +242,14 @@
               }
             </div>
 
-            <!-- Area / Bar Chart Type Switcher -->
-            <div class="chart-mode-toggle" aria-label="Chart style">
-              <button type="button" class="mode-icon-btn" [class.active]="effectiveChartMode() === 'area'"
+            <!-- Area / Bar Sliding Switch Toggle -->
+            <div class="sx-switch-pill sx-icon-switch" aria-label="Chart style" style="--seg-count: 2;">
+              <div class="sx-switch-glider is-surface" [style.transform]="'translate3d(' + (chartModeIndex() * 100) + '%, 0, 0)'" aria-hidden="true"></div>
+              <button type="button" class="sx-switch-btn sx-switch-icon-btn" [class.active]="effectiveChartMode() === 'area'"
                 (click)="setChartMode('area')" title="Smooth Area Chart" aria-label="Smooth Area Chart">
                 <ion-icon name="pulse-outline"></ion-icon>
               </button>
-              <button type="button" class="mode-icon-btn" [class.active]="effectiveChartMode() === 'bar'"
+              <button type="button" class="sx-switch-btn sx-switch-icon-btn" [class.active]="effectiveChartMode() === 'bar'"
                 (click)="setChartMode('bar')" title="Bar Chart" aria-label="Bar Chart">
                 <ion-icon name="bar-chart-outline"></ion-icon>
               </button>
@@ -215,7 +257,7 @@
 
             <!-- Small-Device Side AI Insights Trigger Button -->
             @if (!screen.isTabletOrUp() && hasChartData()) {
-            <button type="button" class="chart-insight-side-btn"
+            <button type="button" class="chart-insight-side-btn sx-pressable"
               [class.is-positive]="aiInsight()?.sentiment === 'positive'"
               [class.is-warning]="aiInsight()?.sentiment === 'warning'"
               (click)="openInsightModal()" title="Spending insights" aria-label="Open spending insights">
@@ -228,7 +270,7 @@
           </div>
         </div>
 
-        <!-- Unified Mobile Legend + Summary Bar (replaces separate Apex legend & stat chips) -->
+        <!-- Unified Mobile Legend + Summary Bar -->
         @if (screen.isMobile() && analytics()) {
         <div class="mobile-legend-strip">
           <div class="legend-stat-item">
@@ -283,14 +325,14 @@
         }
 
         @if (isPageLoaded() && hasChartData()) {
-        <button class="analytics-link" (click)="openAnalytics()">
+        <button class="analytics-link sx-pressable" (click)="openAnalytics()">
           View full monthly analytics
           <ion-icon name="chevron-forward-outline"></ion-icon>
         </button>
         }
       </div>
 
-      <!-- SECONDARY CHART: CATEGORY DONUT (Only mounted on Tablet & PC >= 768px for mobile performance) -->
+      <!-- SECONDARY CHART: CATEGORY DONUT (Tablet & PC >= 768px) -->
       @if (screen.isTabletOrUp()) {
       <div class="chart-card bento-category-card">
         <div class="bento-card-header">
@@ -330,10 +372,10 @@
 
     <!-- ================= DESKTOP / TABLET SLIM INTELLIGENCE STRIP (>= 768px) ================= -->
     @if (screen.isTabletOrUp() && groupService.groups().length > 0 && isPageLoaded() && (analytics()?.expenseCount ?? 0) > 0 && aiInsight()) {
-    <div class="insight-bar-strip"
+    <div class="insight-bar-strip sx-fade-item"
          [class.is-positive]="aiInsight()!.sentiment === 'positive'"
          [class.is-warning]="aiInsight()!.sentiment === 'warning'">
-      <div class="insight-bar-left" (click)="openInsightModal()">
+      <div class="insight-bar-left sx-pressable" (click)="openInsightModal()">
         <div class="kpi-icon insight-bar-icon"
              [class.kpi-emerald]="aiInsight()!.sentiment === 'positive'"
              [class.kpi-amber]="aiInsight()!.sentiment === 'warning'"
@@ -348,10 +390,10 @@
       </div>
 
       <div class="insight-bar-actions">
-        <button type="button" class="insight-bar-btn" (click)="openInsightModal()">
+        <button type="button" class="insight-bar-btn sx-pressable" (click)="openInsightModal()">
           <span>Breakdown</span>
         </button>
-        <button type="button" class="insight-icon-btn" [disabled]="isAiInsightLoading()"
+        <button type="button" class="insight-icon-btn sx-pressable" [disabled]="isAiInsightLoading()"
                 (click)="refreshAiInsights()" title="Refresh insights" aria-label="Refresh insights">
           <ion-icon name="refresh-outline" [class.spinning]="isAiInsightLoading()"></ion-icon>
         </button>
@@ -361,7 +403,7 @@
 
     <!-- ================= TABLET & PC ROW 2: MEMBER FAIR SHARE + RECENT LEDGER ================= -->
     @if (screen.isTabletOrUp() && isPageLoaded() && groupService.groups().length > 0) {
-    <div class="dashboard-secondary-grid">
+    <div class="dashboard-secondary-grid sx-fade-item">
 
       <!-- MEMBER PAID VS FAIR SHARE CHART -->
       <div class="bento-panel-card">
@@ -370,7 +412,7 @@
             <span class="balance-label">Member Split Balance</span>
             <h3 class="bento-card-title">Paid vs Fair Share</h3>
           </div>
-          <button class="panel-action-link" (click)="goToSelectedRoomExpenses()">
+          <button class="panel-action-link sx-pressable" (click)="goToSelectedRoomExpenses()">
             Settle <ion-icon name="arrow-forward-outline"></ion-icon>
           </button>
         </div>
@@ -402,7 +444,7 @@
             <span class="balance-label">Latest Activity</span>
             <h3 class="bento-card-title">Recent in {{ selectedGroup()?.name }}</h3>
           </div>
-          <button class="panel-action-link" (click)="goToSelectedRoomExpenses()">
+          <button class="panel-action-link sx-pressable" (click)="goToSelectedRoomExpenses()">
             Open ledger <ion-icon name="arrow-forward-outline"></ion-icon>
           </button>
         </div>
@@ -458,12 +500,12 @@
         <ion-skeleton-text animated style="width:60px; height:20px; border-radius:4px; margin:0;"></ion-skeleton-text>
       </div>
       } @else if (groupService.groups().length > 0 && !screen.isSmallTabletOrUp()) {
-      <div class="total-summary-row">
+      <div class="total-summary-row sx-pressable">
         <div style="display: flex; align-items: center; gap: 10px;">
           <div style="width: 32px; height: 32px; border-radius: 10px; background: var(--accent-soft); display: flex; align-items: center; justify-content: center; color: var(--accent); font-size: 16px;">
             <ion-icon name="wallet-outline"></ion-icon>
           </div>
-          <span class="summary-label">Total portfolio</span>
+          <span class="summary-label">Managed Volume</span>
         </div>
         <span class="summary-value">₹{{ totalBalance() | number:'1.0-0' }}</span>
       </div>
@@ -471,14 +513,14 @@
 
       <!-- FEATURE DISCOVERY BANNER -->
       @if (isPageLoaded() && showFeatureBanner() && groupService.groups().length > 0) {
-      <div class="feature-tip-banner">
+      <div class="feature-tip-banner sx-fade-item">
         <div class="tip-icon-box">
           <ion-icon name="sparkles"></ion-icon>
         </div>
         <div class="tip-body">
           <div class="tip-header-row">
             <span class="tip-badge">NEW FEATURE</span>
-            <button class="tip-close-btn" (click)="dismissFeatureBanner($event)" aria-label="Dismiss banner">
+            <button class="tip-close-btn sx-pressable" (click)="dismissFeatureBanner($event)" aria-label="Dismiss banner">
               <ion-icon name="close-outline"></ion-icon>
             </button>
           </div>
@@ -487,11 +529,11 @@
             No need to create separate groups for pairs! You can now choose who shares each expense (or divide unequally) right inside <strong>{{ firstGroupName() }}</strong>.
           </p>
           <div class="tip-action-row">
-            <button class="tip-btn-primary" (click)="openAddExpense()">
+            <button class="tip-btn-primary sx-pressable" (click)="openAddExpense()">
               <ion-icon name="add-circle-outline"></ion-icon>
               <span>Try it out</span>
             </button>
-            <button class="tip-btn-text" (click)="dismissFeatureBanner($event)">
+            <button class="tip-btn-text sx-pressable" (click)="dismissFeatureBanner($event)">
               Got it
             </button>
           </div>
@@ -500,7 +542,7 @@
       }
 
       @if (pendingInvitations().length > 0) {
-      <div class="bento-panel-card" style="margin-bottom: 16px;">
+      <div class="bento-panel-card sx-fade-item" style="margin-bottom: 16px;">
         <div class="bento-card-header" style="margin-bottom: 10px;">
           <div>
             <span class="balance-label">Room Invites</span>
@@ -509,12 +551,12 @@
           <span class="period-badge">{{ pendingInvitations().length }}</span>
         </div>
         @for (invite of pendingInvitations(); track invite.id) {
-        <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid rgba(255,255,255,0.08);">
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid var(--border-hairline);">
           <div style="min-width: 0;">
             <div style="font-weight: 600; font-size: 0.95rem;">{{ invite.roomName }}</div>
             <div style="font-size: 0.78rem; color: var(--ink-3);">Invited by {{ invite.inviterName }}</div>
           </div>
-          <button class="dash-btn-primary" style="padding: 8px 14px; font-size: 0.82rem;" (click)="acceptPendingInvite(invite)">
+          <button class="dash-btn-primary sx-pressable" style="padding: 8px 14px; font-size: 0.82rem;" (click)="acceptPendingInvite(invite)">
             Join
           </button>
         </div>
@@ -536,7 +578,7 @@
       @if (groupService.groups().length > 0) {
       <div class="group-list dashboard-groups-grid">
         @for (group of groupService.groups(); track group.roomId) {
-        <div class="group-row" [class.is-active-group]="screen.isTabletOrUp() && selectedGroup()?.roomId === group.roomId" (click)="goToDetails(group)">
+        <div class="group-row sx-pressable" [class.is-active-group]="screen.isTabletOrUp() && selectedGroup()?.roomId === group.roomId" (click)="goToDetails(group)">
           <div class="card-icon-wrapper" [ngClass]="getGroupColorClass(group.type)">
             <ion-icon [name]="group.iconName || 'people-outline'"></ion-icon>
           </div>
@@ -544,12 +586,12 @@
           <div class="text-group">
             <span class="group-name">{{ group.name }}</span>
             <div class="group-meta">
-              @if (group.status.toLowerCase() === 'removed') {
+              @if (groupService.isRoomDisabled(group)) {
               <span class="removed-group-tag">Removed &bull; Settle due</span>
               } @else {
               <span>{{ group.type }}</span>
               <span class="dot">&middot;</span>
-              <span>{{ group.month }}</span>
+              <span>{{ group.month || 'No spend yet' }}</span>
               }
             </div>
           </div>
@@ -559,7 +601,7 @@
           </div>
 
           @if (screen.isTabletOrUp()) {
-          <button type="button" class="inspect-group-btn"
+          <button type="button" class="inspect-group-btn sx-pressable"
             [class.active]="selectedGroup()?.roomId === group.roomId"
             (click)="selectGroupForDashboard($event, group)"
             title="Show in dashboard charts"
@@ -573,13 +615,13 @@
         }
       </div>
       } @else {
-      <div class="onboarding-card">
+      <div class="onboarding-card sx-fade-item">
         <div class="onboarding-icon">
           <ion-icon name="people-circle-outline"></ion-icon>
         </div>
         <h2 class="onboarding-title">Welcome to SplitX! 👋</h2>
         <p class="onboarding-message">You're all set! Create your first group to start splitting expenses with your friends, family or roommates.</p>
-        <button class="onboarding-cta" (click)="openAddGroupModal()">
+        <button class="onboarding-cta sx-pressable" (click)="openAddGroupModal()">
           <ion-icon name="add-circle-outline"></ion-icon>
           Create your first group
         </button>
@@ -594,7 +636,7 @@
   <!-- FAB on Mobile & Small Tablets -->
   @if (isPageLoaded() && activeGroups().length > 0 && !screen.isTabletOrUp()) {
   <ion-fab vertical="bottom" horizontal="end" slot="fixed">
-    <ion-fab-button (click)="openAddExpense()">
+    <ion-fab-button (click)="openAddExpense()" class="sx-pressable">
       <ion-icon name="add"></ion-icon>
     </ion-fab-button>
   </ion-fab>
@@ -616,11 +658,11 @@
           }
         </div>
         <div class="insight-popup-head-btns">
-          <button type="button" class="insight-icon-btn" [disabled]="isAiInsightLoading()"
+          <button type="button" class="insight-icon-btn sx-pressable" [disabled]="isAiInsightLoading()"
                   (click)="refreshAiInsights()" title="Refresh insights" aria-label="Refresh insights">
             <ion-icon name="refresh-outline" [class.spinning]="isAiInsightLoading()"></ion-icon>
           </button>
-          <button type="button" class="rev-sheet-close" (click)="closeInsightModal()" aria-label="Close insights">
+          <button type="button" class="rev-sheet-close sx-pressable" (click)="closeInsightModal()" aria-label="Close insights">
             <ion-icon name="close"></ion-icon>
           </button>
         </div>
@@ -689,7 +731,7 @@
         </div>
         }
 
-        <button type="button" class="rev-primary-btn" style="margin-top: 16px;" (click)="openRoomLedgerFromInsight()">
+        <button type="button" class="rev-primary-btn sx-pressable" style="margin-top: 16px;" (click)="openRoomLedgerFromInsight()">
           <span>{{ analytics()!.yourPeriodNet < -100 ? 'Settle Up in Ledger' : 'Open Group Ledger' }}</span>
         </button>
         }

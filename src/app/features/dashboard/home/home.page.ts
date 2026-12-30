@@ -23,7 +23,9 @@ import { AppComponent } from '../../../app.component';
 import { ExpenseService } from '../../../core/services/expense';
 import { ScreenService } from '../../../core/services/screen.service';
 import { Toastservice } from '../../../core/services/toastservice';
+import { HapticService } from '../../../core/services/haptic.service';
 import { DashboardAnalytics, DashboardRange } from '../../../core/models/Expense/DashboardAnalytics';
+import { PortfolioOverview } from '../../../core/models/Expense/PortfolioOverview';
 import { AiInsight } from '../../../core/models/Expense/AiModels';
 import { Subject, Subscription, forkJoin, of } from 'rxjs';
 import { catchError, finalize, switchMap, takeUntil } from 'rxjs/operators';
@@ -35,7 +37,6 @@ import {
   getDashboardTrendChartOptions,
   getDonutChartOptions
 } from '../../../core/utils/chart.config';
-import { Haptics, ImpactStyle } from '@capacitor/haptics';
 
 @Component({
   selector: 'app-groups',
@@ -55,15 +56,20 @@ export class HomePage implements OnInit, OnDestroy {
   private cdr = inject(ChangeDetectorRef);
   public screen = inject(ScreenService);
   private toastService = inject(Toastservice);
+  private haptics = inject(HapticService);
 
   // Header & User State
-  public greetingText = signal<string>('Hello,');
   public userName = this.authService.displayName;
+  public userInitials = this.authService.initials;
+  public portfolio = signal<PortfolioOverview | null>(null);
+  public greetingText = computed(() => this.portfolio()?.greetingText || this.getGreetingFallback());
   public pendingInvitations = signal<any[]>([]);
   public selectedRoomId = signal<number | null>(null);
+
   public activeGroups = computed(() =>
     this.groupService.groups().filter(g => !this.groupService.isRoomDisabled(g))
   );
+
   public selectedGroup = computed<Group | null>(() => {
     const groups = this.groupService.groups();
     if (groups.length === 0) return null;
@@ -78,18 +84,22 @@ export class HomePage implements OnInit, OnDestroy {
   public playHeaderAnim = signal<boolean>(false);
   public showFeatureBanner = signal<boolean>(localStorage.getItem('splitx_single_room_split_tip_dismissed') !== 'true');
 
-  // Timeframe & Chart Mode State
+  // Timeframe & Chart Mode Switch State
   public readonly rangeOptions: { value: DashboardRange; label: string; fullLabel: string }[] = [
     { value: '6m', label: '6M', fullLabel: '6 Months' },
     { value: '9m', label: '9M', fullLabel: '9 Months' },
     { value: '1y', label: '1Y', fullLabel: '1 Year' }
   ];
   public selectedRange = signal<DashboardRange>('6m');
+  public selectedRangeIndex = computed(() =>
+    Math.max(0, this.rangeOptions.findIndex(r => r.value === this.selectedRange()))
+  );
   public chartModeOverride = signal<'auto' | 'area' | 'bar'>('auto');
   public effectiveChartMode = computed<'area' | 'bar'>(() => {
     const ov = this.chartModeOverride();
     return ov !== 'auto' ? ov : 'area';
   });
+  public chartModeIndex = computed(() => (this.effectiveChartMode() === 'area' ? 0 : 1));
 
   // Dashboard Analytics State
   public analytics = signal<DashboardAnalytics | null>(null);
@@ -98,10 +108,11 @@ export class HomePage implements OnInit, OnDestroy {
   public isAiInsightLoading = signal<boolean>(false);
   public isInsightModalOpen = signal<boolean>(false);
   public hasInitiallyLoaded = signal<boolean>(false);
-  public renderChart = signal<boolean>(false);
+  public renderChart = signal<boolean>(true);
 
-  // Computed Aggregates
   public totalBalance = computed(() => {
+    const serverVol = this.portfolio()?.totalManagedVolume;
+    if (typeof serverVol === 'number') return serverVol;
     return this.groupService.groups().reduce((sum, group) => sum + (group.totalAmount || 0), 0);
   });
 
@@ -112,8 +123,7 @@ export class HomePage implements OnInit, OnDestroy {
 
   public hasChartData = computed(() => {
     const data = this.analytics();
-    if (!data) return false;
-    return data.trend.some(pt => pt.total > 0);
+    return !!data && data.trend.some(pt => pt.total > 0);
   });
 
   public hasCategoryData = computed(() => {
@@ -160,7 +170,6 @@ export class HomePage implements OnInit, OnDestroy {
     });
   });
 
-  // Reactive Category Donut Chart Options (mounted on Tablet & PC)
   public categoryDonutOptions = computed<DonutChartOptions>(() => {
     const data = this.analytics();
     const isDark = this.screen.isDark();
@@ -175,7 +184,6 @@ export class HomePage implements OnInit, OnDestroy {
     };
   });
 
-  // Reactive Member Paid vs Fair Share Horizontal Bar Options (mounted on Tablet & PC)
   public memberBarOptions = computed<HorizontalBarChartOptions>(() => {
     const data = this.analytics();
     const isDark = this.screen.isDark();
@@ -193,6 +201,11 @@ export class HomePage implements OnInit, OnDestroy {
   public absPercentageChange = computed(() => {
     const pct = this.analytics()?.percentageChange;
     return pct === null || pct === undefined ? null : Math.abs(pct);
+  });
+
+  public absNetPortfolio = computed(() => {
+    const net = this.portfolio()?.yourNetBalance ?? 0;
+    return Math.abs(net);
   });
 
   public topCategory = computed(() => {
@@ -235,7 +248,6 @@ export class HomePage implements OnInit, OnDestroy {
   }
 
   ngOnInit() {
-    this.updateGreeting();
     this.authService.ensureProfileLoaded();
     this.setupAnalyticsStream();
     this.setupInsightsStream();
@@ -252,6 +264,7 @@ export class HomePage implements OnInit, OnDestroy {
         .pipe(takeUntil(this.destroy$))
         .subscribe(() => {
           this.groupService.loadGroups();
+          this.loadPortfolioOverview();
           this.notificationService.getAll().subscribe();
           this.loadPendingInvitations();
           const rid = this.selectedRoomId();
@@ -265,6 +278,7 @@ export class HomePage implements OnInit, OnDestroy {
       this.groupService.refresh$
         .pipe(takeUntil(this.destroy$))
         .subscribe(() => {
+          this.loadPortfolioOverview();
           this.notificationService.getAll().subscribe();
           this.loadPendingInvitations();
           const rid = this.selectedRoomId();
@@ -283,8 +297,28 @@ export class HomePage implements OnInit, OnDestroy {
         this.triggerAnalyticsFetch(targetRoomId, this.selectedRange());
       }
     }
+    this.loadPortfolioOverview();
     this.notificationService.getAll().subscribe();
     this.loadPendingInvitations();
+  }
+
+  private getGreetingFallback(): string {
+    const hour = new Date().getHours();
+    if (hour >= 5 && hour < 12) return 'Good Morning,';
+    if (hour >= 12 && hour < 17) return 'Good Afternoon,';
+    if (hour >= 17 && hour < 21) return 'Good Evening,';
+    return 'Good Night,';
+  }
+
+  private loadPortfolioOverview() {
+    this.expenseService.getPortfolioOverview()
+      .pipe(catchError(() => of(null)), takeUntil(this.destroy$))
+      .subscribe((res) => {
+        if (res?.success && res.data) {
+          this.portfolio.set(res.data);
+          this.cdr.markForCheck();
+        }
+      });
   }
 
   private loadPendingInvitations() {
@@ -304,9 +338,7 @@ export class HomePage implements OnInit, OnDestroy {
     }
 
     this.isPullRefreshing = true;
-    try {
-      await Haptics.impact({ style: ImpactStyle.Light });
-    } catch {}
+    void this.haptics.softTap();
 
     const roomId = this.selectedRoomId();
     if (roomId) {
@@ -315,6 +347,7 @@ export class HomePage implements OnInit, OnDestroy {
 
     const calls: Record<string, any> = {
       profile: this.authService.getProfile().pipe(catchError(() => of(null))),
+      portfolio: this.expenseService.getPortfolioOverview().pipe(catchError(() => of(null))),
       groups: this.groupService.refreshGroups(false).pipe(catchError(() => of(null))),
       notifications: this.notificationService.getAll().pipe(catchError(() => of([]))),
       invites: this.groupService.getPendingInvitations().pipe(catchError(() => of(null)))
@@ -339,6 +372,9 @@ export class HomePage implements OnInit, OnDestroy {
         })
       )
       .subscribe((res: any) => {
+        if (res?.portfolio?.success && res.portfolio.data) {
+          this.portfolio.set(res.portfolio.data);
+        }
         if (res?.invites?.success && Array.isArray(res.invites.data)) {
           this.pendingInvitations.set(res.invites.data);
         }
@@ -346,9 +382,6 @@ export class HomePage implements OnInit, OnDestroy {
           this.analytics.set(res.analytics.data);
           this.hasInitiallyLoaded.set(true);
           this.isAnalyticsLoading.set(false);
-          if (!this.renderChart()) {
-            this.renderChart.set(true);
-          }
         }
         if (res?.insights?.success && res.insights.data) {
           this.aiInsight.set(res.insights.data);
@@ -358,6 +391,7 @@ export class HomePage implements OnInit, OnDestroy {
 
   acceptPendingInvite(invite: any) {
     if (!invite?.token) return;
+    void this.haptics.softTap();
     this.groupService.acceptInvitation(invite.token).subscribe({
       next: (res) => {
         if (res?.success) {
@@ -390,7 +424,9 @@ export class HomePage implements OnInit, OnDestroy {
       .subscribe((res) => {
         if (res && res.success && res.data) {
           this.analytics.set(res.data);
-          this.finishChartRefresh();
+          this.hasInitiallyLoaded.set(true);
+          this.isAnalyticsLoading.set(false);
+          this.cdr.markForCheck();
         } else {
           this.hasInitiallyLoaded.set(true);
           this.isAnalyticsLoading.set(false);
@@ -420,19 +456,15 @@ export class HomePage implements OnInit, OnDestroy {
       });
   }
 
-  public async refreshAiInsights() {
+  public refreshAiInsights() {
     const roomId = this.selectedGroup()?.roomId;
     if (!roomId || this.isAiInsightLoading()) return;
-    try {
-      await Haptics.impact({ style: ImpactStyle.Light });
-    } catch {}
+    void this.haptics.softTap();
     this.insightTrigger$.next({ roomId, range: this.selectedRange(), refresh: true });
   }
 
-  public async openInsightModal() {
-    try {
-      await Haptics.impact({ style: ImpactStyle.Light });
-    } catch {}
+  public openInsightModal() {
+    void this.haptics.softTap();
     this.isInsightModalOpen.set(true);
     const roomId = this.selectedGroup()?.roomId;
     if (roomId && !this.aiInsight() && !this.isAiInsightLoading()) {
@@ -455,34 +487,21 @@ export class HomePage implements OnInit, OnDestroy {
     this.insightTrigger$.next({ roomId, range, refresh: false });
   }
 
-  private finishChartRefresh() {
-    this.hasInitiallyLoaded.set(true);
-    this.isAnalyticsLoading.set(false);
-    // Briefly toggle renderChart so ApexCharts cleanly mounts fresh series & categories on room/range change
+  private finishChartModeSwitch() {
     this.renderChart.set(false);
     this.cdr.markForCheck();
-    setTimeout(() => {
+    requestAnimationFrame(() => {
       this.renderChart.set(true);
       this.cdr.markForCheck();
-    }, 15);
+    });
   }
 
   ionViewWillEnter() {
     this.playHeaderAnim.set(false);
-    setTimeout(() => this.playHeaderAnim.set(true), 10);
-  }
-
-  ionViewDidEnter() {
-    if (this.selectedGroup() && this.analytics()) {
-      setTimeout(() => {
-        this.renderChart.set(true);
-        this.cdr.markForCheck();
-      }, 50);
-    }
-  }
-
-  ionViewWillLeave() {
-    this.renderChart.set(false);
+    requestAnimationFrame(() => {
+      this.playHeaderAnim.set(true);
+      this.cdr.markForCheck();
+    });
   }
 
   ngOnDestroy() {
@@ -491,20 +510,16 @@ export class HomePage implements OnInit, OnDestroy {
     this.refreshSubscription?.unsubscribe();
   }
 
-  async dismissFeatureBanner(event?: Event) {
+  dismissFeatureBanner(event?: Event) {
     if (event) event.stopPropagation();
-    try {
-      await Haptics.impact({ style: ImpactStyle.Light });
-    } catch {}
+    void this.haptics.softTap();
     localStorage.setItem('splitx_single_room_split_tip_dismissed', 'true');
     this.showFeatureBanner.set(false);
   }
 
-  async onRangeChange(range: DashboardRange) {
+  onRangeChange(range: DashboardRange) {
     if (this.selectedRange() === range) return;
-    try {
-      await Haptics.impact({ style: ImpactStyle.Light });
-    } catch {}
+    void this.haptics.selection();
     this.selectedRange.set(range);
     const roomId = this.selectedGroup()?.roomId;
     if (roomId) {
@@ -513,17 +528,18 @@ export class HomePage implements OnInit, OnDestroy {
   }
 
   setChartMode(mode: 'area' | 'bar') {
-    if (this.chartModeOverride() === mode) return;
+    if (this.effectiveChartMode() === mode) return;
+    void this.haptics.selection();
     this.chartModeOverride.set(mode);
-    this.finishChartRefresh();
+    this.finishChartModeSwitch();
   }
 
   onGroupChange(event: any) {
     const rawVal = event?.detail?.value;
     const roomId = typeof rawVal === 'number' ? rawVal : Number(rawVal?.roomId ?? rawVal);
-    if (!roomId || Number.isNaN(roomId)) return;
+    if (!roomId || Number.isNaN(roomId) || this.selectedRoomId() === roomId) return;
 
-    if (this.selectedRoomId() === roomId) return;
+    void this.haptics.selection();
     this.selectedRoomId.set(roomId);
     this.triggerAnalyticsFetch(roomId, this.selectedRange());
   }
@@ -531,11 +547,13 @@ export class HomePage implements OnInit, OnDestroy {
   selectGroupForDashboard(event: Event, group: Group) {
     event.stopPropagation();
     if (this.selectedRoomId() === group.roomId) return;
+    void this.haptics.selection();
     this.selectedRoomId.set(group.roomId);
     this.triggerAnalyticsFetch(group.roomId, this.selectedRange());
   }
 
   async openAddGroupModal() {
+    void this.haptics.softTap();
     const modal = await this.modalCtrl.create({
       component: AddGroupModalComponent,
       cssClass: 'dynamic-height-modal'
@@ -549,6 +567,7 @@ export class HomePage implements OnInit, OnDestroy {
       this.toastService.error('No active groups available to add expenses.');
       return;
     }
+    void this.haptics.softTap();
     const modal = await this.modalCtrl.create({
       component: AddExpenseModalComponent,
       componentProps: { groups: this.groupService.groups() },
@@ -558,6 +577,7 @@ export class HomePage implements OnInit, OnDestroy {
   }
 
   async openNotifications() {
+    void this.haptics.softTap();
     const modal = await this.modalCtrl.create({
       component: NotificationListModal,
       mode: 'ios',
@@ -566,15 +586,8 @@ export class HomePage implements OnInit, OnDestroy {
     await modal.present();
   }
 
-  updateGreeting() {
-    const hour = new Date().getHours();
-    if (hour >= 5 && hour < 12) this.greetingText.set('Good Morning,');
-    else if (hour >= 12 && hour < 17) this.greetingText.set('Good Afternoon,');
-    else if (hour >= 17 && hour < 21) this.greetingText.set('Good Evening,');
-    else this.greetingText.set('Good Night,');
-  }
-
   goToDetails(group: Group) {
+    void this.haptics.softTap();
     this.router.navigate(['tabs/expenses'], { queryParams: { roomId: group.roomId } });
   }
 
@@ -586,10 +599,12 @@ export class HomePage implements OnInit, OnDestroy {
   }
 
   openAnalytics() {
+    void this.haptics.softTap();
     this.router.navigate(['tabs/charts']);
   }
 
   goToProfile() {
+    void this.haptics.softTap();
     this.router.navigate(['tabs/profile']);
   }
 

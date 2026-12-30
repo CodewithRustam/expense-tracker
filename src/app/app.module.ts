@@ -5,6 +5,7 @@ import { IonicModule, IonicRouteStrategy } from '@ionic/angular';
 import { HttpClientModule, HTTP_INTERCEPTORS } from '@angular/common/http';
 import { AppComponent } from './app.component';
 import { AppRoutingModule } from './app-routing.module';
+import { softFadeSlideAnimation } from './core/utils/animations';
 import { AddExpenseModalComponent } from './add-expense/add-expense.component';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { CalendarPopoverComponent } from './calendar-popover/calendar-popover.component';
@@ -40,7 +41,10 @@ import { RoomActionsModalComponent } from './shared/modals/room-actions-modal/ro
   ],
   imports: [
     BrowserModule,
-    IonicModule.forRoot(),
+    IonicModule.forRoot({
+      animated: true,
+      navAnimation: softFadeSlideAnimation
+    }),
     AppRoutingModule,
     FormsModule,
     HttpClientModule,

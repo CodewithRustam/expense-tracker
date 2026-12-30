@@ -7,71 +7,137 @@
   display: none !important;
 }
 
-/* Small Phones (< 360px) */
-@media (max-width: 359px) {
-  ion-tab-button {
-    --padding-start: 2px;
-    --padding-end: 2px;
-  }
-  ion-tab-button .tab-icon {
-    font-size: 15px !important;
-    padding: 4px 10px;
-  }
-  ion-tab-button ion-label {
-    font-size: 0.6rem !important;
-  }
-}
-
-/* Mobile bottom dock navigation (< 768px) */
+/* Mobile floating frosted switch dock (< 768px) */
 @media (max-width: 767px) {
-  .top-nav-center {
-    display: contents !important;
-  }
   .mobile-only-header {
     display: block !important;
   }
 
-  ion-tab-bar {
-    --background: var(--surface-glass, rgba(255, 255, 255, 0.88)) !important;
-    backdrop-filter: blur(20px) !important;
-    -webkit-backdrop-filter: blur(20px) !important;
-    border-top: 1px solid var(--border-hairline) !important;
-    height: 64px !important;
-    box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.05) !important;
-    padding-bottom: env(safe-area-inset-bottom) !important;
-    border-radius: 20px 20px 0 0 !important;
+  ion-tab-bar.sx-tab-bar {
+    position: fixed !important;
+    left: 12px !important;
+    right: 12px !important;
+    bottom: max(10px, env(safe-area-inset-bottom)) !important;
+    width: auto !important;
+    height: 62px !important;
+    padding: 0 !important;
+    border-radius: 24px !important;
+    --background: var(--surface-glass, rgba(255, 255, 255, 0.86)) !important;
+    background: var(--surface-glass, rgba(255, 255, 255, 0.86)) !important;
+    backdrop-filter: blur(24px) saturate(180%) !important;
+    -webkit-backdrop-filter: blur(24px) saturate(180%) !important;
+    border: 1px solid var(--border-hairline-strong) !important;
+    box-shadow: 0 12px 32px -6px rgba(15, 23, 42, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.5) !important;
+    z-index: 1000 !important;
+    overflow: hidden !important;
   }
 
-  ion-tab-button {
+  @media (prefers-color-scheme: dark) {
+    ion-tab-bar.sx-tab-bar {
+      box-shadow: 0 16px 40px -6px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.12) !important;
+    }
+  }
+
+  .tabs-inner,
+  div.tabs-inner {
+    position: absolute !important;
+    inset: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+  }
+
+  .top-nav-center {
+    position: relative !important;
+    display: grid !important;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    align-items: center !important;
+    width: 100% !important;
+    height: 100% !important;
+    padding: 5px !important;
+    box-sizing: border-box !important;
+  }
+
+  .tab-switch-glider {
+    position: absolute;
+    top: 5px;
+    bottom: 5px;
+    left: 5px;
+    width: calc((100% - 10px) / 4);
+    padding: 0 2px;
+    box-sizing: border-box;
+    pointer-events: none;
+    z-index: 0;
+    transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+    will-change: transform;
+  }
+
+  .tab-switch-glider-pill {
+    width: 100%;
+    height: 100%;
+    border-radius: 18px;
+    background: var(--accent-soft);
+    border: 1px solid rgba(99, 102, 241, 0.22);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  }
+
+  ion-tab-button.sx-tab-btn {
+    position: relative;
+    z-index: 1;
+    width: 100% !important;
+    height: 100% !important;
+    max-width: none !important;
+    --background: transparent !important;
     --color: var(--ink-3);
     --color-selected: var(--accent);
     --ripple-color: transparent;
-    transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1) !important;
+    --padding-start: 2px;
+    --padding-end: 2px;
+    transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), color 0.2s ease !important;
   }
 
-  ion-tab-button .tab-icon {
-    font-size: 17px !important;
-    transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.2s ease !important;
-    padding: 5px 14px;
-    border-radius: 999px;
+  ion-tab-button.sx-tab-btn:active {
+    transform: scale(0.92);
   }
 
-  ion-tab-button.tab-selected .tab-icon {
-    background: var(--accent-soft);
+  ion-tab-button.sx-tab-btn .tab-icon {
+    font-size: 16px !important;
+    transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1), color 0.2s ease !important;
+    margin-bottom: 2px;
+  }
+
+  ion-tab-button.sx-tab-btn.tab-selected .tab-icon {
     color: var(--accent) !important;
-    transform: translateY(-2px);
+    transform: translateY(-1px) scale(1.06);
   }
 
-  ion-tab-button ion-label {
-    font-size: 0.67rem !important;
-    font-weight: 500 !important;
-    margin-top: 2px !important;
+  ion-tab-button.sx-tab-btn ion-label {
+    font-size: 0.64rem !important;
+    font-weight: 600 !important;
+    margin-top: 1px !important;
+    letter-spacing: 0.05px;
     transition: color 0.2s ease, font-weight 0.2s ease !important;
   }
 
-  ion-tab-button.tab-selected ion-label {
+  ion-tab-button.sx-tab-btn.tab-selected ion-label {
     font-weight: 700 !important;
     color: var(--accent) !important;
+  }
+}
+
+/* Small Phones (< 360px) */
+@media (max-width: 359px) {
+  ion-tab-bar.sx-tab-bar {
+    left: 8px !important;
+    right: 8px !important;
+    height: 58px !important;
+  }
+
+  ion-tab-button.sx-tab-btn .tab-icon {
+    font-size: 14px !important;
+  }
+
+  ion-tab-button.sx-tab-btn ion-label {
+    font-size: 0.58rem !important;
   }
 }
 
@@ -94,8 +160,8 @@
     height: 100% !important;
   }
 
-  /* Top Navigation Header Bar strictly bound to viewport */
-  ion-tab-bar {
+  /* Top Navigation Header Bar */
+  ion-tab-bar.sx-tab-bar {
     position: fixed !important;
     top: 0 !important;
     left: 0 !important;
@@ -104,7 +170,7 @@
     width: auto !important;
     max-width: 100vw !important;
     box-sizing: border-box !important;
-    height: 64px !important;
+    height: 66px !important;
     flex-direction: row !important;
     justify-content: space-between !important;
     align-items: center !important;
@@ -113,8 +179,9 @@
     border-bottom: 1px solid var(--border-hairline) !important;
     z-index: 1000 !important;
     background: var(--surface-glass, rgba(255, 255, 255, 0.85)) !important;
-    backdrop-filter: blur(20px) !important;
-    -webkit-backdrop-filter: blur(20px) !important;
+    --background: var(--surface-glass, rgba(255, 255, 255, 0.85)) !important;
+    backdrop-filter: blur(22px) saturate(180%) !important;
+    -webkit-backdrop-filter: blur(22px) saturate(180%) !important;
     box-shadow: var(--shadow-card) !important;
     overflow: hidden !important;
   }
@@ -126,16 +193,43 @@
     z-index: 11 !important;
   }
 
-  /* Perfectly Centered Tabs */
+  /* Perfectly Centered Switch Dock on Desktop */
   .top-nav-center {
     position: absolute !important;
     left: 50% !important;
     transform: translateX(-50%) !important;
-    display: flex !important;
+    display: grid !important;
+    grid-template-columns: repeat(4, minmax(112px, 1fr)) !important;
     align-items: center !important;
-    justify-content: center !important;
-    gap: 8px !important;
+    padding: 4px !important;
+    border-radius: 999px !important;
+    background: var(--surface-sunken) !important;
+    border: 1px solid var(--border-hairline) !important;
     z-index: 10 !important;
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.06);
+  }
+
+  .tab-switch-glider {
+    position: absolute;
+    top: 4px;
+    bottom: 4px;
+    left: 4px;
+    width: calc((100% - 8px) / 4);
+    padding: 0 1px;
+    box-sizing: border-box;
+    pointer-events: none;
+    z-index: 0;
+    transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+    will-change: transform;
+  }
+
+  .tab-switch-glider-pill {
+    width: 100%;
+    height: 100%;
+    border-radius: 999px;
+    background: var(--surface);
+    border: 1px solid var(--border-hairline-strong);
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.14);
   }
 
   .top-nav-right {
@@ -148,18 +242,26 @@
     z-index: 11 !important;
   }
 
-  /* Brand Logo Header */
   .sidebar-header {
     display: flex !important;
     align-items: center !important;
     gap: 10px !important;
-    padding: 0 !important;
+  }
+
+  .sx-brand-orb {
+    width: 34px;
+    height: 34px;
+    border-radius: 11px;
+    background: var(--accent-gradient);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 12px var(--primary-glow);
   }
 
   .brand-icon {
-    font-size: 20px;
-    color: var(--accent);
-    filter: drop-shadow(0 2px 8px var(--primary-glow));
+    font-size: 16px;
+    color: #ffffff;
   }
 
   .brand-title {
@@ -170,38 +272,24 @@
     white-space: nowrap;
   }
 
-  /* User Header Desktop Integration */
   .user-header-desktop {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 9px;
     cursor: pointer;
-    padding: 4px 10px 4px 4px;
+    padding: 4px 12px 4px 4px;
     border-radius: 999px;
     background: var(--surface);
     border: 1px solid var(--border-hairline);
-    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
     white-space: nowrap;
-    max-width: 160px;
+    max-width: 175px;
     overflow: hidden;
   }
 
   .user-header-desktop:hover {
     background: var(--accent-soft);
     border-color: var(--accent);
-  }
-
-  .desktop-avatar {
-    width: 32px !important;
-    height: 32px !important;
-    flex-shrink: 0 !important;
-  }
-
-  .desktop-avatar img {
-    width: 100%;
-    height: 100%;
-    border-radius: 50%;
-    object-fit: cover;
   }
 
   .greeting-text {
@@ -222,7 +310,6 @@
     text-overflow: ellipsis;
   }
 
-  /* Actions Group styling */
   .actions-group {
     display: flex;
     align-items: center;
@@ -243,15 +330,7 @@
     justify-content: center;
     font-size: 17px !important;
     cursor: pointer;
-    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
     flex-shrink: 0;
-  }
-
-  .action-icon:hover {
-    background: var(--accent-soft);
-    color: var(--accent);
-    border-color: var(--accent);
-    transform: translateY(-1px);
   }
 
   .notification-badge {
@@ -270,32 +349,28 @@
     box-shadow: 0 2px 6px var(--debit-glow);
   }
 
-  /* Hide home page's duplicate ion-header on desktop view */
   app-groups ion-header {
     display: none !important;
   }
 
-  /* Page Content Container starts below top header */
   .tabs-inner,
   div.tabs-inner {
     margin-left: 0 !important;
-    top: 64px !important;
+    top: 66px !important;
     bottom: 0 !important;
     width: 100% !important;
-    height: calc(100% - 64px) !important;
+    height: calc(100% - 66px) !important;
     position: absolute !important;
     left: 0 !important;
     right: 0 !important;
   }
 
-  /* Clean margin/spacing below the header on all pages on desktop */
   .page-container,
   .content-wrapper,
   .expense-page-wrapper {
     padding-top: 24px !important;
   }
 
-  /* Desktop Expenses Page: Independent Transaction Column Scrolling */
   .expense-desktop-shell {
     align-items: start !important;
   }
@@ -321,36 +396,33 @@
     border-radius: 999px;
   }
 
-  /* Horizontal Tab Buttons */
-  ion-tab-button {
+  ion-tab-button.sx-tab-btn {
+    position: relative;
+    z-index: 1;
     flex-direction: row !important;
     justify-content: center !important;
     align-items: center !important;
-    padding: 0 16px !important;
-    height: 38px !important;
-    width: auto !important;
+    padding: 0 14px !important;
+    height: 36px !important;
+    width: 100% !important;
+    max-width: none !important;
     border-radius: 999px !important;
-    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1) !important;
+    transition: color 0.2s ease, transform 0.16s cubic-bezier(0.22, 1, 0.36, 1) !important;
     background: transparent !important;
+    --background: transparent !important;
     color: var(--ink-2) !important;
   }
 
-  ion-tab-button:hover {
-    background: var(--accent-soft) !important;
+  ion-tab-button.sx-tab-btn:hover {
+    color: var(--ink-1) !important;
+  }
+
+  ion-tab-button.sx-tab-btn.tab-selected,
+  ion-tab-button.sx-tab-btn.tab-selected .tab-icon {
     color: var(--accent) !important;
   }
 
-  /* Active tab item pill style */
-  ion-tab-button.tab-selected {
-    background: var(--accent-soft) !important;
-    color: var(--accent) !important;
-  }
-
-  ion-tab-button.tab-selected .tab-icon {
-    color: var(--accent) !important;
-  }
-
-  ion-tab-button ion-label {
+  ion-tab-button.sx-tab-btn ion-label {
     margin-left: 7px !important;
     margin-top: 0 !important;
     font-size: 13px !important;
@@ -359,9 +431,8 @@
     word-break: keep-all !important;
   }
 
-  .tab-icon,
-  ion-tab-button .tab-icon {
-    font-size: 15px !important;
+  ion-tab-button.sx-tab-btn .tab-icon {
+    font-size: 14px !important;
     margin-bottom: 0 !important;
     text-align: center !important;
   }
@@ -369,19 +440,19 @@
 
 /* Portrait Tablets (768px - 980px): keep top navbar uncluttered */
 @media (min-width: 768px) and (max-width: 980px) {
-  ion-tab-bar {
+  ion-tab-bar.sx-tab-bar {
     padding: 0 14px !important;
   }
   .brand-title {
     display: none !important;
   }
   .top-nav-center {
-    gap: 4px !important;
+    grid-template-columns: repeat(4, minmax(92px, 1fr)) !important;
   }
-  ion-tab-button {
-    padding: 0 10px !important;
+  ion-tab-button.sx-tab-btn {
+    padding: 0 8px !important;
   }
   .user-header-desktop {
-    max-width: 120px;
+    max-width: 135px;
   }
 }

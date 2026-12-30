@@ -5,7 +5,7 @@ import { Component, Input, Output, EventEmitter } from '@angular/core';
   standalone: false,
   template: `
     <!-- We removed the wrapper div because this component sits inside .top-nav -->
-    <div class="user-section" (click)="onAvatarClick()">
+    <div class="user-section sx-pressable" (click)="onAvatarClick()">
       <div class="avatar-container">
         <ion-avatar>
           <img *ngIf="avatarUrl; else initialsTpl" [src]="avatarUrl" alt="Avatar">
@@ -21,10 +21,10 @@ import { Component, Input, Output, EventEmitter } from '@angular/core';
     </div>
     
     <div class="actions-group" style="display: flex; gap: 10px;">
-      <button class="action-icon" (click)="onAddGroupClick()" aria-label="Add Group">
+      <button class="action-icon sx-pressable" (click)="onAddGroupClick()" aria-label="Add Group">
         <ion-icon name="add-circle-outline"></ion-icon>
       </button>
-      <button class="action-icon" (click)="onNotificationClick()" aria-label="Notifications">
+      <button class="action-icon sx-pressable" (click)="onNotificationClick()" aria-label="Notifications">
         <ion-icon name="notifications-outline"></ion-icon>
         <span class="notification-badge" *ngIf="unreadCount > 0">{{ unreadCount > 9 ? '9+' : unreadCount }}</span>
       </button>

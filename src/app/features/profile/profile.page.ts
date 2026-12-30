@@ -1,6 +1,6 @@
-import { Component, OnInit, OnDestroy, computed, inject, signal } from '@angular/core';
+import { Component, OnInit, OnDestroy, ChangeDetectionStrategy, ChangeDetectorRef, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { AuthService } from '../../core/services/auth-service';
+import { AuthService, AccountSummary } from '../../core/services/auth-service';
 import { ModalController } from '@ionic/angular';
 import { GlobalModalComponent } from '../../shared/modals/global-modal/global-modal.component';
 import { Toastservice } from '../../core/services/toastservice';
@@ -8,33 +8,53 @@ import { GroupService } from '../../core/services/group';
 import { ExpenseService } from '../../core/services/expense';
 import { SecureTokenService } from '../../core/services/secure-token.service';
 import { ScreenService } from '../../core/services/screen.service';
+import { HapticService } from '../../core/services/haptic.service';
 import { NotificationListModal } from '../../shared/modals/notification-list-modal/notification-list-modal.component';
 import { PrivacyModalComponent } from '../../shared/modals/privacy-modal/privacy-modal.component';
 import { HelpSupportModalComponent } from '../../shared/modals/help-support-modal/help-support-modal.component';
 import { EditProfileModalComponent } from '../../shared/modals/edit-profile-modal/edit-profile-modal.component';
 import { ChangePasswordModalComponent } from '../../shared/modals/change-password-modal/change-password-modal.component';
-import { Subscription, forkJoin, merge, of } from 'rxjs';
-import { catchError, finalize } from 'rxjs/operators';
+import { Subject, Subscription, merge, of } from 'rxjs';
+import { catchError, finalize, takeUntil } from 'rxjs/operators';
 import { DonutChartOptions, getDonutChartOptions } from '../../core/utils/chart.config';
 
 @Component({
   selector: 'app-profile',
   templateUrl: './profile.page.html',
   standalone: false,
+  changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class ProfilePage implements OnInit, OnDestroy {
+  private router = inject(Router);
+  private authService = inject(AuthService);
+  private toastService = inject(Toastservice);
+  private modalCtrl = inject(ModalController);
+  private groupService = inject(GroupService);
+  private expenseService = inject(ExpenseService);
+  private secureTokenService = inject(SecureTokenService);
+  private cdr = inject(ChangeDetectorRef);
   public screen = inject(ScreenService);
+  public haptics = inject(HapticService);
 
   displayName = this.authService.displayName;
   loginUserName = this.authService.loginUserName;
-  user: any = null;
-  totalGroups: number = 0;
-  totalSpent: number = 0;
-  groupsList = signal<any[]>([]);
-  playHeaderAnim: boolean = false;
-  renderChart = signal<boolean>(false);
-  appVersion: string = 'v1.0.1';
-  isNewAuthSystem: boolean = false;
+  userInitials = this.authService.initials;
+
+  summary = signal<AccountSummary | null>(null);
+  isLoading = signal<boolean>(true);
+  playHeaderAnim = signal<boolean>(false);
+  renderChart = signal<boolean>(true);
+  appVersion = 'v1.0.1';
+  isNewAuthSystem = false;
+
+  profile = computed(() => this.summary()?.profile ?? this.authService.currentUserProfile());
+  groupsList = computed(() => this.summary()?.rooms ?? this.groupService.groups());
+  totalGroups = computed(() => this.summary()?.totalGroups ?? this.groupsList().length);
+  portfolioTotal = computed(() =>
+    this.summary()?.portfolioTotal ?? this.groupsList().reduce((sum, g) => sum + (g.totalAmount || 0), 0)
+  );
+  expensesLoggedCount = computed(() => this.summary()?.expensesLoggedCount ?? 0);
+  totalAmountPaid = computed(() => this.summary()?.totalAmountPaid ?? 0);
 
   portfolioDonutOptions = computed<DonutChartOptions>(() => {
     const groups = this.groupsList().filter(g => (g.totalAmount || 0) > 0);
@@ -46,162 +66,74 @@ export class ProfilePage implements OnInit, OnDestroy {
     };
   });
 
+  private destroy$ = new Subject<void>();
   private refreshSub: Subscription | undefined;
-
-  settings: Array<{ id: string; icon: string; label: string; danger?: boolean }> = [
-    { id: 'notifications', icon: 'notifications-outline', label: 'Notifications' },
-    { id: 'change-password', icon: 'key-outline', label: 'Change Password' },
-    { id: 'privacy', icon: 'lock-closed-outline', label: 'Privacy' },
-    { id: 'help', icon: 'help-circle-outline', label: 'Help & Support' },
-    { id: 'delete-account', icon: 'trash-outline', label: 'Delete Account', danger: true }
-  ];
-
-  constructor(
-    private router: Router,
-    private authService: AuthService,
-    private toastService: Toastservice,
-    private modalCtrl: ModalController,
-    private groupService: GroupService,
-    private expenseService: ExpenseService,
-    private secureTokenService: SecureTokenService
-  ) { }
 
   ngOnInit() {
     this.isNewAuthSystem = this.secureTokenService.hasToken() || !!localStorage.getItem('et_secure_token');
-    this.loadUserProfile();
+    this.loadSummary();
 
     this.refreshSub = merge(
       this.groupService.refresh$,
       this.expenseService.refresh$
-    ).subscribe(() => {
-      this.loadDashboardStats();
-    });
+    ).pipe(takeUntil(this.destroy$))
+      .subscribe(() => {
+        this.loadSummary(true);
+      });
   }
 
   ionViewWillEnter() {
-    this.playHeaderAnim = false;
-    setTimeout(() => this.playHeaderAnim = true, 10);
-    this.loadDashboardStats();
-  }
-
-  ionViewDidEnter() {
-    setTimeout(() => this.renderChart.set(true), 50);
-  }
-
-  ionViewWillLeave() {
-    this.renderChart.set(false);
+    this.playHeaderAnim.set(false);
+    requestAnimationFrame(() => {
+      this.playHeaderAnim.set(true);
+      this.cdr.markForCheck();
+    });
   }
 
   ngOnDestroy() {
+    this.destroy$.next();
+    this.destroy$.complete();
     this.refreshSub?.unsubscribe();
   }
 
   handleRefresh(event: any) {
-    forkJoin({
-      profile: this.authService.getProfile().pipe(catchError(() => of(null))),
-      groups: this.groupService.refreshGroups().pipe(catchError(() => of(null)))
-    })
-      .pipe(finalize(() => event.target.complete()))
-      .subscribe(({ profile, groups }) => {
-        if (profile?.success && profile?.data) {
-          this.user = {
-            ...(this.user || {}),
-            name: profile.data.fullName || profile.data.userName || this.user?.name || 'Guest',
-            firstName: profile.data.firstName || '',
-            lastName: profile.data.lastName || '',
-            userName: profile.data.userName || this.user?.userName || '',
-            email: profile.data.email || this.user?.email || 'No Email',
-            phoneNumber: profile.data.phoneNumber || ''
-          };
-        }
+    void this.haptics.softTap();
+    this.loadSummary(true, () => event?.target?.complete?.());
+  }
 
-        const data = Array.isArray(groups) ? groups : groups?.data;
-        const success = Array.isArray(groups) ? true : groups?.success;
-        if (success && data) {
-          this.groupsList.set(data);
-          this.totalGroups = data.length;
-          this.totalSpent = data.reduce((sum: number, group: any) => sum + (group.totalAmount || 0), 0);
-          this.renderChart.set(true);
+  loadSummary(isBackground = false, onComplete?: () => void) {
+    if (!isBackground && !this.summary()) {
+      this.isLoading.set(true);
+    }
+
+    this.authService.getAccountSummary()
+      .pipe(
+        catchError(() => of(null)),
+        finalize(() => {
+          this.isLoading.set(false);
+          onComplete?.();
+          this.cdr.markForCheck();
+        }),
+        takeUntil(this.destroy$)
+      )
+      .subscribe((res) => {
+        if (res?.success && res.data) {
+          this.summary.set(res.data);
         }
       });
   }
 
-  get avgPerGroup(): number {
-    return this.totalGroups > 0 ? this.totalSpent / this.totalGroups : 0;
-  }
-
-  loadUserProfile() {
-    const defaultAvatar = 'https://avataaars.io/?avatarStyle=Circle&topType=ShortHairShortFlat&facialHairType=BeardLight&clotheType=BlazerSweater&clotheColor=Blue03&eyeType=Default&eyebrowType=Default&mouthType=Smile&skinColor=Light';
-    const token = this.authService.getToken();
-    if (token) {
-      const decoded = this.authService.decodeToken(token);
-      const given = decoded?.given_name || '';
-      const family = decoded?.family_name || '';
-      this.user = {
-        name: this.authService.displayName() || 'Guest',
-        firstName: given,
-        lastName: family,
-        userName: this.authService.loginUserName() || decoded?.unique_name || '',
-        email: decoded?.email || this.authService.getUserEmail() || 'No Email',
-        phoneNumber: '',
-        avatar: defaultAvatar
-      };
-    }
-
-    this.authService.getProfile().subscribe({
-      next: (res) => {
-        if (res?.success && res?.data) {
-          this.user = {
-            ...(this.user || {}),
-            name: res.data.fullName || res.data.userName || this.user?.name || 'Guest',
-            firstName: res.data.firstName || '',
-            lastName: res.data.lastName || '',
-            userName: res.data.userName || this.user?.userName || '',
-            email: res.data.email || this.user?.email || 'No Email',
-            phoneNumber: res.data.phoneNumber || '',
-            avatar: defaultAvatar
-          };
-        }
-      }
-    });
-  }
-
-  loadDashboardStats() {
-    this.groupService.getGroups().subscribe({
-      next: (res: any) => {
-        const data = Array.isArray(res) ? res : res.data;
-        const success = Array.isArray(res) ? true : res.success;
-
-        if (success && data) {
-          this.groupsList.set(data);
-          this.totalGroups = data.length;
-          this.totalSpent = data.reduce((sum: number, group: any) => sum + (group.totalAmount || 0), 0);
-          this.renderChart.set(true);
-        }
-      },
-      error: (err) => console.error('Failed to load stats', err)
-    });
+  toggleHaptics() {
+    this.haptics.toggle();
   }
 
   openGroupExpenses(roomId: number) {
+    void this.haptics.softTap();
     this.router.navigate(['tabs/expenses'], { queryParams: { roomId } });
   }
 
-  async onSettingClick(item: any) {
-    if (item.id === 'notifications' || item.label === 'Notifications') {
-      await this.openNotifications();
-    } else if (item.id === 'change-password') {
-      await this.changePassword();
-    } else if (item.id === 'privacy' || item.label === 'Privacy') {
-      await this.openPrivacyModal();
-    } else if (item.id === 'help' || item.label === 'Help & Support') {
-      await this.openHelpSupportModal();
-    } else if (item.id === 'delete-account') {
-      await this.deleteAccount();
-    }
-  }
-
   async openNotifications() {
+    void this.haptics.softTap();
     const modal = await this.modalCtrl.create({
       component: NotificationListModal,
       mode: 'ios',
@@ -211,6 +143,7 @@ export class ProfilePage implements OnInit, OnDestroy {
   }
 
   async openPrivacyModal() {
+    void this.haptics.softTap();
     const modal = await this.modalCtrl.create({
       component: PrivacyModalComponent,
       mode: 'ios'
@@ -219,6 +152,7 @@ export class ProfilePage implements OnInit, OnDestroy {
   }
 
   async openHelpSupportModal() {
+    void this.haptics.softTap();
     const modal = await this.modalCtrl.create({
       component: HelpSupportModalComponent,
       mode: 'ios'
@@ -227,6 +161,7 @@ export class ProfilePage implements OnInit, OnDestroy {
   }
 
   async logout() {
+    void this.haptics.softTap();
     const exit = await this.showLogoutConfirmationModal();
 
     if (exit) {
@@ -240,15 +175,17 @@ export class ProfilePage implements OnInit, OnDestroy {
   }
 
   async editProfile(mode: 'view' | 'edit' = 'edit') {
-    const firstParts = (this.user?.firstName || this.displayName() || '').trim();
+    void this.haptics.softTap();
+    const p = this.profile();
+    const firstParts = (p?.firstName || this.displayName() || '').trim();
     const modal = await this.modalCtrl.create({
       component: EditProfileModalComponent,
       componentProps: {
         firstName: firstParts,
-        lastName: this.user?.lastName || '',
-        userName: this.loginUserName() || this.user?.userName || '',
-        email: this.user?.email || '',
-        phoneNumber: this.user?.phoneNumber || '',
+        lastName: p?.lastName || '',
+        userName: this.loginUserName() || p?.userName || '',
+        email: p?.email || this.authService.getUserEmail() || '',
+        phoneNumber: p?.phoneNumber || '',
         mode
       },
       cssClass: 'dynamic-height-modal'
@@ -258,18 +195,13 @@ export class ProfilePage implements OnInit, OnDestroy {
     const { data } = await modal.onDidDismiss();
 
     if (data?.updated) {
-      this.user = {
-        ...(this.user || {}),
-        name: data.profile?.fullName || this.displayName(),
-        firstName: data.profile?.firstName ?? this.user?.firstName ?? '',
-        lastName: data.profile?.lastName ?? '',
-        phoneNumber: data.profile?.phoneNumber || ''
-      };
+      this.loadSummary(true);
       this.groupService.triggerRefresh();
     }
   }
 
   async changePassword() {
+    void this.haptics.softTap();
     const modal = await this.modalCtrl.create({
       component: ChangePasswordModalComponent,
       cssClass: 'dynamic-height-modal'
@@ -279,6 +211,7 @@ export class ProfilePage implements OnInit, OnDestroy {
   }
 
   async deleteAccount() {
+    void this.haptics.medium();
     const modal = await this.modalCtrl.create({
       component: GlobalModalComponent,
       backdropDismiss: true,
@@ -321,7 +254,7 @@ export class ProfilePage implements OnInit, OnDestroy {
         confirmText: 'Logout',
         cancelText: 'Cancel',
         danger: true
-      },
+      }
     });
 
     await modal.present();

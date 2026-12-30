@@ -1,53 +1,57 @@
-<ion-tabs>
-  <ion-tab-bar slot="bottom">
-    
-    <!-- FAR LEFT: Brand Logo -->
+<ion-tabs (ionTabsWillChange)="onTabsWillChange($event)">
+  <ion-tab-bar slot="bottom" class="sx-tab-bar">
+
+    <!-- FAR LEFT: Brand Logo (Desktop) -->
     <div class="top-nav-left">
       <div class="sidebar-header">
-        <i class="fas fa-wallet brand-icon"></i>
-        <span class="brand-title">ExpenseTracker</span>
+        <div class="sx-brand-orb">
+          <i class="fas fa-wallet brand-icon"></i>
+        </div>
+        <span class="brand-title">SplitX</span>
       </div>
     </div>
 
-    <!-- CENTER: Navigation Tabs -->
+    <!-- CENTER / MOBILE DOCK: Animated Switch Tabs -->
     <div class="top-nav-center">
-      <ion-tab-button tab="home">
+      <div class="tab-switch-glider" [style.transform]="gliderTransform()" aria-hidden="true">
+        <div class="tab-switch-glider-pill"></div>
+      </div>
+
+      <ion-tab-button tab="home" class="sx-tab-btn">
         <i class="fas fa-home tab-icon"></i>
-        <ion-label>Home</ion-label>
+        <ion-label>Dashboard</ion-label>
       </ion-tab-button>
 
-      <ion-tab-button tab="charts">
+      <ion-tab-button tab="charts" class="sx-tab-btn">
         <i class="fas fa-chart-pie tab-icon"></i>
         <ion-label>Analytics</ion-label>
       </ion-tab-button>
 
-      <ion-tab-button tab="history">
-        <i class="fas fa-history tab-icon"></i>
+      <ion-tab-button tab="history" class="sx-tab-btn">
+        <i class="fas fa-clock-rotate-left tab-icon"></i>
         <ion-label>History</ion-label>
       </ion-tab-button>
 
-      <ion-tab-button tab="profile">
+      <ion-tab-button tab="profile" class="sx-tab-btn">
         <i class="fas fa-user tab-icon"></i>
         <ion-label>Profile</ion-label>
       </ion-tab-button>
     </div>
 
-    <!-- FAR RIGHT: User Profile + Action Buttons -->
+    <!-- FAR RIGHT: Monogram Profile + Actions (Desktop) -->
     <div class="top-nav-right">
-      <div class="user-header-desktop" (click)="goToProfile()">
-        <ion-avatar class="desktop-avatar">
-          <img src="https://avataaars.io/?avatarStyle=Circle&topType=ShortHairShortFlat&facialHairType=BeardLight&clotheType=BlazerSweater&clotheColor=Blue03&eyeType=Default&eyebrowType=Default&mouthType=Smile&skinColor=Light" alt="Avatar">
-        </ion-avatar>
+      <div class="user-header-desktop sx-pressable" (click)="goToProfile()">
+        <div class="sx-avatar-monogram small">{{ userInitials() }}</div>
         <div class="greeting-text">
           <h2 class="user-name">{{ userName() }}</h2>
         </div>
       </div>
 
       <div class="actions-group">
-        <button class="action-icon" (click)="openAddGroupModal()" aria-label="Add Group">
+        <button type="button" class="action-icon sx-pressable" (click)="openAddGroupModal()" aria-label="Add Group" title="Create Group">
           <ion-icon name="add-circle-outline"></ion-icon>
         </button>
-        <button class="action-icon" (click)="openNotifications()" aria-label="Notifications">
+        <button type="button" class="action-icon sx-pressable" (click)="openNotifications()" aria-label="Notifications" title="Notifications">
           <ion-icon name="notifications-outline"></ion-icon>
           <span class="notification-badge" *ngIf="notificationService.unreadCount() > 0">
             {{ notificationService.unreadCount() > 9 ? '9+' : notificationService.unreadCount() }}

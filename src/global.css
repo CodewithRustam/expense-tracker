@@ -23,11 +23,14 @@ a:focus,
 a:active,
 button,
 [role="button"],
+[role="tab"],
 .clickable,
 ion-item[button],
 ion-button,
-ion-tab-button {
+ion-tab-button,
+.sx-pressable {
   cursor: pointer !important;
+  -webkit-tap-highlight-color: transparent;
 }
 
 /* 2. Design System Tokens & Color Themes */
@@ -106,6 +109,9 @@ ion-tab-button {
   --card-bg: var(--surface);
   --card-bg-unread: rgba(99, 102, 241, 0.05);
   --border-color: var(--border-hairline);
+
+  --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
 
   font-family: 'Poppins', -apple-system, BlinkMacSystemFont, sans-serif;
   font-variant-numeric: tabular-nums;
@@ -200,13 +206,15 @@ body.app-loaded ion-app {
 
 ion-content {
   padding-top: env(safe-area-inset-top);
-  --padding-bottom: 72px !important;
+  --padding-bottom: 92px !important;
   --background: var(--surface-sunken);
   font-family: var(--ion-font-family, 'Poppins', 'Helvetica', 'Arial', sans-serif);
 }
 
 ion-toolbar {
-  --background: var(--surface-sunken);
+  --background: var(--surface-glass, rgba(248, 250, 252, 0.84));
+  backdrop-filter: blur(18px) saturate(160%);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
   --border-width: 0;
   --padding-start: 16px;
   --padding-end: 16px;
@@ -7097,8 +7105,8 @@ ion-modal.dynamic-height-modal .ion-page,
   }
 
   app-groups ion-fab[vertical="bottom"] {
-    right: 14px;
-    bottom: 72px;
+    right: 16px;
+    bottom: 84px;
   }
 
   app-groups ion-fab-button {
@@ -9139,6 +9147,489 @@ ion-refresher-content .spinner-lines-ios line {
   font-weight: 700;
   flex-shrink: 0;
 }
+
+/* ============================================================================
+ * FULL UI REDESIGN: SOFT-TOUCH PHYSICS, SWITCH CONTROLS, HEADERS & AVATARS
+ * ============================================================================ */
+
+@keyframes sxSoftFadeUp {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0) scale(0.994);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.sx-soft-page .sx-fade-item {
+  animation: sxSoftFadeUp 0.28s var(--ease-spring, cubic-bezier(0.22, 1, 0.36, 1)) both;
+}
+
+.sx-pressable {
+  transition:
+    transform 0.16s var(--ease-spring, cubic-bezier(0.22, 1, 0.36, 1)),
+    opacity 0.16s ease,
+    border-color 0.2s ease,
+    background 0.2s ease,
+    box-shadow 0.2s ease !important;
+  user-select: none;
+}
+
+.sx-pressable:active {
+  transform: scale(0.972) !important;
+}
+
+@media (hover: none) {
+  .unified-card:hover,
+  .kpi-card:hover,
+  .group-row:hover {
+    transform: none !important;
+  }
+}
+
+/* Instant Monogram Avatar Orbs (replaces external SVG fetch) */
+.initials-avatar,
+.sx-avatar-monogram {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: var(--accent-gradient, linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%));
+  color: #ffffff;
+  font-weight: 800;
+  font-size: 0.95rem;
+  letter-spacing: 0.5px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+
+.sx-avatar-monogram.small {
+  width: 34px;
+  height: 34px;
+  font-size: 0.78rem;
+}
+
+.sx-avatar-monogram.large {
+  width: 100%;
+  height: 100%;
+  font-size: 1.45rem;
+  border: 3px solid var(--surface);
+  box-sizing: border-box;
+}
+
+/* Unified Mobile Frosted Page Header */
+.sx-mobile-page-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 6px 2px;
+}
+
+.sx-mobile-title-block {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.sx-mobile-eyebrow {
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.85px;
+  color: var(--accent);
+  line-height: 1.2;
+}
+
+.sx-mobile-title {
+  margin: 0;
+  font-size: 1.32rem;
+  font-weight: 800;
+  color: var(--ink-1);
+  letter-spacing: -0.45px;
+  line-height: 1.15;
+}
+
+.sx-header-pill-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--border-hairline-strong);
+  background: var(--surface);
+  color: var(--ink-1);
+  font-size: 0.78rem;
+  font-weight: 700;
+  box-shadow: var(--shadow-card);
+}
+
+.sx-header-pill-btn ion-icon {
+  font-size: 15px;
+  color: var(--accent);
+}
+
+/* Animated Sliding Switch Pills */
+.sx-switch-pill {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--seg-count, 3), minmax(0, 1fr));
+  align-items: center;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--surface-sunken);
+  border: 1px solid var(--border-hairline-strong);
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+.sx-switch-pill.sx-switch-full {
+  width: 100%;
+}
+
+.sx-switch-pill.sx-icon-switch {
+  min-width: 68px;
+}
+
+.sx-switch-glider {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 4px;
+  width: calc((100% - 8px) / var(--seg-count, 3));
+  border-radius: 999px;
+  background: var(--accent-gradient);
+  box-shadow: 0 3px 12px var(--primary-glow);
+  pointer-events: none;
+  z-index: 0;
+  transition: transform 0.32s var(--ease-spring, cubic-bezier(0.22, 1, 0.36, 1));
+  will-change: transform;
+}
+
+.sx-switch-glider.is-surface {
+  background: var(--surface);
+  border: 1px solid var(--border-hairline-strong);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+}
+
+.sx-switch-btn {
+  position: relative;
+  z-index: 1;
+  border: none;
+  background: transparent;
+  color: var(--ink-2);
+  font-size: 0.76rem;
+  font-weight: 700;
+  padding: 7px 12px;
+  border-radius: 999px;
+  line-height: 1.1;
+  white-space: nowrap;
+  text-align: center;
+  transition: color 0.2s ease, transform 0.14s ease;
+}
+
+.sx-switch-btn:active {
+  transform: scale(0.95);
+}
+
+.sx-switch-btn.active {
+  color: #ffffff;
+}
+
+.sx-switch-btn.sx-switch-icon-btn {
+  padding: 5px 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+}
+
+.sx-switch-btn.sx-switch-icon-btn.active {
+  color: var(--accent);
+}
+
+.sx-mobile-switch-wrap {
+  padding: 12px 14px 4px;
+}
+
+/* Mobile Dashboard Portfolio Net Position Card */
+.sx-portfolio-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 6px 12px 10px;
+  padding: 14px 16px;
+  border-radius: 22px;
+  background: linear-gradient(135deg, rgba(99, 102, 241, 0.13) 0%, rgba(139, 92, 246, 0.08) 100%);
+  border: 1px solid rgba(99, 102, 241, 0.24);
+  box-shadow: var(--shadow-card);
+}
+
+.sx-pb-left {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.sx-pb-label {
+  font-size: 0.67rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.7px;
+  color: var(--ink-3);
+}
+
+.sx-pb-value-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+.sx-pb-value {
+  font-size: 1.38rem;
+  font-weight: 800;
+  color: var(--ink-1);
+  letter-spacing: -0.5px;
+  line-height: 1.1;
+}
+
+.sx-pb-value.is-credit { color: var(--credit); }
+.sx-pb-value.is-debit { color: var(--debit); }
+
+.sx-pb-tag {
+  font-size: 0.66rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink-2);
+  border: 1px solid var(--border-hairline);
+}
+
+.sx-pb-tag.is-credit {
+  background: var(--credit-soft);
+  color: var(--credit);
+  border-color: rgba(16, 185, 129, 0.28);
+}
+
+.sx-pb-tag.is-debit {
+  background: var(--debit-soft);
+  color: var(--debit);
+  border-color: rgba(244, 63, 94, 0.28);
+}
+
+.sx-pb-stats {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.sx-pb-stat {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.72rem;
+}
+
+.sx-pb-stat-k {
+  color: var(--ink-3);
+  font-weight: 500;
+}
+
+.sx-pb-stat-v {
+  color: var(--ink-1);
+  font-weight: 700;
+}
+
+/* Quick Month Chip Rail (Analytics & History) */
+.sx-chip-rail {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 6px 14px 10px;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.sx-chip-rail::-webkit-scrollbar {
+  display: none;
+}
+
+@media (min-width: 768px) {
+  .sx-chip-rail {
+    padding: 0 0 14px;
+  }
+}
+
+.sx-rail-chip {
+  flex-shrink: 0;
+  padding: 6px 13px;
+  border-radius: 999px;
+  border: 1px solid var(--border-hairline);
+  background: var(--surface);
+  color: var(--ink-2);
+  font-size: 0.74rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.sx-rail-chip.active {
+  background: var(--accent-soft);
+  border-color: rgba(99, 102, 241, 0.38);
+  color: var(--accent);
+  font-weight: 700;
+}
+
+/* Analytics Hero & Progress Rows */
+.sx-hero-mini-amount {
+  margin: 0;
+  font-size: 1.55rem;
+  font-weight: 800;
+  color: var(--ink-1);
+  letter-spacing: -0.5px;
+  line-height: 1.1;
+}
+
+.sx-analytics-mini-pills {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+
+.sx-mini-stat-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--surface-sunken);
+  border: 1px solid var(--border-hairline);
+  font-size: 0.72rem;
+  color: var(--ink-2);
+}
+
+.sx-mini-stat-chip i {
+  font-size: 11px;
+  color: var(--accent);
+}
+
+.sx-mini-stat-chip strong {
+  color: var(--ink-1);
+  font-weight: 700;
+}
+
+.sx-progress-row {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: var(--surface);
+  border: 1px solid var(--border-hairline);
+  margin-bottom: 10px;
+  box-shadow: var(--shadow-card);
+}
+
+.sx-pr-main {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.sx-progress-track {
+  width: 100%;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--surface-sunken);
+  overflow: hidden;
+}
+
+.sx-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.5s var(--ease-spring, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+.sx-cashflow-net {
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  background: var(--surface-sunken);
+  color: var(--ink-2);
+  border: 1px solid var(--border-hairline);
+}
+
+.sx-cashflow-net.credit {
+  background: var(--credit-soft);
+  color: var(--credit);
+  border-color: rgba(16, 185, 129, 0.28);
+}
+
+.sx-cashflow-net.debit {
+  background: var(--debit-soft);
+  color: var(--debit);
+  border-color: rgba(244, 63, 94, 0.28);
+}
+
+/* Profile 4-Tile Metrics & Apple-Style Switch Knob */
+.prof-metrics-grid.sx-metrics-4 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@media (min-width: 576px) and (max-width: 767px) {
+  .prof-metrics-grid.sx-metrics-4 {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.sx-toggle-row {
+  cursor: pointer;
+}
+
+.sx-switch-knob-track {
+  position: relative;
+  width: 46px;
+  height: 26px;
+  border-radius: 999px;
+  background: var(--border-hairline-strong);
+  transition: background 0.24s var(--ease-spring, cubic-bezier(0.22, 1, 0.36, 1));
+  flex-shrink: 0;
+}
+
+.sx-switch-knob-track.is-on {
+  background: var(--accent-gradient);
+}
+
+.sx-switch-knob {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+  transition: transform 0.26s var(--ease-spring, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+.sx-switch-knob-track.is-on .sx-switch-knob {
+  transform: translate3d(20px, 0, 0);
+}
+
 
 
 

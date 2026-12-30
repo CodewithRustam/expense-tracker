@@ -1,10 +1,22 @@
-<!-- Mobile Header (<768px) -->
+<!-- Unified Frosted Mobile Header (<768px) -->
 <ion-header class="ion-no-border mobile-only-header">
   <ion-toolbar [class.animate-header]="playHeaderAnim()">
-    <ion-buttons slot="start">
-      <ion-back-button defaultHref="tabs/home" icon="arrow-back-outline"></ion-back-button>
-    </ion-buttons>
-    <ion-title>Analytics</ion-title>
+    <div class="sx-mobile-page-head">
+      <div class="sx-mobile-title-block">
+        <span class="sx-mobile-eyebrow">Monthly Studio</span>
+        <h1 class="sx-mobile-title">Analytics</h1>
+      </div>
+      @if (groups().length > 0) {
+      <div class="internal-group-selector sx-pressable">
+        <ion-select interface="popover" [value]="selectedRoomId()" (ionChange)="onGroupChange($event)"
+          toggleIcon="chevron-down-outline" class="custom-select">
+          @for (g of groups(); track g.roomId) {
+          <ion-select-option [value]="g.roomId">{{ g.name }}</ion-select-option>
+          }
+        </ion-select>
+      </div>
+      }
+    </div>
   </ion-toolbar>
 </ion-header>
 
@@ -17,15 +29,11 @@
   <div class="page-container analytics-page-container" style="padding-top: 14px;">
     <div class="chart-card skeleton-card" style="display:block;">
       <div class="hero-header-row" style="margin-bottom: 24px;">
-        <div class="internal-group-selector" style="border:none; background:transparent; padding:0;">
-          <ion-skeleton-text animated style="width:110px; height:34px; border-radius:999px; margin:0;"></ion-skeleton-text>
-        </div>
-        <div class="month-nav-pill" style="border:none; background:transparent; padding:0;">
-          <ion-skeleton-text animated style="width:140px; height:34px; border-radius:999px; margin:0;"></ion-skeleton-text>
-        </div>
+        <ion-skeleton-text animated style="width:120px; height:34px; border-radius:999px; margin:0;"></ion-skeleton-text>
+        <ion-skeleton-text animated style="width:140px; height:34px; border-radius:999px; margin:0;"></ion-skeleton-text>
       </div>
-      <div style="height: 260px; margin: 0 -10px; display: flex; justify-content: center; align-items: center;">
-        <ion-skeleton-text animated style="width: 220px; height: 220px; border-radius: 50%; margin: 0;"></ion-skeleton-text>
+      <div style="height: 250px; display: flex; justify-content: center; align-items: center;">
+        <ion-skeleton-text animated style="width: 210px; height: 210px; border-radius: 50%; margin: 0;"></ion-skeleton-text>
       </div>
     </div>
 
@@ -43,7 +51,7 @@
   </div>
   } @else if (groups().length === 0) {
   <div class="page-container analytics-page-container" style="padding-top: 14px; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 65vh;">
-    <div class="onboarding-card modern-empty-card" style="margin-top: 0; width: 100%; max-width: 380px;">
+    <div class="onboarding-card modern-empty-card sx-fade-item" style="margin-top: 0; width: 100%; max-width: 380px;">
       <div class="empty-visual-glow">
         <div class="empty-glow-backdrop"></div>
         <div class="empty-icon-orb">
@@ -59,14 +67,14 @@
       </div>
       <h2 class="empty-banner-title">No analytics yet</h2>
       <p class="empty-banner-desc">Create your first group and start adding expenses to unlock charts, spending trends, and insights.</p>
-      <button class="empty-cta-btn primary" (click)="goToHome()">
+      <button class="empty-cta-btn primary sx-pressable" (click)="goToHome()">
         <ion-icon name="arrow-back-outline"></ion-icon>
         Go to Dashboard
       </button>
     </div>
   </div>
   } @else {
-  <div class="page-container analytics-page-container">
+  <div class="page-container analytics-page-container sx-soft-page">
 
     <!-- ================= DESKTOP / TABLET TOP BAR (>= 768px) ================= -->
     @if (screen.isTabletOrUp()) {
@@ -77,7 +85,7 @@
       </div>
 
       <div class="topbar-actions">
-        <div class="group-selector desktop-room-select">
+        <div class="group-selector desktop-room-select sx-pressable">
           <ion-select interface="popover" [value]="selectedRoomId()" (ionChange)="onGroupChange($event)"
             toggleIcon="chevron-down-outline" class="custom-select">
             @for (g of groups(); track g.roomId) {
@@ -87,17 +95,22 @@
         </div>
 
         <div class="month-nav-pill">
-          <button class="nav-btn" (click)="previousMonth()" [disabled]="isLoading()" aria-label="Previous month">
+          <button class="nav-btn sx-pressable" (click)="previousMonth()" [disabled]="isLoading() || !trendData().previousMonthCode" aria-label="Previous month">
             <ion-icon name="chevron-back-outline"></ion-icon>
           </button>
           <span class="month-label">{{ currentMonthLabel() }}</span>
-          <button class="nav-btn" (click)="nextMonth()" [disabled]="isLoading() || !canNavigateNext()" aria-label="Next month">
+          <button class="nav-btn sx-pressable" (click)="nextMonth()" [disabled]="isLoading() || !canNavigateNext()" aria-label="Next month">
             <ion-icon name="chevron-forward-outline"></ion-icon>
           </button>
         </div>
 
+        <button class="dash-btn-secondary sx-pressable" (click)="openGroupLedger()">
+          <ion-icon name="receipt-outline"></ion-icon>
+          <span>Open Ledger</span>
+        </button>
+
         @if (!isSelectedGroupRemoved()) {
-        <button class="dash-btn-primary" (click)="openAddExpense()">
+        <button class="dash-btn-primary sx-pressable" (click)="openAddExpense()">
           <ion-icon name="add-outline"></ion-icon>
           <span>Add Expense</span>
         </button>
@@ -106,18 +119,15 @@
     </div>
     }
 
-    <!-- ================= MOBILE SEGMENT BAR (< 768px) ================= -->
-    @if (!screen.isTabletOrUp() && hasData()) {
-    <div
-      style="position: sticky; top: -1px; z-index: 100; background: var(--surface-sunken); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); padding: 12px 16px 14px; margin-bottom: 12px;">
-      <div class="neon-segment">
-        <button class="seg-btn" [class.active]="activeTab() === 'categories'" (click)="switchTab('categories')">
-          Categories
-        </button>
-        <button class="seg-btn" [class.active]="activeTab() === 'topSpends'" (click)="switchTab('topSpends')">
-          Top Spends
-        </button>
-      </div>
+    <!-- QUICK MONTH JUMP CHIPS (When group has active months) -->
+    @if (availableMonthOptions().length > 1) {
+    <div class="sx-chip-rail analytics-month-rail">
+      @for (m of availableMonthOptions(); track m.code) {
+      <button type="button" class="sx-rail-chip sx-pressable" [class.active]="selectedMonthCode() === m.code"
+        (click)="selectMonthOption(m.code)">
+        {{ m.label }}
+      </button>
+      }
     </div>
     }
 
@@ -125,8 +135,8 @@
     @if (screen.isTabletOrUp()) {
       @if (hasData()) {
       <!-- KPI STRIP -->
-      <div class="kpi-bento-grid" style="margin-bottom: 18px;">
-        <div class="kpi-card">
+      <div class="kpi-bento-grid sx-fade-item" style="margin-bottom: 18px;">
+        <div class="kpi-card sx-pressable">
           <div class="kpi-top">
             <span class="kpi-label">Monthly Spend</span>
             <div class="kpi-icon kpi-indigo"><ion-icon name="wallet-outline"></ion-icon></div>
@@ -135,36 +145,36 @@
           <span class="kpi-sub">{{ currentMonthLabel() }}</span>
         </div>
 
-        <div class="kpi-card">
+        <div class="kpi-card sx-pressable">
           <div class="kpi-top">
             <span class="kpi-label">Top Spender</span>
             <div class="kpi-icon kpi-emerald"><ion-icon name="person-outline"></ion-icon></div>
           </div>
-          <span class="kpi-value">{{ topSpender()?.name || '-' }}</span>
-          <span class="kpi-sub">Paid ₹{{ (topSpender()?.monthlyExpenses?.[0] || 0) | number:'1.0-0' }}</span>
+          <span class="kpi-value">{{ trendData().topSpenderName || '-' }}</span>
+          <span class="kpi-sub">Paid ₹{{ (trendData().topSpenderAmount || 0) | number:'1.0-0' }}</span>
         </div>
 
-        <div class="kpi-card">
+        <div class="kpi-card sx-pressable">
           <div class="kpi-top">
             <span class="kpi-label">Top Category</span>
             <div class="kpi-icon kpi-amber"><ion-icon name="pricetag-outline"></ion-icon></div>
           </div>
-          <span class="kpi-value">{{ topCategory()?.categoryName || '-' }}</span>
-          <span class="kpi-sub">{{ getCategoryPercentage(topCategory()?.monthlyTotals?.[0] || 0) }}% of spend (₹{{ (topCategory()?.monthlyTotals?.[0] || 0) | number:'1.0-0' }})</span>
+          <span class="kpi-value">{{ trendData().topCategoryName || '-' }}</span>
+          <span class="kpi-sub">₹{{ (trendData().topCategoryAmount || 0) | number:'1.0-0' }} spend</span>
         </div>
 
-        <div class="kpi-card">
+        <div class="kpi-card sx-pressable">
           <div class="kpi-top">
             <span class="kpi-label">Active Categories</span>
             <div class="kpi-icon kpi-rose"><ion-icon name="layers-outline"></ion-icon></div>
           </div>
           <span class="kpi-value">{{ trendData().categoryExpenses.length }}</span>
-          <span class="kpi-sub">{{ trendData().members.length }} active members</span>
+          <span class="kpi-sub">{{ trendData().members.length }} contributors</span>
         </div>
       </div>
 
       <!-- CHARTS ROW: MEMBER DONUT + CATEGORY BAR -->
-      <div class="analytics-bento-row">
+      <div class="analytics-bento-row sx-fade-item">
         <div class="chart-card analytics-bento-donut">
           <div class="bento-card-header">
             <div>
@@ -206,8 +216,8 @@
         </div>
       </div>
 
-      <!-- DETAILS ROW: CATEGORIES LIST + TOP SPENDS SIDE BY SIDE -->
-      <div class="analytics-details-grid">
+      <!-- DETAILS ROW: CATEGORIES WITH PROGRESS + TOP SPENDS -->
+      <div class="analytics-details-grid sx-fade-item">
         <div class="bento-panel-card">
           <div class="bento-card-header">
             <div>
@@ -218,15 +228,20 @@
           </div>
           <div class="row-list">
             @for (c of trendData().categoryExpenses; track c.categoryName) {
-            <div class="row-item">
-              <div class="icon-box">
-                <i [class]="c.iconName" [style.color]="getIconColor(c.iconName)"></i>
+            <div class="sx-progress-row">
+              <div class="sx-pr-main">
+                <div class="icon-box">
+                  <i [class]="c.iconName" [style.color]="c.colorHex || '#6366f1'"></i>
+                </div>
+                <div class="text-group">
+                  <span class="item-name">{{ c.categoryName || 'Unknown' }}</span>
+                  <span class="item-meta">{{ c.percentage ?? 0 }}% of monthly spend</span>
+                </div>
+                <div class="card-amount">₹{{ (c.monthlyTotals[0] || 0) | number:'1.0-0' }}</div>
               </div>
-              <div class="text-group">
-                <span class="item-name">{{ c.categoryName || 'Unknown' }}</span>
-                <span class="item-meta">{{ getCategoryPercentage(getCategoryTotal(c)) }}% of monthly total</span>
+              <div class="sx-progress-track">
+                <div class="sx-progress-fill" [style.width.%]="c.percentage ?? 0" [style.background]="c.colorHex || '#6366f1'"></div>
               </div>
-              <div class="card-amount">₹{{ getCategoryTotal(c) | number:'1.0-0' }}</div>
             </div>
             }
           </div>
@@ -236,28 +251,33 @@
           <div class="bento-card-header">
             <div>
               <span class="balance-label">Highlights</span>
-              <h3 class="bento-card-title">Top Spends</h3>
+              <h3 class="bento-card-title">Top Spends &amp; Payers</h3>
             </div>
             <span class="section-count">{{ trendData().topSpends.length }}</span>
           </div>
           <div class="row-list">
             @for (t of trendData().topSpends; track t.categoryName) {
-            <div class="row-item">
-              <div class="icon-box">
-                <i [class]="t.iconName" [style.color]="getIconColor(t.iconName)"></i>
+            <div class="sx-progress-row">
+              <div class="sx-pr-main">
+                <div class="icon-box">
+                  <i [class]="t.iconName" [style.color]="t.colorHex || '#6366f1'"></i>
+                </div>
+                <div class="text-group">
+                  <span class="item-name">{{ t.categoryName }}</span>
+                  <span class="item-meta">{{ t.dateLabel || currentMonthLabel() }} &bull; {{ t.percentage ?? 0 }}%</span>
+                </div>
+                <div class="card-amount">₹{{ (t.monthlyTotals[0] || 0) | number:'1.0-0' }}</div>
               </div>
-              <div class="text-group">
-                <span class="item-name">{{ t.categoryName }}</span>
-                <span class="item-meta">{{ getLatestDate(t.monthlyTotals) | date:'MMM yyyy' }}</span>
+              <div class="sx-progress-track">
+                <div class="sx-progress-fill" [style.width.%]="t.percentage ?? 0" [style.background]="t.colorHex || '#8b5cf6'"></div>
               </div>
-              <div class="card-amount">₹{{ getTopSpendTotal(t) | number:'1.0-0' }}</div>
             </div>
             }
           </div>
         </div>
       </div>
       } @else {
-      <div class="chart-card">
+      <div class="chart-card sx-fade-item">
         <div class="analytics-empty-banner">
           <div class="empty-visual-glow">
             <div class="empty-glow-backdrop"></div>
@@ -284,18 +304,18 @@
           </p>
           <div class="empty-banner-actions">
             @if (canJumpToLatestActiveMonth()) {
-            <button class="empty-cta-btn secondary" (click)="jumpToLatestActiveMonth()" [disabled]="isLoading()">
+            <button class="empty-cta-btn secondary sx-pressable" (click)="jumpToLatestActiveMonth()" [disabled]="isLoading()">
               <ion-icon name="flash-outline"></ion-icon>
               Jump to {{ latestActiveMonthLabel() }}
             </button>
-            } @else if (hasEverHadExpenses()) {
-            <button class="empty-cta-btn secondary" (click)="previousMonth()" [disabled]="isLoading()">
+            } @else if (hasEverHadExpenses() && trendData().previousMonthCode) {
+            <button class="empty-cta-btn secondary sx-pressable" (click)="previousMonth()" [disabled]="isLoading()">
               <ion-icon name="chevron-back-outline"></ion-icon>
               Previous Month
             </button>
             }
             @if (!isSelectedGroupRemoved()) {
-            <button class="empty-cta-btn primary" (click)="openAddExpense()">
+            <button class="empty-cta-btn primary sx-pressable" (click)="openAddExpense()">
               <ion-icon name="add-circle-outline"></ion-icon>
               Add Expense
             </button>
@@ -306,29 +326,43 @@
       }
     } @else {
     <!-- ================= MOBILE & SMALL TABLET VIEW (< 768px) ================= -->
-    <div class="chart-card">
+
+    <!-- HERO DONUT + SUMMARY CARD -->
+    <div class="chart-card sx-fade-item">
       <div class="hero-header-row analytics-header-wrap">
-        <div class="internal-group-selector">
-          <ion-select interface="popover" [value]="selectedRoomId()" (ionChange)="onGroupChange($event)"
-            toggleIcon="chevron-down-outline" class="custom-select">
-            @for (g of groups(); track g.roomId) {
-            <ion-select-option [value]="g.roomId">{{ g.name }}</ion-select-option>
-            }
-          </ion-select>
+        <div class="hero-info">
+          <span class="balance-label">Monthly Spend</span>
+          <h2 class="sx-hero-mini-amount">₹{{ monthlyTotal() | number:'1.0-0' }}</h2>
         </div>
 
         <div class="month-nav-pill">
-          <button class="nav-btn" (click)="previousMonth()" [disabled]="isLoading()" aria-label="Previous month">
+          <button class="nav-btn sx-pressable" (click)="previousMonth()" [disabled]="isLoading() || !trendData().previousMonthCode" aria-label="Previous month">
             <ion-icon name="chevron-back-outline"></ion-icon>
           </button>
           <span class="month-label">{{ currentMonthLabel() }}</span>
-          <button class="nav-btn" (click)="nextMonth()" [disabled]="isLoading() || !canNavigateNext()" aria-label="Next month">
+          <button class="nav-btn sx-pressable" (click)="nextMonth()" [disabled]="isLoading() || !canNavigateNext()" aria-label="Next month">
             <ion-icon name="chevron-forward-outline"></ion-icon>
           </button>
         </div>
       </div>
 
       @if (hasData()) {
+      <!-- Mini Spotlight Tags -->
+      <div class="sx-analytics-mini-pills">
+        @if (trendData().topCategoryName) {
+        <span class="sx-mini-stat-chip">
+          <i class="fa-solid fa-tag"></i>
+          Top: <strong>{{ trendData().topCategoryName }}</strong>
+        </span>
+        }
+        @if (trendData().topSpenderName) {
+        <span class="sx-mini-stat-chip">
+          <i class="fa-solid fa-crown"></i>
+          Leader: <strong>{{ trendData().topSpenderName }}</strong>
+        </span>
+        }
+      </div>
+
       <div class="chart-wrapper">
         @if (renderChart()) {
         <apx-chart width="100%" [series]="chartOptions().series" [chart]="chartOptions().chart"
@@ -372,18 +406,18 @@
         </p>
         <div class="empty-banner-actions">
           @if (canJumpToLatestActiveMonth()) {
-            <button class="empty-cta-btn secondary" (click)="jumpToLatestActiveMonth()" [disabled]="isLoading()">
+            <button class="empty-cta-btn secondary sx-pressable" (click)="jumpToLatestActiveMonth()" [disabled]="isLoading()">
               <ion-icon name="flash-outline"></ion-icon>
               Jump to {{ latestActiveMonthLabel() }}
             </button>
-          } @else if (hasEverHadExpenses()) {
-            <button class="empty-cta-btn secondary" (click)="previousMonth()" [disabled]="isLoading()">
+          } @else if (hasEverHadExpenses() && trendData().previousMonthCode) {
+            <button class="empty-cta-btn secondary sx-pressable" (click)="previousMonth()" [disabled]="isLoading()">
               <ion-icon name="chevron-back-outline"></ion-icon>
               Previous Month
             </button>
           }
           @if (!isSelectedGroupRemoved()) {
-            <button class="empty-cta-btn primary" (click)="openAddExpense()">
+            <button class="empty-cta-btn primary sx-pressable" (click)="openAddExpense()">
               <ion-icon name="add-circle-outline"></ion-icon>
               Add Expense
             </button>
@@ -393,20 +427,41 @@
       }
     </div>
 
+    <!-- ANIMATED 3-WAY SLIDING SWITCH BAR (< 768px) -->
     @if (hasData()) {
-    <div class="list-wrapper">
+    <div class="sx-mobile-switch-wrap">
+      <div class="sx-switch-pill sx-switch-full" role="tablist" style="--seg-count: 3;">
+        <div class="sx-switch-glider" [style.transform]="'translate3d(' + (activeTabIndex() * 100) + '%, 0, 0)'" aria-hidden="true"></div>
+        <button type="button" class="sx-switch-btn" [class.active]="activeTab() === 'categories'" (click)="switchTab('categories')">
+          Categories
+        </button>
+        <button type="button" class="sx-switch-btn" [class.active]="activeTab() === 'topSpends'" (click)="switchTab('topSpends')">
+          Top Spends
+        </button>
+        <button type="button" class="sx-switch-btn" [class.active]="activeTab() === 'members'" (click)="switchTab('members')">
+          Splitters
+        </button>
+      </div>
+    </div>
+
+    <div class="list-wrapper sx-fade-item">
       @if (activeTab() === 'categories') {
       <div class="row-list analytics-mobile-grid">
         @for (c of trendData().categoryExpenses; track c.categoryName) {
-        <div class="row-item">
-          <div class="icon-box">
-            <i [class]="c.iconName" [style.color]="getIconColor(c.iconName)"></i>
+        <div class="sx-progress-row sx-pressable">
+          <div class="sx-pr-main">
+            <div class="icon-box">
+              <i [class]="c.iconName" [style.color]="c.colorHex || '#6366f1'"></i>
+            </div>
+            <div class="text-group">
+              <span class="item-name">{{ c.categoryName || 'Unknown' }}</span>
+              <span class="item-meta">{{ c.monthLabel || currentMonthLabel() }} &bull; {{ c.percentage ?? 0 }}%</span>
+            </div>
+            <div class="card-amount">₹{{ (c.monthlyTotals[0] || 0) | number:'1.0-0' }}</div>
           </div>
-          <div class="text-group">
-            <span class="item-name">{{ c.categoryName || 'Unknown' }}</span>
-            <span class="item-meta">{{ getLatestDate(c.monthlyTotals) | date:'MMM yyyy' }}</span>
+          <div class="sx-progress-track">
+            <div class="sx-progress-fill" [style.width.%]="c.percentage ?? 0" [style.background]="c.colorHex || '#6366f1'"></div>
           </div>
-          <div class="card-amount">₹{{ getCategoryTotal(c) | number:'1.0-0' }}</div>
         </div>
         }
       </div>
@@ -415,15 +470,42 @@
       @if (activeTab() === 'topSpends') {
       <div class="row-list analytics-mobile-grid">
         @for (t of trendData().topSpends; track t.categoryName) {
-        <div class="row-item">
-          <div class="icon-box">
-            <i [class]="t.iconName" [style.color]="getIconColor(t.iconName)"></i>
+        <div class="sx-progress-row sx-pressable">
+          <div class="sx-pr-main">
+            <div class="icon-box">
+              <i [class]="t.iconName" [style.color]="t.colorHex || '#6366f1'"></i>
+            </div>
+            <div class="text-group">
+              <span class="item-name">{{ t.categoryName }}</span>
+              <span class="item-meta">{{ t.dateLabel || currentMonthLabel() }} &bull; {{ t.percentage ?? 0 }}%</span>
+            </div>
+            <div class="card-amount">₹{{ (t.monthlyTotals[0] || 0) | number:'1.0-0' }}</div>
           </div>
-          <div class="text-group">
-            <span class="item-name">{{ t.categoryName }}</span>
-            <span class="item-meta">{{ getLatestDate(t.monthlyTotals) | date:'MMM dd' }}</span>
+          <div class="sx-progress-track">
+            <div class="sx-progress-fill" [style.width.%]="t.percentage ?? 0" [style.background]="t.colorHex || '#8b5cf6'"></div>
           </div>
-          <div class="card-amount">₹{{ getTopSpendTotal(t) | number:'1.0-0' }}</div>
+        </div>
+        }
+      </div>
+      }
+
+      @if (activeTab() === 'members') {
+      <div class="row-list analytics-mobile-grid">
+        @for (m of trendData().members; track m.name) {
+        <div class="sx-progress-row sx-pressable" (click)="openGroupLedger()">
+          <div class="sx-pr-main">
+            <div class="sx-avatar-monogram small" [style.background]="m.colorHex || 'var(--accent-gradient)'">
+              {{ m.initials || (m.name ? m.name.charAt(0).toUpperCase() : 'M') }}
+            </div>
+            <div class="text-group">
+              <span class="item-name">{{ m.name || 'Member' }}</span>
+              <span class="item-meta">{{ m.sharePercentage ?? 0 }}% of group spend</span>
+            </div>
+            <div class="card-amount">₹{{ (m.monthlyExpenses[0] || 0) | number:'1.0-0' }}</div>
+          </div>
+          <div class="sx-progress-track">
+            <div class="sx-progress-fill" [style.width.%]="m.sharePercentage ?? 0" [style.background]="m.colorHex || '#6366f1'"></div>
+          </div>
         </div>
         }
       </div>

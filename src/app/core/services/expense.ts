@@ -12,6 +12,8 @@ import { Settlement } from '../models/Settlement/Settlement';
 import { SettlementDetail } from '../models/Settlement/SettlementDetail';
 import { DashboardAnalytics, DashboardRange } from '../models/Expense/DashboardAnalytics';
 import { AiInsight, ParseExpenseAiRequest, ParsedExpenseAiResponse } from '../models/Expense/AiModels';
+import { PortfolioOverview } from '../models/Expense/PortfolioOverview';
+import { UserHistoryFeed } from '../models/Expense/HistoryFeed';
 
 @Injectable({
   providedIn: 'root'
@@ -102,6 +104,29 @@ export class ExpenseService {
       map(response => ({
         userExpenseResponse: response.data as UserExpenseResponse[]
       }))
+    );
+  }
+
+  getHistoryFeed(params?: {
+    month?: string | null;
+    type?: 'all' | 'credit' | 'debit';
+    roomId?: number | null;
+    search?: string;
+  }): Observable<{ success: boolean; data?: UserHistoryFeed; message?: string }> {
+    const query = new URLSearchParams();
+    if (params?.month) query.set('month', params.month);
+    if (params?.type) query.set('type', params.type);
+    if (params?.roomId) query.set('roomId', String(params.roomId));
+    if (params?.search?.trim()) query.set('search', params.search.trim());
+    const qs = query.toString();
+    return this.apiService.get<{ success: boolean; data?: UserHistoryFeed; message?: string }>(
+      qs ? `history/feed?${qs}` : `history/feed`
+    );
+  }
+
+  getPortfolioOverview(): Observable<{ success: boolean; data?: PortfolioOverview; message?: string }> {
+    return this.apiService.get<{ success: boolean; data?: PortfolioOverview; message?: string }>(
+      `analytics/portfolio`
     );
   }
 

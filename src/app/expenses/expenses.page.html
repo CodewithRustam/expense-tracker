@@ -28,12 +28,12 @@
       </div>
 
       <div class="topbar-actions">
-        <button *ngIf="!isCurrentUserRemoved()" class="dash-btn-primary" (click)="openAddExpenseModal()">
+        <button *ngIf="!isCurrentUserRemoved()" class="dash-btn-primary sx-pressable" (click)="openAddExpenseModal()">
           <ion-icon name="add-outline"></ion-icon>
           <span>Add Expense</span>
         </button>
 
-        <ion-button aria-label="Group options" fill="clear" (click)="openRoomOptions()" style="--padding-start: 4px; --padding-end: 4px;">
+        <ion-button aria-label="Group options" fill="clear" class="sx-pressable" (click)="openRoomOptions()" style="--padding-start: 4px; --padding-end: 4px;">
           <ion-icon name="ellipsis-vertical" slot="icon-only" style="color: var(--ink-2); font-size: 20px;"></ion-icon>
         </ion-button>
       </div>
@@ -62,12 +62,12 @@
               </div>
 
               <div class="month-capsule">
-                <ion-button fill="clear" (click)="previousMonth()" [disabled]="isPrevMonthDisabled()"
+                <ion-button fill="clear" class="sx-pressable" (click)="previousMonth()" [disabled]="isPrevMonthDisabled()"
                   aria-label="Previous month">
                   <i class="fa-solid fa-chevron-left"></i>
                 </ion-button>
                 <span class="selected-month">{{ selectedMonth() }}</span>
-                <ion-button fill="clear" (click)="nextMonth()" [disabled]="isNextMonthDisabled()" aria-label="Next month">
+                <ion-button fill="clear" class="sx-pressable" (click)="nextMonth()" [disabled]="isNextMonthDisabled()" aria-label="Next month">
                   <i class="fa-solid fa-chevron-right"></i>
                 </ion-button>
               </div>

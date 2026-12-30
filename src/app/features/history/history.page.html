@@ -1,10 +1,24 @@
-<!-- Mobile Header (<768px) -->
+<!-- Unified Frosted Mobile Header (<768px) -->
 <ion-header class="ion-no-border mobile-only-header" [class.is-stuck]="isSticky()">
   <ion-toolbar [class.animate-header]="playHeaderAnim()">
-    <ion-buttons slot="start">
-      <ion-back-button defaultHref="tabs/home" icon="arrow-back-outline"></ion-back-button>
-    </ion-buttons>
-    <ion-title>History</ion-title>
+    <div class="sx-mobile-page-head">
+      <div class="sx-mobile-title-block">
+        <span class="sx-mobile-eyebrow">{{ selectedMonthLabel() }}</span>
+        <h1 class="sx-mobile-title">History</h1>
+      </div>
+
+      @if (feed(); as fd) {
+      <div class="month-nav-pill">
+        <button type="button" class="nav-btn sx-pressable" (click)="previousMonth()" [disabled]="!fd.hasPrevious" aria-label="Previous month">
+          <ion-icon name="chevron-back-outline"></ion-icon>
+        </button>
+        <span class="month-label">{{ selectedMonthLabel() }}</span>
+        <button type="button" class="nav-btn sx-pressable" (click)="nextMonth()" [disabled]="!fd.hasNext" aria-label="Next month">
+          <ion-icon name="chevron-forward-outline"></ion-icon>
+        </button>
+      </div>
+      }
+    </div>
   </ion-toolbar>
 </ion-header>
 
@@ -13,7 +27,7 @@
     <ion-refresher-content></ion-refresher-content>
   </ion-refresher>
 
-  <div class="page-container history-page-container">
+  <div class="page-container history-page-container sx-soft-page">
     @if (isLoading()) {
       <div class="skeleton-wrapper" style="padding: 14px 16px;">
         <div class="summary-skel" style="margin-bottom: 16px;">
@@ -22,89 +36,102 @@
         </div>
         <app-skeleton-list [count]="5"></app-skeleton-list>
       </div>
-    } @else if (months().length === 0) {
+    } @else if (!hasAnyHistory()) {
       <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 55vh; padding: 16px;">
-        <div class="onboarding-card" style="margin-top: 0;">
+        <div class="onboarding-card sx-fade-item" style="margin-top: 0;">
           <div class="onboarding-icon">
             <ion-icon name="receipt-outline"></ion-icon>
           </div>
           <h2 class="onboarding-title">No history yet</h2>
-          <p class="onboarding-message">Your personal transaction history will appear here once you log expenses in a group.</p>
+          <p class="onboarding-message">Your expenses and settlements will appear here once you log activity in a group.</p>
         </div>
       </div>
-    } @else {
+    } @else if (feed(); as fd) {
 
       <!-- DESKTOP / TABLET TOP BAR (>= 768px) -->
       @if (screen.isTabletOrUp()) {
       <div class="dashboard-desktop-topbar">
         <div class="topbar-greeting">
-          <span class="topbar-eyebrow">{{ selectedMonth() }}</span>
-          <h1 class="topbar-title">Transaction History</h1>
+          <span class="topbar-eyebrow">{{ selectedMonthLabel() }}</span>
+          <h1 class="topbar-title">Activity &amp; Cashflow</h1>
         </div>
 
         <div class="topbar-actions">
-          <div class="filter-track desktop-filter-track" role="tablist">
-            <button type="button" class="filter-chip" role="tab" [class.active]="filterType() === 'all'" (click)="filterExpenses('all')">All</button>
-            <button type="button" class="filter-chip credit" role="tab" [class.active]="filterType() === 'credit'" (click)="filterExpenses('credit')">
-              <ion-icon name="arrow-down-outline"></ion-icon> Received
-            </button>
-            <button type="button" class="filter-chip debit" role="tab" [class.active]="filterType() === 'debit'" (click)="filterExpenses('debit')">
-              <ion-icon name="arrow-up-outline"></ion-icon> Spent
-            </button>
+          <div class="sx-switch-pill" role="tablist" style="--seg-count: 3; min-width: 270px;">
+            <div class="sx-switch-glider" [style.transform]="'translate3d(' + (filterIndex() * 100) + '%, 0, 0)'" aria-hidden="true"></div>
+            <button type="button" class="sx-switch-btn" role="tab" [class.active]="filterType() === 'all'" (click)="filterExpenses('all')">All</button>
+            <button type="button" class="sx-switch-btn" role="tab" [class.active]="filterType() === 'credit'" (click)="filterExpenses('credit')">Received</button>
+            <button type="button" class="sx-switch-btn" role="tab" [class.active]="filterType() === 'debit'" (click)="filterExpenses('debit')">Spent</button>
           </div>
 
           <div class="month-nav-pill">
-            <button type="button" class="nav-btn" (click)="previousMonth()" [disabled]="currentMonthIndex() === 0" aria-label="Previous month">
+            <button type="button" class="nav-btn sx-pressable" (click)="previousMonth()" [disabled]="!fd.hasPrevious" aria-label="Previous month">
               <ion-icon name="chevron-back-outline"></ion-icon>
             </button>
-            <span class="month-label">{{ selectedMonth() }}</span>
-            <button type="button" class="nav-btn" (click)="nextMonth()" [disabled]="currentMonthIndex() === months().length - 1" aria-label="Next month">
+            <span class="month-label">{{ selectedMonthLabel() }}</span>
+            <button type="button" class="nav-btn sx-pressable" (click)="nextMonth()" [disabled]="!fd.hasNext" aria-label="Next month">
               <ion-icon name="chevron-forward-outline"></ion-icon>
             </button>
           </div>
         </div>
       </div>
+      }
 
+      <!-- QUICK MONTH CHIPS -->
+      @if (availableMonths().length > 1) {
+      <div class="sx-chip-rail history-month-rail">
+        @for (m of availableMonths(); track m.code) {
+        <button type="button" class="sx-rail-chip sx-pressable" [class.active]="fd.selectedMonthCode === m.code"
+          (click)="selectMonthOption(m.code)">
+          {{ m.label }}
+        </button>
+        }
+      </div>
+      }
+
+      @if (screen.isTabletOrUp()) {
       <!-- DESKTOP KPI STRIP -->
-      <div class="kpi-bento-grid history-kpi-grid" style="margin-bottom: 18px;">
-        <div class="kpi-card">
+      <div class="kpi-bento-grid history-kpi-grid sx-fade-item" style="margin-bottom: 18px;">
+        <div class="kpi-card sx-pressable">
           <div class="kpi-top">
             <span class="kpi-label">{{ filterType() === 'all' ? 'Total Activity' : filterType() === 'credit' ? 'Total Received' : 'Total Spent' }}</span>
             <div class="kpi-icon kpi-indigo"><ion-icon name="wallet-outline"></ion-icon></div>
           </div>
-          <span class="kpi-value">₹{{ total() | number:'1.2-2' }}</span>
-          <span class="kpi-sub">{{ selectedMonth() }}</span>
+          <span class="kpi-value">₹{{ totalDisplay() | number:'1.0-0' }}</span>
+          <span class="kpi-sub">
+            Spent ₹{{ fd.totalSpent | number:'1.0-0' }} &bull; Received ₹{{ fd.totalReceived | number:'1.0-0' }}
+          </span>
         </div>
 
-        <div class="kpi-card">
+        <div class="kpi-card sx-pressable">
           <div class="kpi-top">
             <span class="kpi-label">Entries</span>
             <div class="kpi-icon kpi-emerald"><ion-icon name="list-outline"></ion-icon></div>
           </div>
-          <span class="kpi-value">{{ filteredExpenses().length }}</span>
-          <span class="kpi-sub">Across {{ roomBreakdown().length }} room{{ roomBreakdown().length === 1 ? '' : 's' }}</span>
+          <span class="kpi-value">{{ fd.totalCount }}</span>
+          <span class="kpi-sub">Across {{ roomBreakdown().length }} group{{ roomBreakdown().length === 1 ? '' : 's' }}</span>
         </div>
 
-        <div class="kpi-card">
+        <div class="kpi-card sx-pressable">
           <div class="kpi-top">
             <span class="kpi-label">Largest Entry</span>
             <div class="kpi-icon kpi-amber"><ion-icon name="flash-outline"></ion-icon></div>
           </div>
-          <span class="kpi-value">{{ largestExpense() ? ('₹' + (largestExpense()!.total | number:'1.0-0')) : '-' }}</span>
-          <span class="kpi-sub">{{ largestExpense()?.name || 'No entries' }}</span>
+          <span class="kpi-value">{{ largestEntry() ? ('₹' + (largestEntry()!.amount | number:'1.0-0')) : '-' }}</span>
+          <span class="kpi-sub">{{ largestEntry()?.title || 'No entries' }}</span>
         </div>
       </div>
 
       <!-- DESKTOP 2-COL BENTO: ROOM DISTRIBUTION + DATE-GROUPED LEDGER -->
-      <div class="history-desktop-grid">
+      <div class="history-desktop-grid sx-fade-item">
         <div class="bento-panel-card history-chart-panel">
           <div class="bento-card-header">
             <div>
               <span class="balance-label">By Group</span>
-              <h3 class="bento-card-title">Where You Spent</h3>
+              <h3 class="bento-card-title">Where You Transacted</h3>
             </div>
-            @if (selectedRoomFilter() !== 'all') {
-            <button type="button" class="panel-action-link" (click)="selectRoomFilter('all')">
+            @if (selectedRoomId() !== null) {
+            <button type="button" class="panel-action-link sx-pressable" (click)="selectRoomFilter(null)">
               Show all
             </button>
             } @else {
@@ -112,7 +139,7 @@
             }
           </div>
 
-          @if (!isLoadingExpenses() && roomBreakdown().length > 0) {
+          @if (roomBreakdown().length > 0) {
             @if (renderChart()) {
             <apx-chart width="100%" [series]="roomDonutOptions().series" [chart]="roomDonutOptions().chart"
               [labels]="roomDonutOptions().labels" [colors]="roomDonutOptions().colors"
@@ -123,16 +150,16 @@
             }
 
             <div class="hist-room-bars">
-              @for (rb of roomBreakdown(); track rb.room) {
-              <button type="button" class="hist-room-filter-row" [class.active]="selectedRoomFilter() === rb.room"
-                (click)="selectRoomFilter(rb.room)">
-                <span class="hist-rf-name">{{ rb.room }}</span>
-                <span class="hist-rf-val">₹{{ rb.total | number:'1.0-0' }}</span>
+              @for (rb of roomBreakdown(); track rb.roomId) {
+              <button type="button" class="hist-room-filter-row sx-pressable" [class.active]="selectedRoomId() === rb.roomId"
+                (click)="selectRoomFilter(rb.roomId)">
+                <span class="hist-rf-name">{{ rb.roomName }}</span>
+                <span class="hist-rf-val">₹{{ rb.totalAmount | number:'1.0-0' }} ({{ rb.percentage }}%)</span>
               </button>
               }
             </div>
           } @else {
-            <app-empty-state iconName="pie-chart-outline" title="No group data" message="No activity for {{ selectedMonth() }}"></app-empty-state>
+            <app-empty-state iconName="pie-chart-outline" title="No group data" [message]="'No activity for ' + selectedMonthLabel()"></app-empty-state>
           }
         </div>
 
@@ -141,38 +168,38 @@
             <div class="tl-search-box history-search-box">
               <i class="fa-solid fa-magnifying-glass search-icon"></i>
               <input type="text" [value]="searchQuery()" (input)="onSearchInput($event)"
-                placeholder="Search item or group..." class="tl-search-input" autocomplete="off" />
+                placeholder="Search item, category, or group..." class="tl-search-input" autocomplete="off" />
               @if (searchQuery()) {
-              <button type="button" class="tl-clear-btn" (click)="clearSearch()" aria-label="Clear search">
+              <button type="button" class="tl-clear-btn sx-pressable" (click)="clearSearch()" aria-label="Clear search">
                 <i class="fa-solid fa-xmark"></i>
               </button>
               }
             </div>
-            <span class="section-count">{{ filteredExpenses().length }} items</span>
+            <span class="section-count">{{ fd.totalCount }} items</span>
           </div>
 
-          @if (!isLoadingExpenses()) {
-            @if (dateGroupedExpenses().length > 0) {
+          @if (!isRefreshingFeed()) {
+            @if (dateGroups().length > 0) {
               <div class="hist-timeline-wrap">
-                @for (group of dateGroupedExpenses(); track group.label) {
+                @for (group of dateGroups(); track group.dateKey) {
                 <div class="hist-date-section">
                   <div class="hist-date-header">
                     <span class="hist-date-label">{{ group.label }}</span>
-                    <span class="hist-date-total">₹{{ group.totalAmount | number:'1.0-0' }} &bull; {{ group.items.length }}</span>
+                    <span class="hist-date-total">₹{{ group.totalAmount | number:'1.0-0' }} &bull; {{ group.count }}</span>
                   </div>
 
                   <div class="rev-unified-card hist-group-card">
-                    @for (expense of group.items; track expense.name + expense.date + $index; let last = $last) {
-                    <div class="hist-tx-row">
+                    @for (item of group.items; track (item.expenseId || item.settlementId || $index); let last = $last) {
+                    <div class="hist-tx-row sx-pressable clickable" (click)="openItemLedger(item)">
                       <div class="hist-tx-icon">
-                        <i [class]="expense.iconName" [style.color]="getIconColor(expense.iconName)"></i>
+                        <i [class]="item.iconName" [style.color]="item.colorHex || '#6366f1'"></i>
                       </div>
                       <div class="hist-tx-body">
-                        <span class="hist-tx-title">{{ expense.name }}</span>
-                        <span class="hist-tx-room">{{ expense.room }}</span>
+                        <span class="hist-tx-title">{{ item.title }}</span>
+                        <span class="hist-tx-room">{{ item.subtitle }}</span>
                       </div>
-                      <span class="hist-tx-amount" [ngClass]="expense.type">
-                        {{ expense.type === 'credit' ? '+' : '-' }}₹{{ expense.total | number:'1.0-0' }}
+                      <span class="hist-tx-amount" [ngClass]="item.direction">
+                        {{ item.direction === 'credit' ? '+' : '-' }}₹{{ item.amount | number:'1.0-0' }}
                       </span>
                     </div>
                     @if (!last) {
@@ -184,7 +211,12 @@
                 }
               </div>
             } @else {
-              <app-empty-state iconName="file-tray-outline" title="No matching entries" message="No transactions match your filters in {{ selectedMonth() }}"></app-empty-state>
+              <app-empty-state iconName="file-tray-outline" title="No matching entries" [message]="'No transactions match your filters in ' + selectedMonthLabel()"></app-empty-state>
+              @if (filterType() !== 'all' || selectedRoomId() !== null || searchQuery()) {
+              <div style="text-align: center; margin-top: 8px;">
+                <button type="button" class="empty-cta-btn secondary sx-pressable" (click)="resetAllFilters()">Reset Filters</button>
+              </div>
+              }
             }
           } @else {
             <app-skeleton-list [count]="4"></app-skeleton-list>
@@ -194,39 +226,31 @@
 
       } @else {
       <!-- MOBILE & SMALL TABLET VIEW (< 768px) -->
-      <div class="hist-mobile-shell">
+      <div class="hist-mobile-shell sx-fade-item">
 
-        <!-- HERO SUMMARY CARD -->
+        <!-- HERO CASHFLOW SUMMARY + SWITCH CARD -->
         <div class="hist-hero-card">
           <div class="hist-hero-top">
             <span class="balance-label">{{ filterType() === 'all' ? 'Total activity' : filterType() === 'credit' ? 'Total received' : 'Total spent' }}</span>
-            <div class="month-nav-pill">
-              <button type="button" class="nav-btn" (click)="previousMonth()" [disabled]="currentMonthIndex() === 0" aria-label="Previous month">
-                <ion-icon name="chevron-back-outline"></ion-icon>
-              </button>
-              <span class="month-label">{{ selectedMonth() }}</span>
-              <button type="button" class="nav-btn" (click)="nextMonth()" [disabled]="currentMonthIndex() === months().length - 1" aria-label="Next month">
-                <ion-icon name="chevron-forward-outline"></ion-icon>
-              </button>
-            </div>
-          </div>
-
-          <div class="hist-hero-val-row">
-            <h1 class="hist-hero-amount">₹{{ total() | number:'1.2-2' }}</h1>
             <div class="hist-hero-meta-pills">
-              <span class="hist-meta-pill">{{ filteredExpenses().length }} txns</span>
+              <span class="hist-meta-pill">{{ fd.totalCount }} txns</span>
               <span class="hist-meta-pill">{{ roomBreakdown().length }} groups</span>
             </div>
           </div>
 
-          <div class="filter-track" role="tablist" style="margin-top: 12px;">
-            <button type="button" class="filter-chip" role="tab" [class.active]="filterType() === 'all'" (click)="filterExpenses('all')">All</button>
-            <button type="button" class="filter-chip credit" role="tab" [class.active]="filterType() === 'credit'" (click)="filterExpenses('credit')">
-              <ion-icon name="arrow-down-outline"></ion-icon> Received
-            </button>
-            <button type="button" class="filter-chip debit" role="tab" [class.active]="filterType() === 'debit'" (click)="filterExpenses('debit')">
-              <ion-icon name="arrow-up-outline"></ion-icon> Spent
-            </button>
+          <div class="hist-hero-val-row">
+            <h1 class="hist-hero-amount">₹{{ totalDisplay() | number:'1.0-0' }}</h1>
+            <span class="sx-cashflow-net" [class.credit]="fd.netFlow > 0" [class.debit]="fd.netFlow < 0">
+              {{ fd.netFlow >= 0 ? 'Net +' : 'Net -' }}₹{{ absNetFlow() | number:'1.0-0' }}
+            </span>
+          </div>
+
+          <!-- Animated 3-Way Switch Track -->
+          <div class="sx-switch-pill sx-switch-full" role="tablist" style="--seg-count: 3; margin-top: 12px;">
+            <div class="sx-switch-glider" [style.transform]="'translate3d(' + (filterIndex() * 100) + '%, 0, 0)'" aria-hidden="true"></div>
+            <button type="button" class="sx-switch-btn" role="tab" [class.active]="filterType() === 'all'" (click)="filterExpenses('all')">All</button>
+            <button type="button" class="sx-switch-btn" role="tab" [class.active]="filterType() === 'credit'" (click)="filterExpenses('credit')">Received</button>
+            <button type="button" class="sx-switch-btn" role="tab" [class.active]="filterType() === 'debit'" (click)="filterExpenses('debit')">Spent</button>
           </div>
         </div>
 
@@ -234,9 +258,9 @@
         <div class="tl-search-box" style="margin: 12px 0 8px;">
           <i class="fa-solid fa-magnifying-glass search-icon"></i>
           <input type="text" [value]="searchQuery()" (input)="onSearchInput($event)"
-            placeholder="Search item or group..." class="tl-search-input" autocomplete="off" />
+            placeholder="Search item, category, or group..." class="tl-search-input" autocomplete="off" />
           @if (searchQuery()) {
-          <button type="button" class="tl-clear-btn" (click)="clearSearch()" aria-label="Clear search">
+          <button type="button" class="tl-clear-btn sx-pressable" (click)="clearSearch()" aria-label="Clear search">
             <i class="fa-solid fa-xmark"></i>
           </button>
           }
@@ -244,25 +268,25 @@
 
         @if (roomBreakdown().length > 1) {
         <div class="hist-chip-rail">
-          <button type="button" class="hist-room-chip" [class.active]="selectedRoomFilter() === 'all'"
-            (click)="selectRoomFilter('all')">
+          <button type="button" class="hist-room-chip sx-pressable" [class.active]="selectedRoomId() === null"
+            (click)="selectRoomFilter(null)">
             All Groups
           </button>
-          @for (rb of roomBreakdown(); track rb.room) {
-          <button type="button" class="hist-room-chip" [class.active]="selectedRoomFilter() === rb.room"
-            (click)="selectRoomFilter(rb.room)">
-            <span>{{ rb.room }}</span>
-            <span class="hist-chip-amt">₹{{ rb.total | number:'1.0-0' }}</span>
+          @for (rb of roomBreakdown(); track rb.roomId) {
+          <button type="button" class="hist-room-chip sx-pressable" [class.active]="selectedRoomId() === rb.roomId"
+            (click)="selectRoomFilter(rb.roomId)">
+            <span>{{ rb.roomName }}</span>
+            <span class="hist-chip-amt">₹{{ rb.totalAmount | number:'1.0-0' }}</span>
           </button>
           }
         </div>
         }
 
         <!-- DATE-GROUPED TIMELINE LIST -->
-        @if (!isLoadingExpenses()) {
-          @if (dateGroupedExpenses().length > 0) {
+        @if (!isRefreshingFeed()) {
+          @if (dateGroups().length > 0) {
           <div class="hist-timeline-wrap" style="margin-top: 10px;">
-            @for (group of dateGroupedExpenses(); track group.label) {
+            @for (group of dateGroups(); track group.dateKey) {
             <div class="hist-date-section">
               <div class="hist-date-header">
                 <span class="hist-date-label">{{ group.label }}</span>
@@ -270,17 +294,17 @@
               </div>
 
               <div class="rev-unified-card hist-group-card">
-                @for (expense of group.items; track expense.name + expense.date + $index; let last = $last) {
-                <div class="hist-tx-row">
+                @for (item of group.items; track (item.expenseId || item.settlementId || $index); let last = $last) {
+                <div class="hist-tx-row sx-pressable clickable" (click)="openItemLedger(item)">
                   <div class="hist-tx-icon">
-                    <i [class]="expense.iconName" [style.color]="getIconColor(expense.iconName)"></i>
+                    <i [class]="item.iconName" [style.color]="item.colorHex || '#6366f1'"></i>
                   </div>
                   <div class="hist-tx-body">
-                    <span class="hist-tx-title">{{ expense.name }}</span>
-                    <span class="hist-tx-room">{{ expense.room }}</span>
+                    <span class="hist-tx-title">{{ item.title }}</span>
+                    <span class="hist-tx-room">{{ item.subtitle }}</span>
                   </div>
-                  <span class="hist-tx-amount" [ngClass]="expense.type">
-                    {{ expense.type === 'credit' ? '+' : '-' }}₹{{ expense.total | number:'1.0-0' }}
+                  <span class="hist-tx-amount" [ngClass]="item.direction">
+                    {{ item.direction === 'credit' ? '+' : '-' }}₹{{ item.amount | number:'1.0-0' }}
                   </span>
                 </div>
                 @if (!last) {
@@ -292,7 +316,12 @@
             }
           </div>
           } @else {
-          <app-empty-state iconName="file-tray-outline" title="No data" message="No transactions in {{ selectedMonth() }}"></app-empty-state>
+          <app-empty-state iconName="file-tray-outline" title="No matching data" [message]="'No activity in ' + selectedMonthLabel()"></app-empty-state>
+          @if (filterType() !== 'all' || selectedRoomId() !== null || searchQuery()) {
+          <div style="text-align: center; margin-top: 8px;">
+            <button type="button" class="empty-cta-btn secondary sx-pressable" (click)="resetAllFilters()">Reset Filters</button>
+          </div>
+          }
           }
         } @else {
           <app-skeleton-list [count]="4"></app-skeleton-list>
